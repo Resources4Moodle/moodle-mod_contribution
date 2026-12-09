@@ -1,0 +1,75 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/progress_summary
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    A round's progress at a glance (M5.2, the owner's look OL-3): the raters counted by the mark of their
+    status, each with a small bar in the mark's colour, and, when the team grade comes from a linked
+    activity, the teams whose grades have come in. The bars only repeat the numbers beside them, so screen
+    readers skip them.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * raterstext - How many raters are counted (in the round, or in the viewer's groups).
+    * lines - key, glyph, class, label, counttext, percent of each mark.
+    * teamgrades - null, or label, counttext, percent, problem (bool: the linked activity gives no grades).
+
+    Example context (json):
+    {
+        "raterstext": "Raters in this round: 4",
+        "lines": [
+            {"key": "submitted", "glyph": "V", "class": "mod_contribution-mark-submitted", "label": "Completed",
+                "counttext": "1 of 4", "percent": 25},
+            {"key": "notstarted", "glyph": "O", "class": "mod_contribution-mark-notstarted", "label": "Yet to start",
+                "counttext": "3 of 4", "percent": 75}
+        ],
+        "teamgrades": {"label": "Team grades received from Team report", "counttext": "1 of 2 teams", "percent": 50,
+            "problem": false}
+    }
+}}
+<div class="mod_contribution-progress mb-3" data-region="mod_contribution-progress">
+    <h4>{{#str}}progress_heading, mod_contribution{{/str}}</h4>
+    <p class="small text-muted mb-1">{{#str}}progress_intro, mod_contribution{{/str}} {{raterstext}}</p>
+    <table class="generaltable table table-sm w-auto" id="mod_contribution-progress">
+        <caption class="mod_contribution-sr-only">{{#str}}progress_heading, mod_contribution{{/str}}</caption>
+        <tbody>
+            {{#lines}}
+                <tr data-progress="{{key}}">
+                    <th scope="row"><span class="mod_contribution-mark {{class}}" aria-hidden="true">{{glyph}}</span> {{label}}</th>
+                    <td>{{counttext}}</td>
+                    <td class="align-middle"><div class="mod_contribution-bar" aria-hidden="true"><div class="mod_contribution-bar-fill {{class}}" style="width: {{percent}}%;"></div></div></td>
+                    <td class="small text-muted">{{percent}}%</td>
+                </tr>
+            {{/lines}}
+            {{#teamgrades}}
+                <tr data-progress="teamgrades">
+                    <th scope="row">{{label}}</th>
+                    <td>{{counttext}}</td>
+                    <td class="align-middle">{{^problem}}<div class="mod_contribution-bar" aria-hidden="true"><div class="mod_contribution-bar-fill mod_contribution-teamgrades" style="width: {{percent}}%;"></div></div>{{/problem}}</td>
+                    <td class="small text-muted">{{^problem}}{{percent}}%{{/problem}}</td>
+                </tr>
+            {{/teamgrades}}
+        </tbody>
+    </table>
+</div>

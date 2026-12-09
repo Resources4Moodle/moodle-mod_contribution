@@ -1,0 +1,43 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/next_step
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The next step (O5), with its label: "Next step:" and a button, or a sentence when there is nothing to press.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * data-action="mod_contribution-editround" (on the rounds page): opens the round dialogue.
+
+    Context variables required for this template:
+    * next - null, or key, text, hasbutton, url, editroundid (see mod_contribution/next_button).
+
+    Example context (json):
+    {
+        "next": {"key": "open", "text": "Open the round", "hasbutton": true, "url": "https://example.com/", "editroundid": 0}
+    }
+}}
+{{#next}}
+<div class="d-flex flex-wrap align-items-center mod_contribution-nextstep" data-region="mod_contribution-nextstep">
+    <span class="me-2 mod_contribution-bold">{{#str}}nextstep, mod_contribution{{/str}}:</span>
+    {{> mod_contribution/next_button }}
+</div>
+{{/next}}

@@ -1,0 +1,51 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/appeal_badge
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The count badge of the appeals on the activity's teacher view (Section 13.5): a button to the appeals with the
+    number waiting, which screen readers hear in words.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * show - Whether the viewer decides appeals.
+    * url - The appeals page.
+    * label - The button's text.
+    * count, hascount, countlabel - How many appeals wait, as a number and in words.
+    * tablabel - The label of the review queue's Appeals tab, with the number (not used here).
+
+    Example context (json):
+    {
+        "show": true,
+        "url": "https://example.com/mod/contribution/appeals.php?id=1",
+        "label": "Appeals",
+        "count": 2,
+        "hascount": true,
+        "countlabel": "2 appeals waiting",
+        "tablabel": "Appeals (2)"
+    }
+}}
+{{#show}}
+<a class="btn btn-secondary mb-1" href="{{url}}" data-region="mod_contribution-appealbadge">{{label}}{{#hascount}} <span class="badge rounded-pill bg-warning text-dark" aria-hidden="true">{{count}}</span><span class="mod_contribution-sr-only"> ({{countlabel}})</span>{{/hascount}}</a>
+{{/show}}

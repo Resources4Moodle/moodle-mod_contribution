@@ -1,0 +1,679 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="mod/contribution/db" VERSION="20261130" COMMENT="XMLDB file for Moodle mod/contribution (Contribution 360)"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
+>
+  <TABLES>
+    <TABLE NAME="contribution" COMMENT="One record per Contribution 360 activity">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="course" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="intro" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="introformat" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="grade" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="100" SEQUENCE="false" COMMENT="Maximum grade; negative = scale id. Grade to pass lives on the grade item."/>
+        <FIELD NAME="teamgradesource" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="manual" SEQUENCE="false" COMMENT="manual, assign (median of the linked activity), full (the maximum) or each (each member's own linked grade)"/>
+        <FIELD NAME="linkedcmid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Graded activity that supplies the team grade"/>
+        <FIELD NAME="teamgrouping" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Grouping that holds the teams; 0 = not chosen yet"/>
+        <FIELD NAME="calculator" TYPE="char" LENGTH="50" NOTNULL="true" DEFAULT="webpa" SEQUENCE="false"/>
+        <FIELD NAME="calcformula" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="The formula of the formula calculator (10.4)"/>
+        <FIELD NAME="calcconfig" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON settings of the calculator, owned by its subplugin"/>
+        <FIELD NAME="missingrater" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="leaveout" SEQUENCE="false" COMMENT="A rater who does not submit: leaveout or equal (counted as having given equal shares)"/>
+        <FIELD NAME="factorcapmin" TYPE="number" LENGTH="5" NOTNULL="true" DEFAULT="0.85" SEQUENCE="false" DECIMALS="2"/>
+        <FIELD NAME="factorcapmax" TYPE="number" LENGTH="5" NOTNULL="true" DEFAULT="1.15" SEQUENCE="false" DECIMALS="2"/>
+        <FIELD NAME="gradefloor" TYPE="number" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="2" COMMENT="Percent of the team grade below which a grade never falls; 0 = off"/>
+        <FIELD NAME="policypreset" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="standard" SEQUENCE="false" COMMENT="gentle, standard, strict or custom"/>
+        <FIELD NAME="totalpenaltycap" TYPE="number" LENGTH="5" NOTNULL="true" DEFAULT="30" SEQUENCE="false" DECIMALS="2" COMMENT="Percent of the contribution grade"/>
+        <FIELD NAME="leadsource" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="manual" SEQUENCE="false" COMMENT="manual or role"/>
+        <FIELD NAME="leadroleid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="releasemode" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="perround" SEQUENCE="false" COMMENT="perround or final"/>
+        <FIELD NAME="hardreleasedate" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Final release date; every grade gate ends here (D11)"/>
+        <FIELD NAME="reviewbelow" TYPE="number" LENGTH="5" NOTNULL="true" DEFAULT="0.75" SEQUENCE="false" DECIMALS="2" COMMENT="Review threshold: a combined factor before the limits below it is flagged for review; 0 = off (M4.1)"/>
+        <FIELD NAME="appealdays" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Days after release before a result can be adjudicated; 0 = at once (M4.1)"/>
+        <FIELD NAME="releasenotice" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="When teachers were told that the results could not be released at the final release date; 0 = not told (M5.1)"/>
+        <FIELD NAME="showbreakdown" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Results page: the grade breakdown line by line (12.4, M6)"/>
+        <FIELD NAME="positionshow" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="band" SEQUENCE="false" COMMENT="Results page: the position per round as off, band (top third, middle, bottom third) or rank (12.4, M6)"/>
+        <FIELD NAME="show360" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Results page: the 360 degree comparison (12.4, M6)"/>
+        <FIELD NAME="askack" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Results page: ask students to acknowledge their results, with an optional action plan (12.4 item 5, M7)"/>
+        <FIELD NAME="completionsubmitall" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Completion: submit every round the student rates in (15.1)"/>
+        <FIELD NAME="completionontime" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Completion: and none of them late"/>
+        <FIELD NAME="completionstatement" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Completion: write a contribution statement"/>
+        <FIELD NAME="completionack" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Completion: acknowledge the released results (15.1, M7)"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="course" TYPE="foreign" FIELDS="course" REFTABLE="course" REFFIELDS="id"/>
+        <KEY NAME="linkedcmid" TYPE="foreign" FIELDS="linkedcmid" REFTABLE="course_modules" REFFIELDS="id"/>
+        <KEY NAME="teamgrouping" TYPE="foreign" FIELDS="teamgrouping" REFTABLE="groupings" REFFIELDS="id"/>
+        <KEY NAME="leadroleid" TYPE="foreign" FIELDS="leadroleid" REFTABLE="role" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="contribution_round" COMMENT="One record per round of an activity">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="contributionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="roundtype" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="inteam, crossteam, self or lead (local\round\type\registry)"/>
+        <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="sortorder" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="varname" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="Formula variable name, unique per activity"/>
+        <FIELD NAME="enabled" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+        <FIELD NAME="countsforgrade" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+        <FIELD NAME="weight" TYPE="number" LENGTH="6" NOTNULL="true" DEFAULT="1" SEQUENCE="false" DECIMALS="3"/>
+        <FIELD NAME="groupingid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Overrides contribution.teamgrouping when set"/>
+        <FIELD NAME="preset" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="rulesmode" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="preset" SEQUENCE="false" COMMENT="preset or custom"/>
+        <FIELD NAME="rankmethod" TYPE="char" LENGTH="30" NOTNULL="true" DEFAULT="order" SEQUENCE="false" COMMENT="A contributionrank subplugin name"/>
+        <FIELD NAME="rankconfig" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON settings of the ranking method, owned by its subplugin"/>
+        <FIELD NAME="allownotobserved" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="notobservedcap" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Maximum couldn't-observe marks per rater"/>
+        <FIELD NAME="anonymity" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="anon_students" SEQUENCE="false" COMMENT="visible, anon_students or anon_all"/>
+        <FIELD NAME="aliasstyle" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="letters" SEQUENCE="false" COMMENT="letters, numbers or words (7.2)"/>
+        <FIELD NAME="justify" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="extremes" SEQUENCE="false" COMMENT="none, extremes or all"/>
+        <FIELD NAME="justifymin" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="30" SEQUENCE="false"/>
+        <FIELD NAME="prompts" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Comma-separated prompt keys"/>
+        <FIELD NAME="showposition" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Show position with comment (12.1)"/>
+        <FIELD NAME="calibration" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Calibration text shown to raters (8.1)"/>
+        <FIELD NAME="calibrationformat" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="editafter" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="locked" SEQUENCE="false" COMMENT="locked, untildue or untilcutoff; new rounds start locked (Not allowed) since 0.4.1"/>
+        <FIELD NAME="timeopen" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timedue" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecutoff" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timerelease" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Optional per-round release date (12.3); 0 = none"/>
+        <FIELD NAME="opentrigger" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="date" SEQUENCE="false" COMMENT="date, afterround or aftercmdue"/>
+        <FIELD NAME="opentriggerref" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="latetype" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="perday" SEQUENCE="false" COMMENT="none, perhour or perday"/>
+        <FIELD NAME="latevalue" TYPE="number" LENGTH="6" NOTNULL="true" DEFAULT="1" SEQUENCE="false" DECIMALS="3"/>
+        <FIELD NAME="latecap" TYPE="number" LENGTH="6" NOTNULL="true" DEFAULT="5" SEQUENCE="false" DECIMALS="3"/>
+        <FIELD NAME="missedtype" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="percent" SEQUENCE="false" COMMENT="none, fixedpts, percent or proportional"/>
+        <FIELD NAME="missedvalue" TYPE="number" LENGTH="6" NOTNULL="true" DEFAULT="10" SEQUENCE="false" DECIMALS="3"/>
+        <FIELD NAME="gates" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="3" SEQUENCE="false" COMMENT="Bitmask: 1 feedback, 2 results, 4 grade"/>
+        <FIELD NAME="qualitymode" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="flag" SEQUENCE="false" COMMENT="flag, partial or asmissed"/>
+        <FIELD NAME="qualitypenalty" TYPE="number" LENGTH="6" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="3"/>
+        <FIELD NAME="minraters" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="2" SEQUENCE="false"/>
+        <FIELD NAME="minraterspct" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="50" SEQUENCE="false"/>
+        <FIELD NAME="fallback" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="teamgrade" SEQUENCE="false" COMMENT="otherrounds, teamgrade or teacher"/>
+        <FIELD NAME="reliabilityweight" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Weight raters by reliability (11)"/>
+        <FIELD NAME="leadpolicy" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON overrides for leads (9.6)"/>
+        <FIELD NAME="allowmutual" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="1 when two teams may rate each other both ways (D24); new rounds take the site default, rounds made before the switch keep 1"/>
+        <FIELD NAME="notifynewpairs" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 when a teacher's change tells raters who gain people to rate, by default (D23)"/>
+        <FIELD NAME="askwelldone" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 when raters also say what each person did well (required text)"/>
+        <FIELD NAME="welldonemin" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="10" SEQUENCE="false" COMMENT="Minimum characters of the text on what a person did well"/>
+        <FIELD NAME="showoutcomes" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 when students see the outcomes the round and its criteria are tagged with (CS7)"/>
+        <FIELD NAME="capfactor" TYPE="number" LENGTH="6" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="3" COMMENT="Cap the factor of someone who missed the round (or was late, with capfactorlate) at this value; 0 = off (M5, P12)"/>
+        <FIELD NAME="capfactorlate" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="1 when the factor cap applies to late submissions too, not only to missed ones"/>
+        <FIELD NAME="leadremindersent" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="When the lead policy's extra reminder was sent; 0 = not yet (9.6)"/>
+        <FIELD NAME="commentvisibility" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="anonymous" SEQUENCE="false" COMMENT="Who sees the comments about a person: hidden, anonymous (without the rater's name) or named (M6-D1)"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="draft" SEQUENCE="false" COMMENT="draft, scheduled, open, closed, review or released"/>
+        <FIELD NAME="allocationfrozen" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="snapshottime" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="snapshotack" TYPE="char" LENGTH="40" NOTNULL="false" SEQUENCE="false" COMMENT="Fingerprint of the membership changes the teacher chose to keep (6.3)"/>
+        <FIELD NAME="releasedtime" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="When the round's results were released (12.3); 0 = not released"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="contributionid" TYPE="foreign" FIELDS="contributionid" REFTABLE="contribution" REFFIELDS="id"/>
+        <KEY NAME="groupingid" TYPE="foreign" FIELDS="groupingid" REFTABLE="groupings" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="contribution-sortorder" UNIQUE="false" FIELDS="contributionid, sortorder"/>
+        <INDEX NAME="contribution-varname" UNIQUE="true" FIELDS="contributionid, varname"/>
+        <INDEX NAME="status" UNIQUE="false" FIELDS="status"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_criteria" COMMENT="Criteria of a round whose ranking method uses criteria">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="description" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="weight" TYPE="number" LENGTH="6" NOTNULL="true" DEFAULT="1" SEQUENCE="false" DECIMALS="3"/>
+        <FIELD NAME="sortorder" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="roundid" TYPE="foreign" FIELDS="roundid" REFTABLE="contribution_round" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="contribution_rule" COMMENT="Who-rates-whom rule rows of a round">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="sortorder" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="ratersettype" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="all, group, grouping, role, lead or nonlead"/>
+        <FIELD NAME="raterparam" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="effect" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="must, may or cannot"/>
+        <FIELD NAME="rateesettype" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="all, samegroup, othergroups_grouping, group, grouping, role, lead, nonlead or self"/>
+        <FIELD NAME="rateeparam" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="scope" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="all" SEQUENCE="false" COMMENT="all, randomn, roundrobin or paired"/>
+        <FIELD NAME="scopen" TYPE="int" LENGTH="4" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="enabled" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="0 when a restore could not map the param (17.1)"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="roundid" TYPE="foreign" FIELDS="roundid" REFTABLE="contribution_round" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="contribution_round_dep" COMMENT="Teacher-set dependency of a round on an earlier round (6.4)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="The dependent round"/>
+        <FIELD NAME="dependsonid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="onmissed" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="allow" SEQUENCE="false" COMMENT="allow, allowpenalty, block or excluderesults"/>
+        <FIELD NAME="extrapenalty" TYPE="number" LENGTH="6" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="3"/>
+        <FIELD NAME="onlate" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="allow" SEQUENCE="false" COMMENT="allow or allowpenalty"/>
+        <FIELD NAME="latepenalty" TYPE="number" LENGTH="6" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="3"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="roundid" TYPE="foreign" FIELDS="roundid" REFTABLE="contribution_round" REFFIELDS="id"/>
+        <KEY NAME="dependsonid" TYPE="foreign" FIELDS="dependsonid" REFTABLE="contribution_round" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="round-dependson" UNIQUE="true" FIELDS="roundid, dependsonid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_reminder" COMMENT="Reminder schedule per round">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="relativeto" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="due" SEQUENCE="false" COMMENT="open, due or cutoff"/>
+        <FIELD NAME="offsetsecs" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Negative = before"/>
+        <FIELD NAME="audience" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="pending" SEQUENCE="false" COMMENT="pending, all or leadspending"/>
+        <FIELD NAME="sent" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 once sent; sent reminders are history and are never deleted by an edit"/>
+        <FIELD NAME="timesent" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="When it was sent (or marked sent without sending, when its time had long passed)"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="roundid" TYPE="foreign" FIELDS="roundid" REFTABLE="contribution_round" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="contribution_leads" COMMENT="Lead flag per group">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="contributionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="groupid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Who set the flag; 0 when unknown (set before M3, or that user's data deleted)"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="When the flag was set"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="contributionid" TYPE="foreign" FIELDS="contributionid" REFTABLE="contribution" REFFIELDS="id"/>
+        <KEY NAME="groupid" TYPE="foreign" FIELDS="groupid" REFTABLE="groups" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="contribution-group-user" UNIQUE="true" FIELDS="contributionid, groupid, userid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_primaryteam" COMMENT="Primary team of a user who is in two or more teams of a grouping (6.3)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="contributionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="groupingid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The grouping of the teams"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="groupid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="contributionid" TYPE="foreign" FIELDS="contributionid" REFTABLE="contribution" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="groupid" TYPE="foreign" FIELDS="groupid" REFTABLE="groups" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="contribution-grouping-user" UNIQUE="true" FIELDS="contributionid, groupingid, userid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_snapshot" COMMENT="Membership frozen when a round opens">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="groupid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="teamorder" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Position of the team in the round's team order, frozen at opening"/>
+        <FIELD NAME="islead" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="israter" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+        <FIELD NAME="isratee" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+        <FIELD NAME="state" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="active" SEQUENCE="false" COMMENT="active, withdrawn, latejoin or excluded"/>
+        <FIELD NAME="source" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="groups" SEQUENCE="false" COMMENT="groups: the team comes from the course's groups; manual: a teacher moved the person (finding C14)"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="roundid" TYPE="foreign" FIELDS="roundid" REFTABLE="contribution_round" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="groupid" TYPE="foreign" FIELDS="groupid" REFTABLE="groups" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="round-user-group" UNIQUE="true" FIELDS="roundid, userid, groupid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_allocation" COMMENT="Rater to person-rated pairs of a round, with alias">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="raterid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="rateeid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="rateegroupid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="alias" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="teamalias" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false" COMMENT="Team alias in cross-team rounds (8.1)"/>
+        <FIELD NAME="displayorder" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="optional" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 for pairs that come only from may rules (7.2)"/>
+        <FIELD NAME="source" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="generated" SEQUENCE="false" COMMENT="generated or manual"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="roundid" TYPE="foreign" FIELDS="roundid" REFTABLE="contribution_round" REFFIELDS="id"/>
+        <KEY NAME="raterid" TYPE="foreign" FIELDS="raterid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="rateeid" TYPE="foreign" FIELDS="rateeid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="round-rater-ratee" UNIQUE="true" FIELDS="roundid, raterid, rateeid"/>
+        <INDEX NAME="round-ratee" UNIQUE="false" FIELDS="roundid, rateeid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_preview" COMMENT="Who would rate whom in a round that has not opened: the allocator's preview, rebuilt when the rules or the membership change; emptied when the round opens, never backed up (D21)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="raterid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="ratergroupid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The rater's team; 0 for a rater from outside the teams"/>
+        <FIELD NAME="rateeid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="rateegroupid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="optional" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 for pairs that come only from may rules"/>
+        <FIELD NAME="fingerprint" TYPE="char" LENGTH="40" NOTNULL="true" SEQUENCE="false" COMMENT="Of the rules and the membership the pairs were made from"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="roundid" TYPE="foreign" FIELDS="roundid" REFTABLE="contribution_round" REFFIELDS="id"/>
+        <KEY NAME="raterid" TYPE="foreign" FIELDS="raterid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="rateeid" TYPE="foreign" FIELDS="rateeid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="round-rater-ratee" UNIQUE="true" FIELDS="roundid, raterid, rateeid"/>
+        <INDEX NAME="round-ratee" UNIQUE="false" FIELDS="roundid, rateeid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_preview_team" COMMENT="The preview of a round per team, and with team 0 for the round as a whole; rebuilt with contribution_preview">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="groupid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The team; 0 = the round as a whole"/>
+        <FIELD NAME="members" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="fewestraters" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fewest required raters of a member expected to be rated"/>
+        <FIELD NAME="mostraters" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="warnings" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="How many checks concern the team"/>
+        <FIELD NAME="checks" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="A team: its check codes, comma-separated; team 0: JSON of the summary and every check"/>
+        <FIELD NAME="fingerprint" TYPE="char" LENGTH="40" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="roundid" TYPE="foreign" FIELDS="roundid" REFTABLE="contribution_round" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="round-group" UNIQUE="true" FIELDS="roundid, groupid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_submission" COMMENT="One record per rater per round">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="raterid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="notstarted" SEQUENCE="false" COMMENT="notstarted, draft, submitted, late, lowquality, missed, excused or notrequired"/>
+        <FIELD NAME="timefirstview" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timestarted" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timesubmitted" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="secondsactive" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="orderchanged" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="lateminutes" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="qualityflags" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON list of the quality check's reason codes (9.7)"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="roundid" TYPE="foreign" FIELDS="roundid" REFTABLE="contribution_round" REFFIELDS="id"/>
+        <KEY NAME="raterid" TYPE="foreign" FIELDS="raterid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="round-rater" UNIQUE="true" FIELDS="roundid, raterid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_rating" COMMENT="One record per allocation and criterion of a submission">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="submissionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="allocationid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="criterionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 = the person as a whole (the value of a method without criteria; not-observed mark and prompt answers)"/>
+        <FIELD NAME="value" TYPE="number" LENGTH="12" NOTNULL="false" SEQUENCE="false" DECIMALS="5" COMMENT="The ranking method's own number: a position, points or a scale step (docs/DECISIONS.md, R1-18)"/>
+        <FIELD NAME="outof" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="How many people the list held that a position or points belong to; 0 when the method rates each person on their own"/>
+        <FIELD NAME="notobserved" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="justification" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="justificationformat" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="feedback" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON keyed by prompt"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="submissionid" TYPE="foreign" FIELDS="submissionid" REFTABLE="contribution_submission" REFFIELDS="id"/>
+        <KEY NAME="allocationid" TYPE="foreign" FIELDS="allocationid" REFTABLE="contribution_allocation" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="submission-allocation-criterion" UNIQUE="true" FIELDS="submissionid, allocationid, criterionid"/>
+        <INDEX NAME="criterionid" UNIQUE="false" FIELDS="criterionid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_statement" COMMENT="Contribution statements, evidence (files: area statement, item id = id)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="contributionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 = for the whole activity"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="text" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="textformat" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="contributionid" TYPE="foreign" FIELDS="contributionid" REFTABLE="contribution" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="contribution-round-user" UNIQUE="true" FIELDS="contributionid, roundid, userid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_excusal" COMMENT="Extensions and excusals of a round, per person or team (M5)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="groupid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="kind" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="extension or excused"/>
+        <FIELD NAME="newdue" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="newcutoff" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="reason" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="requestedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="requested" SEQUENCE="false" COMMENT="requested, approved, rejected or revoked"/>
+        <FIELD NAME="decidedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="decisionnote" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="The teacher's note to the student on a decision (M5)"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timedecided" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="roundid" TYPE="foreign" FIELDS="roundid" REFTABLE="contribution_round" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="groupid" TYPE="foreign" FIELDS="groupid" REFTABLE="groups" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="contribution_flag" COMMENT="Integrity flags for teacher review (written from M6)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="checktype" TYPE="char" LENGTH="50" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="severity" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="info" SEQUENCE="false" COMMENT="info, warn or high"/>
+        <FIELD NAME="subjects" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON list of user ids"/>
+        <FIELD NAME="details" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="open" SEQUENCE="false" COMMENT="open, dismissed, actioned or cleared"/>
+        <FIELD NAME="reviewedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="note" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timereviewed" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="groupid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The team the flag is about, for teachers limited to their groups (M6-D3); 0 = none"/>
+        <FIELD NAME="actions" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON list of the teachers' actions on the flag: action, userid, time, note and what it did (Section 11)"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="roundid" TYPE="foreign" FIELDS="roundid" REFTABLE="contribution_round" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="status" UNIQUE="false" FIELDS="status"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_result" COMMENT="Calculated results per user, per round, per criterion and final (written from M4)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="contributionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 = final result"/>
+        <FIELD NAME="criterionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 = the whole round (CS8)"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="groupid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The person's team when the result was calculated; 0 = none"/>
+        <FIELD NAME="nraters" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="rawscore" TYPE="number" LENGTH="10" NOTNULL="false" SEQUENCE="false" DECIMALS="5"/>
+        <FIELD NAME="normscore" TYPE="number" LENGTH="10" NOTNULL="false" SEQUENCE="false" DECIMALS="5"/>
+        <FIELD NAME="factor" TYPE="number" LENGTH="10" NOTNULL="false" SEQUENCE="false" DECIMALS="5"/>
+        <FIELD NAME="latepenalty" TYPE="number" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="5"/>
+        <FIELD NAME="missedpenalty" TYPE="number" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="5"/>
+        <FIELD NAME="qualitypenalty" TYPE="number" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="5" COMMENT="The partial penalty of a failed quality check, percent (M5)"/>
+        <FIELD NAME="deppenalty" TYPE="number" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="5"/>
+        <FIELD NAME="totalpenalty" TYPE="number" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="5"/>
+        <FIELD NAME="factorcap" TYPE="number" LENGTH="10" NOTNULL="false" SEQUENCE="false" DECIMALS="5" COMMENT="The cap applied to the factor for not rating on time (P12); null = none (M5)"/>
+        <FIELD NAME="teamgrade" TYPE="number" LENGTH="10" NOTNULL="false" SEQUENCE="false" DECIMALS="5"/>
+        <FIELD NAME="rawgrade" TYPE="number" LENGTH="10" NOTNULL="false" SEQUENCE="false" DECIMALS="5" COMMENT="The grade before participation penalties (CS3)"/>
+        <FIELD NAME="grade" TYPE="number" LENGTH="10" NOTNULL="false" SEQUENCE="false" DECIMALS="5"/>
+        <FIELD NAME="fallbackused" TYPE="char" LENGTH="30" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="breakdown" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON lines"/>
+        <FIELD NAME="flags" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Comma-separated codes for review, e.g. teamgrade_mismatch"/>
+        <FIELD NAME="timecalculated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="isfinal" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="state" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="calculated" SEQUENCE="false" COMMENT="calculated, reviewed, released or adjudicated (the life of a mark, D31)"/>
+        <FIELD NAME="timereleased" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Who last calculated or changed the result; 0 = a scheduled or queued task"/>
+        <FIELD NAME="pending" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="For an adjudicated result: JSON of what the latest calculation gave when it differs; null otherwise"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="contributionid" TYPE="foreign" FIELDS="contributionid" REFTABLE="contribution" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="contribution-round-criterion-user" UNIQUE="true" FIELDS="contributionid, roundid, criterionid, userid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_teamgrade" COMMENT="Team grades entered in the activity (team grade source manual)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="contributionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="groupid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="grade" TYPE="number" LENGTH="10" NOTNULL="true" SEQUENCE="false" DECIMALS="5" COMMENT="Out of the activity's maximum (100 for a scale or no grade)"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="contributionid" TYPE="foreign" FIELDS="contributionid" REFTABLE="contribution" REFFIELDS="id"/>
+        <KEY NAME="groupid" TYPE="foreign" FIELDS="groupid" REFTABLE="groups" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="contribution-group" UNIQUE="true" FIELDS="contributionid, groupid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_tag" COMMENT="Outcome tags of rounds and criteria: entries of the course's curriculum by stable key, pinned to the revision they were made under (M4.1, CS1 to CS7)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="contributionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="criterionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 = the round as a whole"/>
+        <FIELD NAME="entrykey" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="framework:level:code, e.g. course:co:CO2"/>
+        <FIELD NAME="entrylevel" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false" COMMENT="framework:level of the entry; shares are counted per item and level"/>
+        <FIELD NAME="recordrevisionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The curriculum plugin's record revision the course followed when the tag was made"/>
+        <FIELD NAME="fwrevisionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The framework revision pinned to that record revision; 0 for a record-located level"/>
+        <FIELD NAME="share" TYPE="number" LENGTH="6" NOTNULL="true" DEFAULT="100" SEQUENCE="false" DECIMALS="2" COMMENT="Share of the item's marks, percent (CS4)"/>
+        <FIELD NAME="label" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Code and short title when tagged, shown without the curriculum plugin"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="ok" SEQUENCE="false" COMMENT="ok, changed (to be confirmed) or unresolved"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="contributionid" TYPE="foreign" FIELDS="contributionid" REFTABLE="contribution" REFFIELDS="id"/>
+        <KEY NAME="roundid" TYPE="foreign" FIELDS="roundid" REFTABLE="contribution_round" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="round-criterion-entry" UNIQUE="true" FIELDS="roundid, criterionid, entrykey"/>
+        <INDEX NAME="entrykey" UNIQUE="false" FIELDS="entrykey"/>
+        <INDEX NAME="recordrevisionid" UNIQUE="false" FIELDS="recordrevisionid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_override" COMMENT="The record of changes to results: teachers' overrides and the steps of a mark (written from M4.1; proposals and approvals in M6)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="contributionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 = the final result"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="target" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="factor, grade, excluderating; review, adjudicate, reopen (local\review\overrides)"/>
+        <FIELD NAME="targetref" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="The rater whose rating is left out (excluderating)"/>
+        <FIELD NAME="oldvalue" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="newvalue" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="reason" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="proposedby" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="proposed" SEQUENCE="false" COMMENT="applied (in effect, or a recorded step), superseded, removed; M6 adds proposed, approved, rejected, withdrawn"/>
+        <FIELD NAME="decidedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="decisionnote" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timedecided" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="contributionid" TYPE="foreign" FIELDS="contributionid" REFTABLE="contribution" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="proposedby" TYPE="foreign" FIELDS="proposedby" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="status" UNIQUE="false" FIELDS="status"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_appeal" COMMENT="Student appeals (written from M6)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="contributionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 = the final result"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="text" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="textformat" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="open" SEQUENCE="false" COMMENT="open, inreview, upheld or rejected"/>
+        <FIELD NAME="response" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="respondedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timeresolved" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="groupid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The person's team when they appealed, for teachers limited to their groups; 0 = none (M6)"/>
+        <FIELD NAME="overrideid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The override an upheld appeal started; 0 = none (13.4, M6)"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="When the appeal last changed (M6)"/>
+        <FIELD NAME="takenby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The teacher who took the appeal into review; 0 = nobody (M6)"/>
+        <FIELD NAME="timetaken" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="When the appeal was taken into review; 0 = never (M6)"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="contributionid" TYPE="foreign" FIELDS="contributionid" REFTABLE="contribution" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="contribution_moderation" COMMENT="Moderation of the comments raters wrote, a full history: approved, or withheld with the teacher's note; the latest row of a comment decides (12.2 as changed by the owner, M6-D2)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="contributionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="ratingid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="field" TYPE="char" LENGTH="40" NOTNULL="true" SEQUENCE="false" COMMENT="justification, or feedback:prompt"/>
+        <FIELD NAME="action" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="approve or withhold"/>
+        <FIELD NAME="note" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="The teacher's note; required to withhold"/>
+        <FIELD NAME="noteformat" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="contributionid" TYPE="foreign" FIELDS="contributionid" REFTABLE="contribution" REFFIELDS="id"/>
+        <KEY NAME="roundid" TYPE="foreign" FIELDS="roundid" REFTABLE="contribution_round" REFFIELDS="id"/>
+        <KEY NAME="ratingid" TYPE="foreign" FIELDS="ratingid" REFTABLE="contribution_rating" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="rating-field" UNIQUE="false" FIELDS="ratingid, field"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_ack" COMMENT="Acknowledgements of released results, with an optional action plan (written from M7)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="contributionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 = the final result"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="timeack" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="actionplan" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="actionplanformat" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="contributionid" TYPE="foreign" FIELDS="contributionid" REFTABLE="contribution" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="contribution-round-user" UNIQUE="true" FIELDS="contributionid, roundid, userid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_template" COMMENT="Templates of an activity's setup: settings, rounds, criteria, rules, dependencies and reminders as JSON (17.2, M7); a course template lives in the course's context, a site template in the system context">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="contextid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="The course context (a course template) or the system context (a site template)"/>
+        <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="description" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="data" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="The setup as JSON, schema 1 (local\templates\template_schema)"/>
+        <FIELD NAME="shipkey" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false" COMMENT="The key of a template shipped with the plugin; null for the others"/>
+        <FIELD NAME="createdby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Who saved or imported it; 0 for a shipped template or when that user's data was deleted"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="contextid" TYPE="foreign" FIELDS="contextid" REFTABLE="context" REFFIELDS="id"/>
+        <KEY NAME="createdby" TYPE="foreign" FIELDS="createdby" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="shipkey" UNIQUE="false" FIELDS="shipkey"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_onbehalf" COMMENT="Entries made on a student's behalf from the command line, with who, why, the evidence (files: area onbehalfevidence, item id = id) and the student's dispute (area onbehalfdispute); SPEC 21.6">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="contributionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The round of a rating; 0 for a statement"/>
+        <FIELD NAME="kind" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="rating or statement"/>
+        <FIELD NAME="entryid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="The submission (rating) or the statement (statement)"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="The student"/>
+        <FIELD NAME="operatorid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Who entered it (--operator); 0 once their data was deleted"/>
+        <FIELD NAME="sysuser" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="The system account the script ran under"/>
+        <FIELD NAME="host" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="The host the script ran on"/>
+        <FIELD NAME="reason" TYPE="text" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="entryhash" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false" COMMENT="SHA-256 of the entry as written"/>
+        <FIELD NAME="disputestate" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="none" SEQUENCE="false" COMMENT="none, disputed, kept or voided"/>
+        <FIELD NAME="disputetext" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="timedisputed" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="decidedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="decisionreason" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="timedecided" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="overrideid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The change (override voidentry) that voids it, proposed or made; 0 = none"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="contributionid" TYPE="foreign" FIELDS="contributionid" REFTABLE="contribution" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="operatorid" TYPE="foreign" FIELDS="operatorid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="kind-entry" UNIQUE="false" FIELDS="kind, entryid"/>
+      </INDEXES>
+    </TABLE>
+  </TABLES>
+</XMLDB>

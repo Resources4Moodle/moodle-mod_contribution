@@ -1,0 +1,56 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/results_breakdown
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    How a student's grade was worked out (Section 12.4, item 1), on their results page: one line a step, in plain
+    words; each penalty set in, the grade last and in bold. What a line is, is said in its words ("minus"), never by
+    its look alone.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * lines - text, kind (step, penalty, note or final), ispenalty, isnote, isfinal.
+    * helpicon - The help icon (HTML).
+
+    Example context (json):
+    {
+        "lines": [
+            {"text": "Team grade: 80.00", "kind": "step", "ispenalty": false, "isnote": false, "isfinal": false},
+            {"text": "Contribution factor: 0.85", "kind": "step", "ispenalty": false, "isnote": false, "isfinal": false},
+            {"text": "Grade before penalties: 68.00", "kind": "step", "ispenalty": false, "isnote": false, "isfinal": false},
+            {"text": "Missed Cross-team round: minus 10%", "kind": "penalty", "ispenalty": true, "isnote": false, "isfinal": false},
+            {"text": "Penalties in total: minus 10%", "kind": "step", "ispenalty": false, "isnote": false, "isfinal": false},
+            {"text": "Grade: 61.20", "kind": "final", "ispenalty": false, "isnote": false, "isfinal": true}
+        ],
+        "helpicon": ""
+    }
+}}
+<section class="mb-3" data-region="mod_contribution-breakdown" aria-labelledby="{{uniqid}}-breakdown">
+    <h4 class="h6" id="{{uniqid}}-breakdown">{{#str}}results_breakdown, mod_contribution{{/str}} {{{helpicon}}}</h4>
+    <ol class="list-unstyled mb-0">
+        {{#lines}}
+            <li class="py-1{{#ispenalty}} ps-3{{/ispenalty}}{{#isnote}} ps-3 small text-muted{{/isnote}}{{#isfinal}} border-top mod_contribution-bold{{/isfinal}}" data-kind="{{kind}}">{{text}}</li>
+        {{/lines}}
+    </ol>
+</section>

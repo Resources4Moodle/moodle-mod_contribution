@@ -1,0 +1,131 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/results_page
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The results page: for staff, a tab for the activity and one for each finished round, the buttons that
+    apply (recalculate, release or withdraw, team grades) and notices, above the results table; for a
+    student, their own released results with the sections of Section 12.4 their gates and the teacher's
+    settings let them see (M6): how the grade was worked out, the place in each round and the 360 degree
+    comparison, each from its own template.
+
+    Two named blocks are left empty for the parts of M6 built beside this page: "commentssection" (the
+    comments the student received, from the moderation part; its data in own.comments) and "appealsection"
+    (the appeal status and button, from the appeals part; its data in own.appeal).
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * staff - Whether the user sees everyone's results.
+    * tabs - name, url, active (staff).
+    * buttons, hasbuttons - label, url, primary (staff): each leads to a confirmation or a form.
+    * notices - text (staff).
+    * own - hasfinal, factor, grade, factorhidden, gradehidden (a gate hides them, M5), lines (text: the breakdown's
+      words, kept for callers before M6), status (adjudicated, or the date until which it may change;
+      null when neither), rounds (name, factor, raters, outcomes), hasrounds, hasoutcomes (a student; outcomes
+      when a round shows them, CS7), gates (text, rateurl: the gates closed for the student, why and what to do,
+      with a link to rate when they still can; M5), hasgates; breakdown (mod_contribution/results_breakdown),
+      position (mod_contribution/results_position), comparison (mod_contribution/results_comparison), each null
+      when it does not show; comments, appeal (null until the integrator fills the placeholders).
+
+    Example context (json):
+    {
+        "staff": true,
+        "tabs": [{"name": "The activity", "url": "https://example.com/", "active": true}],
+        "buttons": [{"label": "Recalculate", "url": "https://example.com/", "primary": false}],
+        "hasbuttons": true,
+        "notices": [{"text": "Last calculated on 26 November 2026, 09:00."}],
+        "own": null
+    }
+}}
+<div class="mod_contribution-results" data-region="mod_contribution-results">
+    {{#staff}}
+        <ul class="nav nav-tabs mb-3">
+            {{#tabs}}
+                <li class="nav-item"><a class="nav-link{{#active}} active{{/active}}" href="{{url}}"{{#active}} aria-current="page"{{/active}}>{{name}}</a></li>
+            {{/tabs}}
+        </ul>
+        {{#hasbuttons}}
+            <div class="mb-3" data-region="mod_contribution-resultbuttons">
+                {{#buttons}}
+                    <a class="btn {{#primary}}btn-primary{{/primary}}{{^primary}}btn-secondary{{/primary}} mb-1 me-2" href="{{url}}">{{label}}</a>
+                {{/buttons}}
+            </div>
+        {{/hasbuttons}}
+        {{#notices}}
+            <p class="small text-muted mb-1">{{text}}</p>
+        {{/notices}}
+    {{/staff}}
+    {{^staff}}
+        {{#own}}
+            {{#hasgates}}
+                <div class="alert alert-warning" role="note" data-region="mod_contribution-gates">
+                    <ul class="mb-0">
+                        {{#gates}}<li>{{text}}{{#rateurl}} <a href="{{rateurl}}">{{#str}}gate_ratenow, mod_contribution{{/str}}</a>{{/rateurl}}</li>{{/gates}}
+                    </ul>
+                </div>
+            {{/hasgates}}
+            {{#hasfinal}}
+                <h3 class="h5">{{#str}}results_yours, mod_contribution{{/str}}</h3>
+                <dl class="row">
+                    <dt class="col-sm-4">{{#str}}results_factor, mod_contribution{{/str}}</dt><dd class="col-sm-8">{{#factorhidden}}{{#str}}results_hidden, mod_contribution{{/str}}{{/factorhidden}}{{^factorhidden}}{{factor}}{{/factorhidden}}</dd>
+                    <dt class="col-sm-4">{{#str}}results_grade, mod_contribution{{/str}}</dt><dd class="col-sm-8">{{#gradehidden}}{{#str}}results_hidden, mod_contribution{{/str}}{{/gradehidden}}{{^gradehidden}}{{grade}}{{/gradehidden}}</dd>
+                </dl>
+                {{#breakdown}}{{> mod_contribution/results_breakdown}}{{/breakdown}}
+                {{#status}}<p class="alert alert-info" data-region="mod_contribution-resultstatus">{{status}}</p>{{/status}}
+            {{/hasfinal}}
+            {{#hasrounds}}
+                <h3 class="h5">{{#str}}results_yourrounds, mod_contribution{{/str}}</h3>
+                <div class="table-responsive">
+                    <table class="generaltable table">
+                        <caption class="mod_contribution-sr-only">{{#str}}results_yourrounds, mod_contribution{{/str}}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{#str}}roundname, mod_contribution{{/str}}</th>
+                                <th scope="col">{{#str}}results_factor, mod_contribution{{/str}}</th>
+                                <th scope="col">{{#str}}results_raters, mod_contribution{{/str}}</th>
+                                {{#hasoutcomes}}<th scope="col">{{#str}}tags, mod_contribution{{/str}}</th>{{/hasoutcomes}}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{#rounds}}<tr><td>{{name}}</td><td>{{factor}}</td><td>{{raters}}</td>{{#own.hasoutcomes}}<td>{{outcomes}}</td>{{/own.hasoutcomes}}</tr>{{/rounds}}
+                        </tbody>
+                    </table>
+                </div>
+            {{/hasrounds}}
+            {{#position}}{{> mod_contribution/results_position}}{{/position}}
+            {{#comparison}}{{> mod_contribution/results_comparison}}{{/comparison}}
+            {{! Placeholder "comments" (M6, for the integrator): the comments the student received, from the moderation
+                part (Section 12.2 as the owner changed it; M6-D1 and M6-D2), each round's behind its feedback gate
+                only (local\results\sections::round_open() with the feedback gate), never its results gate. Its data:
+                own.comments, from output\results_page::export_comments(), which gets every released round whatever
+                its gates. Fill the block with that part's template. }}
+            {{$commentssection}}{{/commentssection}}
+            {{! Placeholder "appeal" (M6, for the integrator): the appeal status and the appeal button while the window is
+                open (Section 13.4), from the appeals part. Its data: own.appeal, from
+                output\results_page::export_appeal(). Fill the block with that part's template. }}
+            {{$appealsection}}{{/appealsection}}
+            <p class="small text-muted">{{#str}}results_private, mod_contribution{{/str}}</p>
+        {{/own}}
+    {{/staff}}
+</div>

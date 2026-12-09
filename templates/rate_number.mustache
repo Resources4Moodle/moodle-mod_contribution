@@ -1,0 +1,65 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/rate_number
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    A number per person on the rating page (ranking methods whose widget is a number, such as points), with
+    the running total; mod_contribution/rate updates the total and marks equal numbers as the rater types.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * data-region="mod_contribution-numbers" with data-card, data-criterion, data-total: the list.
+    * data-region="mod_contribution-number" with data-allocationid: an input.
+    * data-region="mod_contribution-total": the running total.
+
+    Context variables required for this template:
+    * cardkey, criterionid, label - The card, the criterion and a name for the group.
+    * readonly - Whether the numbers can only be read.
+    * total - The points to share; selfplacement and selfhelp for a rater placing themselves.
+    * rows - allocationid, label, isself, name, value, id, notobserved.
+    * totaltext - The running total in words, or null.
+
+    Example context (json):
+    {
+        "cardkey": "g4", "criterionid": 0, "label": "Team 1", "readonly": false, "total": 100, "selfplacement": false,
+        "selfhelp": null, "totaltext": "60 of 100 points given",
+        "rows": [
+            {"allocationid": 12, "label": "Sam Student", "isself": false, "name": "value[12][0]", "value": 60,
+                "id": "mod_contribution-g4-0-12", "notobserved": false},
+            {"allocationid": 13, "label": "Sue Student", "isself": false, "name": "value[13][0]", "value": "",
+                "id": "mod_contribution-g4-0-13", "notobserved": false}
+        ]
+    }
+}}
+<div class="mb-2" data-region="mod_contribution-numbers" data-card="{{cardkey}}" data-criterion="{{criterionid}}" data-total="{{total}}" data-selfplacement="{{#selfplacement}}1{{/selfplacement}}{{^selfplacement}}0{{/selfplacement}}" role="group" aria-label="{{label}}">
+    {{#selfhelp}}<p class="small">{{selfhelp}}</p>{{/selfhelp}}
+    {{#rows}}
+        <div class="row mb-2 align-items-center">
+            <label class="col-sm-6 col-form-label" for="{{id}}">{{label}}{{#isself}} ({{#str}}rate_you, mod_contribution{{/str}}){{/isself}}</label>
+            <div class="col-sm-3">
+                <input type="number" class="form-control" id="{{id}}" name="{{name}}" value="{{value}}" min="0" max="{{total}}" step="1" data-region="mod_contribution-number" data-allocationid="{{allocationid}}"{{#readonly}} disabled{{/readonly}}{{#notobserved}} disabled{{/notobserved}}>
+            </div>
+        </div>
+    {{/rows}}
+    {{#totaltext}}
+        <p class="small mod_contribution-bold" data-region="mod_contribution-total" aria-live="polite">{{totaltext}}</p>
+    {{/totaltext}}
+</div>

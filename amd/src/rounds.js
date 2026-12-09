@@ -1,0 +1,111 @@
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * The rounds page: the round form in a dialogue, and reordering rounds by dragging.
+ *
+ * @module     mod_contribution/rounds
+ * @copyright  2026 jsp <plugins@resources4moodle.icu>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+import ModalForm from 'core_form/modalform';
+import SortableList from 'core/sortable_list';
+import Notification from 'core/notification';
+import {call as fetchMany} from 'core/ajax';
+import {getString} from 'core/str';
+import jQuery from 'jquery';
+
+/**
+ * Opens the round form in a dialogue; the page reloads when it is saved.
+ *
+ * @param {Number} cmid The course module id.
+ * @param {Object} args roundtype for a new round, or roundid.
+ * @param {Promise} title The dialogue's title.
+ * @param {HTMLElement} returnFocus Where the focus goes back when the dialogue closes.
+ */
+const openForm = (cmid, args, title, returnFocus) => {
+    const form = new ModalForm({
+        formClass: 'mod_contribution\\form\\round_form',
+        args: Object.assign({cmid: cmid}, args),
+        modalConfig: {title: title},
+        returnFocus: returnFocus,
+    });
+    form.addEventListener(form.events.FORM_SUBMITTED, () => window.location.reload());
+    form.show();
+};
+
+/**
+ * Saves a new order of the rounds, then reloads the page; the page then says how many dependencies of rounds
+ * not yet opened the new order removed. A new order that would move rounds that have opened is refused by the
+ * server, which says why.
+ *
+ * @param {Number} cmid The course module id.
+ * @param {HTMLElement} rows The table body.
+ */
+const saveOrder = (cmid, rows) => {
+    const roundids = [...rows.querySelectorAll('tr[data-roundid]')].map((row) => parseInt(row.dataset.roundid, 10));
+    fetchMany([{methodname: 'mod_contribution_reorder_rounds', args: {cmid: cmid, roundids: roundids}}])[0]
+        .then((result) => {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('removeddeps');
+            if (result.removeddependencies > 0) {
+                url.searchParams.set('removeddeps', result.removeddependencies);
+            }
+            window.location.href = url.toString();
+            return result;
+        })
+        .catch(Notification.exception);
+};
+
+/**
+ * Sets up the page.
+ *
+ * @param {String} selector The page's root element.
+ */
+export const init = (selector) => {
+    const root = document.querySelector(selector);
+    if (!root) {
+        return;
+    }
+    const cmid = parseInt(root.dataset.cmid, 10);
+
+    root.addEventListener('click', (e) => {
+        const add = e.target.closest('[data-action="mod_contribution-addround"]');
+        if (add) {
+            e.preventDefault();
+            const select = root.querySelector('#mod_contribution-roundtype');
+            const name = select.options[select.selectedIndex].text;
+            openForm(cmid, {roundtype: select.value}, getString('addroundtitle', 'mod_contribution', name), add);
+            return;
+        }
+        const edit = e.target.closest('[data-action="mod_contribution-editround"]');
+        if (edit) {
+            e.preventDefault();
+            openForm(cmid, {roundid: parseInt(edit.dataset.roundid, 10)},
+                getString('editroundtitle', 'mod_contribution', edit.dataset.roundname), edit);
+        }
+    });
+
+    const rows = root.querySelector('[data-region="mod_contribution-roundrows"]');
+    if (rows && rows.querySelector('[data-drag-type="move"]')) {
+        new SortableList(rows, {moveHandlerSelector: '[data-drag-type="move"]'});
+        jQuery(rows).on(SortableList.EVENTS.DROP, (event, info) => {
+            if (info.positionChanged) {
+                saveOrder(cmid, rows);
+            }
+        });
+    }
+};

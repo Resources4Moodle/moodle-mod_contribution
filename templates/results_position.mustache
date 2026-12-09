@@ -1,0 +1,73 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/results_position
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    A student's place in each round (Section 12.4, item 2), on their results page: the band (top, middle or bottom
+    third) by default, or the exact place with the relative score when the teacher's setting asks. The place never says
+    how many were placed; a round where the student is not placed says why (too few ratings, or nobody else in the
+    team to be placed against).
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * rows - name (the round), position (the band or the place, in words), score (the relative score, rank only),
+      placed, band (top, middle or bottom; none when not placed).
+    * showscore - Whether the relative score is shown (the exact place).
+    * helpicon - The help icon (HTML).
+
+    Example context (json):
+    {
+        "rows": [
+            {"name": "Within team", "position": "Top third", "score": null, "placed": true, "band": "top"},
+            {"name": "Cross-team round", "position": "Not placed: too few ratings in this round", "score": null, "placed": false, "band": null},
+            {"name": "Lead round", "position": "Not placed: nobody else in your team could be placed in this round", "score": null, "placed": false, "band": null}
+        ],
+        "showscore": false,
+        "helpicon": ""
+    }
+}}
+<section class="mb-3" data-region="mod_contribution-position" aria-labelledby="{{uniqid}}-position">
+    <h3 class="h5" id="{{uniqid}}-position">{{#str}}results_position, mod_contribution{{/str}} {{{helpicon}}}</h3>
+    <div class="table-responsive">
+        <table class="generaltable table">
+            <caption class="mod_contribution-sr-only">{{#str}}results_position, mod_contribution{{/str}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}}roundname, mod_contribution{{/str}}</th>
+                    <th scope="col">{{#str}}results_position_column, mod_contribution{{/str}}</th>
+                    {{#showscore}}<th scope="col">{{#str}}results_position_score, mod_contribution{{/str}}</th>{{/showscore}}
+                </tr>
+            </thead>
+            <tbody>
+                {{#rows}}
+                    <tr data-band="{{band}}">
+                        <th scope="row">{{name}}</th>
+                        <td>{{position}}</td>
+                        {{#showscore}}<td>{{score}}</td>{{/showscore}}
+                    </tr>
+                {{/rows}}
+            </tbody>
+        </table>
+    </div>
+</section>

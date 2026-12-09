@@ -1,0 +1,140 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/rounds_page
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The rounds of an activity (view.php?action=rounds): status chips and the next step of the activity
+    and of each round, add a round, and a menu of actions per round.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * data-region="mod_contribution-rounds" with data-cmid: the page, for mod_contribution/rounds.
+    * data-action="mod_contribution-addround": opens the round form for the type chosen in #mod_contribution-roundtype.
+    * data-action="mod_contribution-editround" with data-roundid and data-roundname: opens the round form for a round.
+    * data-region="mod_contribution-roundrows": the rows that can be dragged; each row has data-roundid.
+    * data-drag-type="move": the drag handle of a row.
+
+    Context variables required for this template:
+    * cmid - The course module id.
+    * canmanage - Whether the user can manage rounds.
+    * hasrounds - Whether there are rounds.
+    * types - Round types: value, name, description.
+    * leadsurl - The team leads page, or null.
+    * chips, next - The activity's status chips and next step (mod_contribution/chips, mod_contribution/next_step).
+    * rounds - The rounds: id, name, typename, varname, enabled, countsforgrade, opens, due, cutoff, raters (text or
+      null), locked, chips, next, actionmenu (HTML of a core action menu).
+
+    Example context (json):
+    {
+        "cmid": 12,
+        "canmanage": true,
+        "hasrounds": true,
+        "types": [{"value": "inteam", "name": "Within team", "description": "Members rank their own team."}],
+        "leadsurl": "https://example.com/mod/contribution/leads.php?id=12",
+        "chips": [{"key": "rounds", "value": "1", "label": "1 rounds", "badgeclass": "bg-secondary text-dark"}],
+        "next": {"key": "open", "text": "Within team: Open the round", "hasbutton": true,
+            "url": "https://example.com/mod/contribution/view.php?id=12&action=rounds&do=open&roundid=3", "editroundid": 0},
+        "rounds": [{
+            "id": 3, "name": "Within team", "typename": "Within team", "varname": "a", "enabled": true,
+            "countsforgrade": true, "opens": "25/11/26, 09:00", "due": "2/12/26, 09:00", "cutoff": "3/12/26, 09:00",
+            "raters": null, "locked": false,
+            "chips": [{"key": "state", "value": "scheduled", "label": "Ready", "badgeclass": "bg-info text-white"}],
+            "next": {"key": "open", "text": "Open the round", "hasbutton": true, "url": "https://example.com/", "editroundid": 0},
+            "actionmenu": ""
+        }]
+    }
+}}
+<div class="mod_contribution-rounds" data-region="mod_contribution-rounds" data-cmid="{{cmid}}">
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+        <div class="mb-2">
+            {{> mod_contribution/chips }}
+            {{> mod_contribution/next_step }}
+        </div>
+        {{#leadsurl}}
+            <a class="btn btn-secondary mb-2" href="{{leadsurl}}">{{#str}}leads_manage, mod_contribution{{/str}}</a>
+        {{/leadsurl}}
+    </div>
+    {{#canmanage}}
+    <div class="d-flex flex-wrap align-items-center mb-3" data-region="mod_contribution-addround">
+        <label for="mod_contribution-roundtype" class="me-2 mb-0">{{#str}}addround_type, mod_contribution{{/str}}</label>
+        <select id="mod_contribution-roundtype" class="{{selectclass}} w-auto me-2">
+            {{#types}}
+                <option value="{{value}}" title="{{description}}">{{name}}</option>
+            {{/types}}
+        </select>
+        <button type="button" class="btn btn-primary" data-action="mod_contribution-addround">{{#str}}addround, mod_contribution{{/str}}</button>
+    </div>
+    {{/canmanage}}
+    {{^hasrounds}}
+        <p class="mod_contribution-norounds">{{#str}}norounds, mod_contribution{{/str}}</p>
+    {{/hasrounds}}
+    {{#hasrounds}}
+    <div class="table-responsive">
+        <table class="generaltable table" id="mod_contribution-roundstable">
+            <caption class="mod_contribution-sr-only">{{#str}}roundstable, mod_contribution{{/str}}</caption>
+            <thead>
+                <tr>
+                    {{#canmanage}}<th scope="col"><span class="mod_contribution-sr-only">{{#str}}move, core{{/str}}</span></th>{{/canmanage}}
+                    <th scope="col">{{#str}}roundname, mod_contribution{{/str}}</th>
+                    <th scope="col">{{#str}}dates, mod_contribution{{/str}}</th>
+                    <th scope="col">{{#str}}status, mod_contribution{{/str}}</th>
+                    <th scope="col">{{#str}}nextstep, mod_contribution{{/str}}</th>
+                    <th scope="col"><span class="mod_contribution-sr-only">{{#str}}actions, core{{/str}}</span></th>
+                </tr>
+            </thead>
+            <tbody data-region="mod_contribution-roundrows">
+            {{#rounds}}
+                <tr data-roundid="{{id}}" class="mod_contribution-round">
+                    {{#canmanage}}
+                    <td>
+                        <span data-drag-type="move" class="mod_contribution-draghandle" role="button" tabindex="-1">{{#pix}}i/dragdrop, core, {{#str}}move, core{{/str}}{{/pix}}</span>
+                    </td>
+                    {{/canmanage}}
+                    <td>
+                        <strong>{{name}}</strong>
+                        <div class="text-muted small">{{typename}}, {{#str}}varnameshort, mod_contribution, {{varname}}{{/str}}</div>
+                        {{^enabled}}<div class="small">{{#str}}rounddisabled, mod_contribution{{/str}}</div>{{/enabled}}
+                        {{^countsforgrade}}<div class="small">{{#str}}feedbackonly, mod_contribution{{/str}}</div>{{/countsforgrade}}
+                    </td>
+                    <td class="small">
+                        <div>{{#str}}opens, mod_contribution, {{opens}}{{/str}}</div>
+                        <div>{{#str}}duedate, mod_contribution, {{due}}{{/str}}</div>
+                        <div>{{#str}}cutoffdate, mod_contribution, {{cutoff}}{{/str}}</div>
+                        {{#raters}}<div>{{.}}</div>{{/raters}}
+                    </td>
+                    <td>
+                        {{> mod_contribution/chips }}
+                        {{#locked}}<span class="small text-muted">{{#pix}}t/locked, core{{/pix}}{{#str}}roundlockedshort, mod_contribution{{/str}}</span>{{/locked}}
+                    </td>
+                    <td class="small">{{#next}}{{> mod_contribution/next_button }}{{/next}}</td>
+                    <td>{{{actionmenu}}}</td>
+                </tr>
+            {{/rounds}}
+            </tbody>
+        </table>
+    </div>
+    {{/hasrounds}}
+</div>
+{{#js}}
+require(['mod_contribution/rounds'], function(rounds) {
+    rounds.init('[data-region="mod_contribution-rounds"]');
+});
+{{/js}}

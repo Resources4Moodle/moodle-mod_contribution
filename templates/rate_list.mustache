@@ -1,0 +1,72 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/rate_list
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    An ordered list of the rating page (ranking methods whose widget is a list): the people of one card for
+    one criterion, most first. The order is sent as the hidden field's row keys, so a tie cannot be sent.
+    Without scripts the move buttons send the form; mod_contribution/rate moves rows in place, with
+    Alt+Up and Alt+Down on a focused row, and by dragging.
+
+    Classes required for JS:
+    * mod_contribution-notobserved: a row marked "couldn't observe" (no place).
+
+    Data attributes required for JS:
+    * data-region="mod_contribution-ranklist" with data-card and data-criterion: the list.
+    * data-region="mod_contribution-listvalue": the hidden field with the order.
+    * data-key on each row; data-movable="1" on rows that can move; data-self="1" on the rater's own row.
+    * data-region="position": a row's place; data-action="moveup", "movedown": its buttons.
+
+    Context variables required for this template:
+    * cardkey, criterionid, label - The card, the criterion, and the list's name for screen readers.
+    * readonly - Whether the list can only be read.
+    * selfplacement - Whether the rater places themselves among their team.
+    * listname, listvalue - The hidden field's name and the row keys in order.
+    * rows - key, label, isself, position, notobserved, movable, up, down.
+
+    Example context (json):
+    {
+        "cardkey": "g4", "criterionid": 0, "label": "Team 1", "readonly": false, "selfplacement": false,
+        "listname": "list[g4][0]", "listvalue": "a12,a13",
+        "rows": [
+            {"key": "a12", "label": "Sam Student", "isself": false, "position": 1, "notobserved": false, "movable": true,
+                "up": "g4|0|a12|up", "down": "g4|0|a12|down"},
+            {"key": "a13", "label": "Sue Student", "isself": false, "position": 2, "notobserved": false, "movable": true,
+                "up": "g4|0|a13|up", "down": "g4|0|a13|down"}
+        ]
+    }
+}}
+{{^readonly}}
+<input type="hidden" name="{{listname}}" value="{{listvalue}}" data-region="mod_contribution-listvalue" data-card="{{cardkey}}" data-criterion="{{criterionid}}">
+{{/readonly}}
+<ol class="list-group mb-2 mod_contribution-ranklist" data-region="mod_contribution-ranklist" data-card="{{cardkey}}" data-criterion="{{criterionid}}" data-selfplacement="{{#selfplacement}}1{{/selfplacement}}{{^selfplacement}}0{{/selfplacement}}" aria-label="{{#str}}rate_listlabel, mod_contribution, {{label}}{{/str}}">
+    {{#rows}}
+        <li class="list-group-item d-flex align-items-center{{#notobserved}} mod_contribution-notobserved{{/notobserved}}{{#isself}} list-group-item-info{{/isself}}" data-key="{{key}}"{{#movable}} data-movable="1" tabindex="0"{{/movable}}{{#isself}} data-self="1"{{/isself}}>
+            {{#movable}}
+                <span data-drag-type="move" class="me-2 mod_contribution-draghandle" role="button" tabindex="-1">{{#pix}}i/dragdrop, core, {{#str}}move, core{{/str}}{{/pix}}</span>
+            {{/movable}}
+            <span class="badge bg-secondary text-dark me-2" data-region="position">{{position}}</span>
+            <span class="flex-grow-1" data-region="label">{{label}}{{#isself}} ({{#str}}rate_you, mod_contribution{{/str}}){{/isself}}</span>
+            {{#movable}}
+                <button type="submit" name="move" value="{{up}}" class="btn btn-sm btn-secondary ms-1" data-action="moveup" title="{{#str}}rate_moveup, mod_contribution, {{label}}{{/str}}">{{#pix}}t/up, core, {{#str}}rate_moveup, mod_contribution, {{label}}{{/str}}{{/pix}}</button>
+                <button type="submit" name="move" value="{{down}}" class="btn btn-sm btn-secondary ms-1" data-action="movedown" title="{{#str}}rate_movedown, mod_contribution, {{label}}{{/str}}">{{#pix}}t/down, core, {{#str}}rate_movedown, mod_contribution, {{label}}{{/str}}{{/pix}}</button>
+            {{/movable}}
+        </li>
+    {{/rows}}
+</ol>

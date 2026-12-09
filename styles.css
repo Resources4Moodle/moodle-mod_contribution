@@ -1,0 +1,137 @@
+/* The matrix of who rates whom (allocation page): it scrolls inside its box (owner's decision D21). While it scrolls
+   down, its whole header stays in view, the legend of the marks and the row of the people rated together (the owner's
+   look of 29 Nov 2026: "As the table scrolls, the header row and legend should be visible"); while it scrolls
+   sideways, the raters' column stays in view, the legend with it. CSS only: position: sticky inside the box. */
+.mod_contribution-matrixscroll {
+    max-height: 70vh;
+    overflow: auto;
+}
+
+.mod_contribution-matrixscroll table {
+    margin-bottom: 0;
+}
+
+.mod_contribution-matrixscroll thead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+.mod_contribution-matrixscroll thead th,
+.mod_contribution-matrixscroll thead td {
+    background-color: var(--bs-body-bg, #fff);
+}
+
+.mod_contribution-matrixscroll tbody th {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-color: var(--bs-body-bg, #fff);
+}
+
+.mod_contribution-matrixscroll .mod_contribution-matrixheadrow th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+}
+
+/* The legend stays at the box's left edge only while it is no wider than the box: a sticky element cannot leave the
+   cell that holds it, so a legend wider than the box slid out at the far right (Boost on 5.2, gate of 29 Nov 2026).
+   Its lines wrap within 18rem, narrower than the box on any screen the page is made for. */
+.mod_contribution-legendsticky {
+    position: sticky;
+    left: 0;
+    display: inline-block;
+    max-width: 18rem;
+}
+
+/* Each pair's status at a glance (the owner's look of 29 Nov 2026, OL-3): a mark with its own shape (the glyph, from
+   local\participation\progress::MARKS) and its own colour, never the colour alone; the colours keep a contrast of at
+   least 4.5:1 on white. The bars of the progress summary take the colour of their mark. */
+.mod_contribution-mark {
+    display: inline-block;
+    min-width: 1.2em;
+    font-weight: bold;
+    line-height: 1.2;
+    text-align: center;
+}
+
+.mod_contribution-mark-submitted {
+    color: #1e7b34;
+}
+
+.mod_contribution-mark-draft {
+    color: #a85400;
+}
+
+.mod_contribution-mark-notstarted {
+    color: #6a737b;
+}
+
+.mod_contribution-mark-excused {
+    color: #1d5fb4;
+}
+
+.mod_contribution-mark-missed {
+    color: #b52a37;
+}
+
+.mod_contribution-mark-notrequired {
+    color: #6a737b;
+}
+
+.mod_contribution-legend .mod_contribution-mark {
+    margin-right: 0.25em;
+}
+
+.mod_contribution-bar {
+    width: 10em;
+    height: 0.75em;
+    border: 1px solid #ced4da;
+    border-radius: 0.25em;
+    background-color: #f8f9fa;
+    overflow: hidden;
+}
+
+.mod_contribution-bar-fill {
+    height: 100%;
+    background-color: #6a737b;
+}
+
+.mod_contribution-bar-fill.mod_contribution-mark-submitted {
+    background-color: #1e7b34;
+}
+
+.mod_contribution-bar-fill.mod_contribution-mark-draft {
+    background-color: #a85400;
+}
+
+.mod_contribution-bar-fill.mod_contribution-mark-excused {
+    background-color: #1d5fb4;
+}
+
+.mod_contribution-bar-fill.mod_contribution-mark-missed {
+    background-color: #b52a37;
+}
+
+.mod_contribution-bar-fill.mod_contribution-teamgrades {
+    background-color: #5a4a9c;
+}
+
+/* Text for screen readers only, and bold text: the same on Moodle 4.5 (Bootstrap 4: sr-only, font-weight-bold) and
+   5.x (Bootstrap 5: visually-hidden, fw-bold), which share neither class (audit A1-09). */
+.mod_contribution-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.mod_contribution-bold {
+    font-weight: bold;
+}

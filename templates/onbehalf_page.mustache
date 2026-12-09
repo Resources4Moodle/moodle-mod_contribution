@@ -1,0 +1,76 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/onbehalf_page
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Entries made on a student's behalf from the command line (SPEC 21.8, 21.10): for staff, every entry among their
+    groups' students; for a student, their own. Each entry with its mark (who entered it, when and why), whether it
+    changed since, the evidence, the dispute with its file, the decision and the actions the viewer may take (dispute;
+    keep or void; approve, reject or withdraw a void proposed). The state is said in words, never by colour alone.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * staff - Whether the viewer is staff (the list of every entry in their groups) or the student.
+    * entries, hasentries - what, mark, state, changed, evidence ({name, url} or null), dispute, disputefile ({name, url}
+      or null), decision, actions (label, url, primary).
+
+    Example context (json):
+    {
+        "staff": true,
+        "entries": [{"what": "Ratings in Week 12", "mark": "Entered on Student One's behalf by Teacher One, 8/12/26, 10:00: Paper form handed in.",
+            "state": "Disputed", "changed": false, "evidence": {"name": "form.pdf", "url": "https://example.com/form.pdf"},
+            "dispute": "I did not fill in this form.", "disputefile": null, "decision": "",
+            "actions": [{"label": "Keep the entry", "url": "https://example.com/", "primary": false},
+                {"label": "Void the entry", "url": "https://example.com/", "primary": true}]}],
+        "hasentries": true
+    }
+}}
+<section class="mod_contribution-onbehalf" data-region="mod_contribution-onbehalf" aria-labelledby="mod_contribution-onbehalf-{{uniqid}}">
+    <h3 class="h5" id="mod_contribution-onbehalf-{{uniqid}}">{{#staff}}{{#str}}onbehalf_entries_staff, mod_contribution{{/str}}{{/staff}}{{^staff}}{{#str}}onbehalf_entries_own, mod_contribution{{/str}}{{/staff}}</h3>
+    {{^hasentries}}<p>{{#str}}onbehalf_none, mod_contribution{{/str}}</p>{{/hasentries}}
+    {{#hasentries}}
+        <ul class="list-unstyled mb-0" data-region="mod_contribution-onbehalfentries">
+            {{#entries}}
+                <li class="border rounded p-3 mb-2" data-region="mod_contribution-onbehalfentry">
+                    <p class="mb-1"><strong>{{what}}</strong> <span class="badge bg-secondary text-dark">{{state}}</span></p>
+                    <p class="mb-1" data-region="mod_contribution-onbehalfmark">{{mark}}</p>
+                    {{#changed}}<p class="mb-1 small text-danger">{{#str}}onbehalf_changed, mod_contribution{{/str}}</p>{{/changed}}
+                    {{#evidence}}<p class="mb-1 small"><a href="{{url}}">{{#str}}onbehalf_evidence_open, mod_contribution, {{name}}{{/str}}</a></p>{{/evidence}}
+                    {{#dispute}}
+                        <dl class="row mb-1">
+                            <dt class="col-sm-3">{{#str}}onbehalf_disputetext, mod_contribution{{/str}}</dt>
+                            <dd class="col-sm-9">{{dispute}}{{#disputefile}}<div class="small"><a href="{{url}}">{{name}}</a></div>{{/disputefile}}</dd>
+                        </dl>
+                    {{/dispute}}
+                    {{#decision}}<p class="mb-1" data-region="mod_contribution-onbehalfdecision">{{decision}}</p>{{/decision}}
+                    {{#actions.0}}
+                        <div class="mt-2">
+                            {{#actions}}<a class="btn btn-sm {{#primary}}btn-primary{{/primary}}{{^primary}}btn-secondary{{/primary}} me-2 mb-1" href="{{url}}">{{label}}</a>{{/actions}}
+                        </div>
+                    {{/actions.0}}
+                </li>
+            {{/entries}}
+        </ul>
+    {{/hasentries}}
+</section>

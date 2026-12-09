@@ -1,0 +1,82 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/moderation_received
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The comments a person received, on their results page (Section 12.4, item 4; M6-D1, M6-D2): for each released round
+    that rated them, the comments grouped by prompt as the round shows them, or the sentence saying why they are not
+    shown (with "Rate now" while the give-to-get gate can still be opened); then a withheld comment's notice and the
+    teacher's note for each withheld comment. Nothing when no released round rated them.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * rounds, hasrounds - id, name, shown, intro, rateurl, groups (label, items (name, text)), withheld (note),
+      hascomments.
+
+    Example context (json):
+    {
+        "rounds": [{"id": "mod_contribution-received-2", "name": "Week 1", "shown": true,
+            "intro": "What your raters wrote about you, in no particular order. Who wrote each comment is not shown.",
+            "rateurl": null,
+            "groups": [
+                {"label": "Reasons given with the ratings", "items": [{"name": "", "text": "Kept every meeting on track."}]},
+                {"label": "One thing they did well", "items": [{"name": "", "text": "Clear notes"}]}
+            ],
+            "withheld": [{"note": "Your teacher's note: Comments are about the work, not the person."}],
+            "hascomments": true}],
+        "hasrounds": true
+    }
+}}
+{{#hasrounds}}
+<section class="mod_contribution-received mt-3" data-region="mod_contribution-received" aria-labelledby="mod_contribution-received-title">
+    <h3 class="h5" id="mod_contribution-received-title">{{#str}}moderation_received_title, mod_contribution{{/str}}</h3>
+    {{#rounds}}
+        <div class="mb-3" id="{{id}}" data-region="mod_contribution-receivedround">
+            <h4 class="h6">{{name}}</h4>
+            <p class="small text-muted">{{intro}}</p>
+            {{#rateurl}}<p><a class="btn btn-primary btn-sm" href="{{rateurl}}">{{#str}}gate_ratenow, mod_contribution{{/str}}</a></p>{{/rateurl}}
+            {{#shown}}
+                {{#groups}}
+                    <h5 class="small mod_contribution-bold mb-1">{{label}}</h5>
+                    <ul class="list-unstyled mb-2">
+                        {{#items}}
+                            <li class="border-top py-2" data-region="mod_contribution-receivedcomment">
+                                {{#name}}<div class="small text-muted">{{name}}</div>{{/name}}
+                                <div>{{text}}</div>
+                            </li>
+                        {{/items}}
+                    </ul>
+                {{/groups}}
+                {{#withheld}}
+                    <div class="border-top py-2" data-region="mod_contribution-receivedwithheld">
+                        <p class="mb-1"><strong>{{#str}}moderation_received_withheld, mod_contribution{{/str}}</strong></p>
+                        <p class="mb-0">{{note}}</p>
+                    </div>
+                {{/withheld}}
+                {{^hascomments}}<p>{{#str}}moderation_received_none, mod_contribution{{/str}}</p>{{/hascomments}}
+            {{/shown}}
+        </div>
+    {{/rounds}}
+</section>
+{{/hasrounds}}

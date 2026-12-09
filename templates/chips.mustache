@@ -1,0 +1,47 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/chips
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Status chips (O5): core badges with text, so the meaning never rests on colour alone.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * chips - Items: key (what the chip shows), value, label (the text), badgeclass (core badge colours).
+
+    Example context (json):
+    {
+        "chips": [
+            {"key": "state", "value": "open", "label": "Open", "badgeclass": "bg-success text-white"},
+            {"key": "allocation", "value": "changes", "label": "2 changes pending", "badgeclass": "bg-warning text-dark"}
+        ]
+    }
+}}
+{{#chips.0}}
+<ul class="list-inline mb-1 mod_contribution-chips" data-region="mod_contribution-chips">
+    {{#chips}}
+        <li class="list-inline-item"><span class="badge rounded-pill {{badgeclass}}" data-chip="{{key}}" data-value="{{value}}">{{label}}</span></li>
+    {{/chips}}
+</ul>
+{{/chips.0}}

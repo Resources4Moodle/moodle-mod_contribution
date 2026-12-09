@@ -1,0 +1,164 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/moderation_page
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The moderation queue (Section 12.2): the filters, the counts, and one page of the comments, each with its state in
+    words, its text with the marked words highlighted, its history and the actions: Approve, Withhold, and for a
+    withheld comment Show it again and Change the note. A comment is never edited. A comment is named by its key in
+    element ids and forms, never by its rating id (DECISIONS M5.1-05).
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * actionurl, cmid, sesskey - Where the forms go.
+    * params - name, value: the list's filters and page, kept by the forms.
+    * filters - rounds, teams, words, states: each value, label, selected.
+    * help - round, team, words, state: the help icons (HTML).
+    * summary - The counts, in words.
+    * nowords - Whether the site has no words to mark comments with.
+    * comments, hascomments - id, key, title, byline, statekey, state, badgeclass, withheld, changed, text (justification,
+      answers, wordsline), note, history (text, note), hashistory, approve, withholdurl, showurl, changenoteurl.
+    * approveall - label, url, or null: the bulk approve of the list.
+    * pagingbar - The paging bar (HTML), or empty.
+
+    Example context (json):
+    {
+        "actionurl": "https://example.com/mod/contribution/moderation.php",
+        "cmid": 4,
+        "sesskey": "abc123",
+        "params": [{"name": "marked", "value": 1}],
+        "filters": {
+            "rounds": [{"value": 0, "label": "All rounds", "selected": true}, {"value": 2, "label": "Week 1", "selected": false}],
+            "teams": [{"value": 0, "label": "All teams", "selected": true}],
+            "words": [{"value": 0, "label": "All comments", "selected": false}, {"value": 1, "label": "Only comments with marked words", "selected": true}],
+            "states": [{"value": "", "label": "Any", "selected": true}]
+        },
+        "help": {"round": "", "team": "", "words": "", "state": ""},
+        "summary": "You see 3 comments: 2 not looked at yet, 0 approved and 1 withheld. To look at (marked words, shown once released): 1.",
+        "nowords": false,
+        "comments": [{"id": "mod_contribution-comment-2-15-0f3a9c2b7d1e4a58", "key": "2-15-0f3a9c2b7d1e4a58",
+            "title": "About Sam Student", "byline": "Written by Sue Student in Week 1 (Team 1)", "statekey": "waiting",
+            "state": "Not looked at yet", "badgeclass": "badge bg-secondary text-dark", "withheld": false,
+            "changed": false,
+            "text": {"justification": "Missed every <mark>deadline</mark>.", "answers": [], "wordsline": "Marked words: deadline"},
+            "note": "", "history": [], "hashistory": false, "approve": true,
+            "withholdurl": "https://example.com/mod/contribution/moderation.php?id=4&do=withhold&comment=2-15-0f3a9c2b7d1e4a58",
+            "showurl": null, "changenoteurl": null}],
+        "hascomments": true,
+        "approveall": {"label": "Approve the 2 comments of this list not looked at yet", "url": "https://example.com/a"},
+        "pagingbar": ""
+    }
+}}
+<div class="mod_contribution-moderation" data-region="mod_contribution-moderation">
+    <form method="get" action="{{actionurl}}" class="d-flex flex-wrap align-items-end mb-2" data-region="mod_contribution-moderationfilters">
+        <input type="hidden" name="id" value="{{cmid}}">
+        <div class="me-3 mb-2">
+            <label class="d-block mb-1" for="mod_contribution-moderation-round">{{#str}}moderation_filter_round, mod_contribution{{/str}}</label>
+            <div class="d-flex align-items-center">
+                <select class="{{selectclass}}" id="mod_contribution-moderation-round" name="roundid">
+                    {{#filters.rounds}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/filters.rounds}}
+                </select>
+                <span class="ms-2">{{{help.round}}}</span>
+            </div>
+        </div>
+        <div class="me-3 mb-2">
+            <label class="d-block mb-1" for="mod_contribution-moderation-team">{{#str}}moderation_filter_team, mod_contribution{{/str}}</label>
+            <div class="d-flex align-items-center">
+                <select class="{{selectclass}}" id="mod_contribution-moderation-team" name="groupid">
+                    {{#filters.teams}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/filters.teams}}
+                </select>
+                <span class="ms-2">{{{help.team}}}</span>
+            </div>
+        </div>
+        <div class="me-3 mb-2">
+            <label class="d-block mb-1" for="mod_contribution-moderation-words">{{#str}}moderation_filter_words, mod_contribution{{/str}}</label>
+            <div class="d-flex align-items-center">
+                <select class="{{selectclass}}" id="mod_contribution-moderation-words" name="marked">
+                    {{#filters.words}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/filters.words}}
+                </select>
+                <span class="ms-2">{{{help.words}}}</span>
+            </div>
+        </div>
+        <div class="me-3 mb-2">
+            <label class="d-block mb-1" for="mod_contribution-moderation-state">{{#str}}moderation_filter_state, mod_contribution{{/str}}</label>
+            <div class="d-flex align-items-center">
+                <select class="{{selectclass}}" id="mod_contribution-moderation-state" name="state">
+                    {{#filters.states}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/filters.states}}
+                </select>
+                <span class="ms-2">{{{help.state}}}</span>
+            </div>
+        </div>
+        <div class="mb-2">
+            <button type="submit" class="btn btn-secondary">{{#str}}moderation_filter_apply, mod_contribution{{/str}}</button>
+        </div>
+    </form>
+    <p data-region="mod_contribution-moderationsummary">{{summary}}</p>
+    {{#nowords}}<p class="small text-muted">{{#str}}moderation_nowords, mod_contribution{{/str}}</p>{{/nowords}}
+    {{#approveall}}<p><a class="btn btn-secondary" href="{{url}}">{{label}}</a></p>{{/approveall}}
+    {{#hascomments}}
+        <ul class="list-unstyled" data-region="mod_contribution-moderationlist">
+            {{#comments}}
+                <li class="border rounded p-3 mb-3" id="{{id}}" data-region="mod_contribution-moderationcomment">
+                    <h3 class="h6 mb-1" id="{{id}}-title">{{title}}</h3>
+                    <p class="small text-muted mb-2">{{byline}}</p>
+                    <p class="mb-2"><span class="{{badgeclass}}" data-state="{{statekey}}">{{state}}</span></p>
+                    {{#text}}{{> mod_contribution/moderation_comment }}{{/text}}
+                    {{#withheld}}
+                        <p class="mt-2 mb-0"><strong>{{#str}}moderation_notelabel, mod_contribution{{/str}}</strong> {{note}}</p>
+                    {{/withheld}}
+                    {{#changed}}
+                        <p class="small mt-2 mb-0" data-region="mod_contribution-moderationchanged">{{#str}}moderation_changed, mod_contribution{{/str}}</p>
+                    {{/changed}}
+                    {{#hashistory}}
+                        <details class="mt-2">
+                            <summary>{{#str}}moderation_history, mod_contribution{{/str}}</summary>
+                            <ul class="small mb-0">
+                                {{#history}}<li>{{text}}{{#note}}<div>{{note}}</div>{{/note}}</li>{{/history}}
+                            </ul>
+                        </details>
+                    {{/hashistory}}
+                    {{^hashistory}}<p class="small text-muted mt-2 mb-0">{{#str}}moderation_history_none, mod_contribution{{/str}}</p>{{/hashistory}}
+                    <div class="mt-2">
+                        {{#approve}}
+                            <form method="post" action="{{actionurl}}" class="d-inline-block me-2 mb-1">
+                                <input type="hidden" name="id" value="{{cmid}}">
+                                <input type="hidden" name="do" value="approve">
+                                <input type="hidden" name="comment" value="{{key}}">
+                                <input type="hidden" name="confirm" value="1">
+                                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                                {{#params}}<input type="hidden" name="{{name}}" value="{{value}}">{{/params}}
+                                <button type="submit" class="btn btn-primary btn-sm" aria-describedby="{{id}}-title">{{#str}}moderation_do_approve, mod_contribution{{/str}}</button>
+                            </form>
+                        {{/approve}}
+                        {{#withholdurl}}<a class="btn btn-secondary btn-sm me-2 mb-1" href="{{withholdurl}}" aria-describedby="{{id}}-title">{{#str}}moderation_do_withhold, mod_contribution{{/str}}</a>{{/withholdurl}}
+                        {{#showurl}}<a class="btn btn-secondary btn-sm me-2 mb-1" href="{{showurl}}" aria-describedby="{{id}}-title">{{#str}}moderation_do_show, mod_contribution{{/str}}</a>{{/showurl}}
+                        {{#changenoteurl}}<a class="btn btn-secondary btn-sm me-2 mb-1" href="{{changenoteurl}}" aria-describedby="{{id}}-title">{{#str}}moderation_do_changenote, mod_contribution{{/str}}</a>{{/changenoteurl}}
+                    </div>
+                </li>
+            {{/comments}}
+        </ul>
+        {{{pagingbar}}}
+    {{/hascomments}}
+    {{^hascomments}}<p data-region="mod_contribution-moderationnone">{{#str}}moderation_none, mod_contribution{{/str}}</p>{{/hascomments}}
+</div>

@@ -1,0 +1,111 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/results_comparison
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The 360 degree comparison (Section 12.4, item 3), on a student's results page: a small bar chart in SVG, one bar a
+    round on the 0 to 1 scale of the normalised score, grouped by view (the student's own, the team's, the team
+    lead's, the other teams'). Every bar has its view, round and value in words, so nothing rests on colour; the chart
+    is hidden from screen readers, which read the same values in the table under it. The geometry comes worked out
+    (output\results_comparison), in the units of the view box. The chart is laid out left to right on every page
+    (direction="ltr"): on a right-to-left page its words would otherwise start at the wrong end of their place.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * width, height - The view box.
+    * x0, x1, axisy - The axis: from the scale's 0 to its 1, and its height.
+    * bars - view, round, label (the words above the bar), valuetext, title (the tooltip), fill, path (the bar's
+      outline), haspath (false for a value of 0), labelx, labely, trackx, tracky, trackwidth, barheight, valuex, valuey.
+    * legend - name, fill: the views shown, in their fixed order.
+    * ticks - x, tickend, labely, label, anchor.
+    * helpicon - The help icon (HTML).
+
+    Example context (json):
+    {
+        "width": 400,
+        "height": 116,
+        "x0": 4,
+        "x1": 344,
+        "axisy": 92,
+        "bars": [
+            {"view": "Your own view", "round": "Self placement", "label": "Your own view (Self placement)", "valuetext": "0.50",
+             "title": "Your own view (Self placement): 0.50", "fill": "#2a78d6", "path": "M4 24H170A4 4 0 0 1 174 28V36A4 4 0 0 1 170 40H4Z",
+             "haspath": true, "labelx": 4, "labely": 18, "trackx": 4, "tracky": 24, "trackwidth": 340, "barheight": 16,
+             "valuex": "180", "valuey": 36},
+            {"view": "Your team", "round": "Within team", "label": "Your team (Within team)", "valuetext": "1.00",
+             "title": "Your team (Within team): 1.00", "fill": "#eb6834", "path": "M4 68H340A4 4 0 0 1 344 72V80A4 4 0 0 1 340 84H4Z",
+             "haspath": true, "labelx": 4, "labely": 62, "trackx": 4, "tracky": 68, "trackwidth": 340, "barheight": 16,
+             "valuex": "350", "valuey": 80}
+        ],
+        "legend": [{"name": "Your own view", "fill": "#2a78d6"}, {"name": "Your team", "fill": "#eb6834"}],
+        "ticks": [
+            {"x": "4", "tickend": 96, "labely": 108, "label": "0", "anchor": "start"},
+            {"x": "174", "tickend": 96, "labely": 108, "label": "0.5", "anchor": "middle"},
+            {"x": "344", "tickend": 96, "labely": 108, "label": "1", "anchor": "end"}
+        ],
+        "helpicon": ""
+    }
+}}
+<section class="mb-3" data-region="mod_contribution-comparison" aria-labelledby="{{uniqid}}-comparison">
+    <h3 class="h5" id="{{uniqid}}-comparison">{{#str}}results_360, mod_contribution{{/str}} {{{helpicon}}}</h3>
+    <ul class="list-inline small mb-1" aria-hidden="true">
+        {{#legend}}
+            <li class="list-inline-item me-3"><svg width="12" height="12" viewBox="0 0 12 12"><rect width="12" height="12" rx="2" fill="{{fill}}"></rect></svg> {{name}}</li>
+        {{/legend}}
+    </ul>
+    <div style="max-width: {{width}}px;" data-region="mod_contribution-360chart">
+        <svg viewBox="0 0 {{width}} {{height}}" width="100%" direction="ltr" aria-hidden="true">
+            {{#bars}}
+                <g>
+                    <title>{{title}}</title>
+                    <text x="{{labelx}}" y="{{labely}}" fill="currentColor" font-size="13">{{label}}</text>
+                    <rect x="{{trackx}}" y="{{tracky}}" width="{{trackwidth}}" height="{{barheight}}" fill="currentColor" fill-opacity="0.08"></rect>
+                    {{#haspath}}<path d="{{path}}" fill="{{fill}}"></path>{{/haspath}}
+                    <text x="{{valuex}}" y="{{valuey}}" fill="currentColor" font-size="13">{{valuetext}}</text>
+                </g>
+            {{/bars}}
+            <line x1="{{x0}}" y1="{{axisy}}" x2="{{x1}}" y2="{{axisy}}" stroke="currentColor" stroke-opacity="0.4"></line>
+            {{#ticks}}
+                <line x1="{{x}}" y1="{{axisy}}" x2="{{x}}" y2="{{tickend}}" stroke="currentColor" stroke-opacity="0.4"></line>
+                <text x="{{x}}" y="{{labely}}" fill="currentColor" font-size="12" text-anchor="{{anchor}}">{{label}}</text>
+            {{/ticks}}
+        </svg>
+    </div>
+    <p class="small text-muted">{{#str}}results_360_scale, mod_contribution{{/str}}</p>
+    <table class="mod_contribution-sr-only" data-region="mod_contribution-360table">
+        <caption>{{#str}}results_360_table, mod_contribution{{/str}}</caption>
+        <thead>
+            <tr>
+                <th scope="col">{{#str}}results_360_view, mod_contribution{{/str}}</th>
+                <th scope="col">{{#str}}roundname, mod_contribution{{/str}}</th>
+                <th scope="col">{{#str}}results_360_placement, mod_contribution{{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#bars}}
+                <tr><td>{{view}}</td><td>{{round}}</td><td>{{valuetext}}</td></tr>
+            {{/bars}}
+        </tbody>
+    </table>
+</section>

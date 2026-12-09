@@ -1,0 +1,10 @@
+{
+    "subplugintypes": {
+        "contributionrank": "rank",
+        "contributioncalc": "calculator"
+    },
+    "plugintypes": {
+        "contributionrank": "mod/contribution/rank",
+        "contributioncalc": "mod/contribution/calculator"
+    }
+}

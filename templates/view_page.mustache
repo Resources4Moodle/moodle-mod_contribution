@@ -1,0 +1,131 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/view_page
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The main page of a Contribution 360 activity: the activity's status chips and next step, set-up
+    notices, links to the rounds and team leads pages, and the rounds with their own chips and next step.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * notices - Set-up notices: contexts of core/notification_info (message, extraclasses, closebutton, announce).
+    * chips, next - The activity's status chips and next step.
+    * staff - Whether the user manages or reports on the activity.
+    * roundsurl - The rounds page, or null.
+    * leadsurl - The team leads page, or null.
+    * statementurl - The user's contribution statement page, or null.
+    * resultsurl, resultslabel - The results page and its button's label, or null.
+    * excusalsurl, excusalslabel - The page of extensions and excusals and its button's label, or null (M5).
+    * flagsurl, flagslabel - The integrity flags open in the viewer's teams and the button's label with their count,
+      or null when none is open or the viewer does not reach the flags (M6).
+    * setupurl - The templates page to set up an activity without rounds from a template (Section 5's setup step,
+      M7), or null.
+    * savetemplateurl - The form that saves the activity's setup as a template (Section 17.2, M7), or null.
+    * hasrounds - Whether rounds are listed.
+    * rounds - name, chips, next, opens, due, cutoff.
+
+    Example context (json):
+    {
+        "notices": [{
+            "message": "This activity has no rounds yet, so students cannot take part. Add a round to set it up.",
+            "extraclasses": "mod_contribution-setupnotice", "closebutton": false, "announce": false
+        }],
+        "chips": [{"key": "rounds", "value": "0", "label": "0 rounds", "badgeclass": "bg-secondary text-dark"}],
+        "next": {"key": "addround", "text": "Add a round", "hasbutton": true, "url": "https://example.com/", "editroundid": 0,
+            "roundname": ""},
+        "staff": true,
+        "roundsurl": "https://example.com/mod/contribution/view.php?id=1&action=rounds",
+        "leadsurl": "https://example.com/mod/contribution/leads.php?id=1",
+        "statementurl": null,
+        "resultsurl": "https://example.com/mod/contribution/results.php?id=1",
+        "excusalsurl": "https://example.com/mod/contribution/excusals.php?id=1", "excusalslabel": "Extensions and excusals (1 waiting)",
+        "flagsurl": "https://example.com/mod/contribution/flags.php?id=1&status=open", "flagslabel": "Integrity flags (2 open)",
+        "setupurl": "https://example.com/mod/contribution/templates.php?id=1", "savetemplateurl": null,
+        "resultslabel": "Results",
+        "hasrounds": false,
+        "rounds": []
+    }
+}}
+<div class="mod_contribution-view" data-region="mod_contribution-view">
+    {{#notices}}
+        {{> core/notification_info }}
+    {{/notices}}
+    <div class="mb-3" data-region="mod_contribution-activitystatus">
+        {{> mod_contribution/chips }}
+        {{> mod_contribution/next_step }}
+    </div>
+    {{#setupurl}}
+        <a class="btn btn-primary mb-3 me-2" href="{{setupurl}}">{{#str}}template_startfrom, mod_contribution{{/str}}</a>
+    {{/setupurl}}
+    {{#roundsurl}}
+        <a class="btn btn-secondary mb-3 me-2" href="{{roundsurl}}">{{#str}}managerounds, mod_contribution{{/str}}</a>
+    {{/roundsurl}}
+    {{#leadsurl}}
+        <a class="btn btn-secondary mb-3" href="{{leadsurl}}">{{#str}}leads_manage, mod_contribution{{/str}}</a>
+    {{/leadsurl}}
+    {{#statementurl}}
+        <a class="btn btn-secondary mb-3" href="{{statementurl}}">{{#str}}statement_link, mod_contribution{{/str}}</a>
+    {{/statementurl}}
+    {{#resultsurl}}
+        <a class="btn btn-secondary mb-3" href="{{resultsurl}}">{{resultslabel}}</a>
+    {{/resultsurl}}
+    {{#excusalsurl}}
+        <a class="btn btn-secondary mb-3" href="{{excusalsurl}}">{{excusalslabel}}</a>
+    {{/excusalsurl}}
+    {{#flagsurl}}
+        <a class="btn btn-secondary mb-3" href="{{flagsurl}}">{{flagslabel}}</a>
+    {{/flagsurl}}
+    {{#savetemplateurl}}
+        <a class="btn btn-secondary mb-3" href="{{savetemplateurl}}">{{#str}}template_save, mod_contribution{{/str}}</a>
+    {{/savetemplateurl}}
+    {{#hasrounds}}
+        <div class="table-responsive">
+            <table class="generaltable table" id="mod_contribution-viewrounds">
+                <caption class="mod_contribution-sr-only">{{#str}}roundstable, mod_contribution{{/str}}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}}roundname, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}status, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}nextstep, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}dates, mod_contribution{{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#rounds}}
+                        <tr>
+                            <td>{{name}}</td>
+                            <td>{{> mod_contribution/chips }}</td>
+                            <td class="small">{{#next}}{{> mod_contribution/next_button }}{{/next}}</td>
+                            <td class="small">
+                                <div>{{#str}}opens, mod_contribution, {{opens}}{{/str}}</div>
+                                <div>{{#str}}duedate, mod_contribution, {{due}}{{/str}}</div>
+                                <div>{{#str}}cutoffdate, mod_contribution, {{cutoff}}{{/str}}</div>
+                            </td>
+                        </tr>
+                    {{/rounds}}
+                </tbody>
+            </table>
+        </div>
+    {{/hasrounds}}
+</div>

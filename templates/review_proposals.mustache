@@ -1,0 +1,82 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/review_proposals
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The changes proposed and waiting (Sections 13.3 and 13.5), the oldest first: the person (linked to their review page,
+    where the proposal is approved, rejected or withdrawn), their team, the change with its before and after, the result
+    now, the reason, who proposed it and when, and a note when the result changed since.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * proposals, hasproposals - name, reviewurl, team, what, now, reason, proposer, time, stale.
+    * count, countlabel - How many wait, as a number and in words.
+    * more - How many are not listed, in words, or empty.
+    * listurl - The review list.
+
+    Example context (json):
+    {
+        "proposals": [{"name": "Sid Student", "reviewurl": "https://example.com/", "team": "Team 1",
+            "what": "Factor adjusted from 0.67 to 1.00", "now": "Now: factor 0.67, grade 40.00",
+            "reason": "Ill for a week, the team notes confirm the work.", "proposer": "Tina Teacher",
+            "time": "30/11/26, 09:00", "stale": false}],
+        "hasproposals": true,
+        "count": 1,
+        "countlabel": "1 change proposed and waiting",
+        "more": "",
+        "listurl": "https://example.com/"
+    }
+}}
+<div class="mod_contribution-proposals" data-region="mod_contribution-proposallist">
+    <p>{{countlabel}}</p>
+    {{#hasproposals}}
+        <div class="table-responsive">
+            <table class="generaltable table">
+                <caption class="mod_contribution-sr-only">{{#str}}review_proposals, mod_contribution{{/str}}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}}appeals_who, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}appeals_team, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}review_proposal_change, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}review_reason, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}review_proposal_by, mod_contribution{{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#proposals}}
+                        <tr>
+                            <td><a href="{{reviewurl}}">{{name}}</a></td>
+                            <td>{{team}}</td>
+                            <td>{{what}}<div class="small text-muted">{{now}}</div>{{#stale}}<div class="small text-danger">{{#str}}review_proposal_stalenote, mod_contribution{{/str}}</div>{{/stale}}</td>
+                            <td>{{reason}}</td>
+                            <td>{{proposer}}<div class="small text-muted">{{time}}</div></td>
+                        </tr>
+                    {{/proposals}}
+                </tbody>
+            </table>
+        </div>
+        {{#more}}<p class="small text-muted">{{more}}</p>{{/more}}
+    {{/hasproposals}}
+    <p><a href="{{listurl}}">{{#str}}review_backtolist, mod_contribution{{/str}}</a></p>
+</div>

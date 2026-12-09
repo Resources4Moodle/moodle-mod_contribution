@@ -1,0 +1,22 @@
+Contribution 360 (mod_contribution), a plugin for Moodle
+Copyright (C) 2026 jsp <plugins@resources4moodle.icu>
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General
+Public License as published by the Free Software Foundation, either version 3 of the License, or (at your
+option) any later version. See LICENSE.
+
+Additional terms under section 7 of the GNU GPL version 3:
+1. (7b) The copyright notices and author attributions in each file's header and in README must be kept in
+   every copy and in every modified version.
+2. (7c) A modified version must be marked as modified, in its README and in the release string of its
+   version.php, and must not be presented as the original or as made by its authors.
+3. (7e) These terms grant no rights to the names "Contribution 360" and "Resources4Moodle". A modified
+   version distributed by anyone else must use a different name.
+
+No warranty and no liability: the program is provided as is and where is, without warranty of any kind, and the
+maintainer accepts no liability for any loss or damage arising from its use, including the loss or alteration of
+data or grades. Sections 15 and 16 of the GNU GPL apply in full.
+
+These terms keep the original free. Anyone who distributes this plugin, or a modified version of it, must
+pass on its source and the same freedoms under the GNU GPL. Nothing here limits anyone's freedom to use,
+study, share or change the program.

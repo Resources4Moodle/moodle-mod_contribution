@@ -1,0 +1,224 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/rate_page
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The rating page of a round (Section 8.1): chips and next step, due date, penalty warning, anonymity
+    sentence, guidance, one card per team rated (the method's widget per criterion, as tabs when there are
+    criteria, then a comment block per person), and the footer with "Save draft", "Submit" and the progress
+    line. A plain form: it works without scripts; mod_contribution/rate adds the rest.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * data-region="mod_contribution-rate" with data-cmid, data-roundid, data-widget, data-settings (JSON),
+      data-justify, data-justifymin, data-notobservedcap, data-autosave: the page.
+    * data-region="mod_contribution-card" with data-card; data-region="mod_contribution-tabs" (hidden until
+      the script shows it) with buttons data-panel; data-region="mod_contribution-panel".
+    * data-region="mod_contribution-person" with data-allocationid; data-action="notobserved";
+      data-region="required"; data-region="mod_contribution-justification"; data-region="mod_contribution-welldone"
+      with data-min: the required text on what the person did well.
+    * data-region="mod_contribution-progress", "mod_contribution-announce", "mod_contribution-autosave",
+      "mod_contribution-clienterrors", "activeseconds".
+
+    Context variables required for this template:
+    * cmid, roundid, sesskey, actionurl, editurl - The page and its form.
+    * chips, next - The round's status for the rater.
+    * due, timeleft, cutoff, penalty, anonymity, calibration (HTML), calibrationopen.
+    * extended - The rater's own dates when an extension moved them; null otherwise (M5).
+    * gatewarning - What stays hidden until the rater submits; null when the round hides nothing (M5).
+    * quality - {reasons: [{text}], until} when the submission failed the quality check; null otherwise (M5).
+    * roundoutcomes - The round's outcomes, when the round shows them to students (CS7); null otherwise.
+    * errors, haserrors - General errors, and whether there are any.
+    * readonly, reason, canchange, editing, submitted, autosave.
+    * widget, settings, justify, justifymin, notobservedcap - For the script.
+    * cards - key, label, own, selfplacement, help, hastabs, panels (criterionid, name, description,
+      criterionoutcomes, tabid, panelid, active, body HTML), people (allocationid, label, isself, statement HTML, notobserved,
+      allownotobserved, justify, required, justification, prompts (prompt, label, person, name, id, text, required,
+      min), hasprompts, errors), errors.
+    * progress, submitlabel.
+
+    Example context (json):
+    {
+        "cmid": 3, "roundid": 7, "sesskey": "abc", "actionurl": "https://example.com/mod/contribution/rate.php",
+        "editurl": "https://example.com/mod/contribution/rate.php?id=3&roundid=7&edit=1",
+        "chips": [{"key": "state", "value": "open", "label": "Open", "badgeclass": "bg-success text-white"}],
+        "next": {"key": "rate", "text": "Rate 2 people by 30 Nov", "hasbutton": false, "url": null, "editroundid": 0},
+        "due": "30 Nov, 17:00", "timeleft": "5 days", "cutoff": "1 Dec, 17:00",
+        "penalty": "Submit by 30 Nov, 17:00 or lose 10% of your contribution grade.",
+        "extended": "Your due date is extended to 2 Dec, 17:00 and your cut-off to 3 Dec, 17:00.",
+        "gatewarning": "Until you submit, these stay hidden from you: your results, your grade.",
+        "latechange": "Your due date was 30 Nov, 17:00: a change submitted now counts as late.",
+        "requesturl": "https://example.com/mod/contribution/excusals.php?id=3&do=request&roundid=7",
+        "quality": {"reasons": [{"text": "The order shown was never changed."}, {"text": "The page was open for only a few seconds."}],
+            "until": "1 Dec, 17:00"},
+        "anonymity": "Your ratings are anonymous to other students. Your teachers can see who wrote them.",
+        "calibration": "<p>Good contribution means turning up and following through.</p>", "calibrationopen": true,
+        "roundoutcomes": "Outcomes: CO1: Explain the design",
+        "errors": [], "haserrors": false, "readonly": false, "reason": null, "canchange": false, "editing": false,
+        "submitted": false, "autosave": true, "widget": "list", "settings": "{}", "justify": "extremes", "justifymin": 30,
+        "notobservedcap": 0,
+        "cards": [{"key": "g4", "label": "Team 1", "own": true, "selfplacement": false, "help": "Put the people in order.",
+            "hastabs": false, "errors": [],
+            "panels": [{"criterionid": 0, "name": "", "description": "", "criterionoutcomes": null, "tabid": "t1",
+                "panelid": "p1", "active": true, "body": "<p>The list</p>"}],
+            "people": [{"allocationid": 12, "label": "Sam Student", "isself": false, "statement": null, "notobserved": false,
+                "allownotobserved": false, "justify": true, "required": true, "justification": "",
+                "prompts": [{"prompt": "welldone", "label": "What did they do well?", "person": "Sam Student",
+                    "name": "feedback[12][welldone]", "id": "fb12", "text": "", "required": true, "min": 10}],
+                "hasprompts": true, "errors": []}]}],
+        "progress": "0 of 1 people rated.", "submitlabel": "Submit"
+    }
+}}
+<div class="mod_contribution-rate" data-region="mod_contribution-rate" data-cmid="{{cmid}}" data-roundid="{{roundid}}" data-widget="{{widget}}" data-settings="{{settings}}" data-justify="{{justify}}" data-justifymin="{{justifymin}}" data-notobservedcap="{{notobservedcap}}" data-autosave="{{#autosave}}1{{/autosave}}{{^autosave}}0{{/autosave}}">
+    <div class="mb-3" data-region="mod_contribution-roundstatus">
+        {{> mod_contribution/chips }}
+        {{> mod_contribution/next_step }}
+    </div>
+    <p class="mb-1">
+        {{#str}}rate_due, mod_contribution, {{due}}{{/str}}{{#timeleft}} ({{#str}}rate_timeleft, mod_contribution, {{timeleft}}{{/str}}){{/timeleft}}.
+        {{#str}}rate_cutoff, mod_contribution, {{cutoff}}{{/str}}
+    </p>
+    {{#extended}}
+        <div class="alert alert-info py-2" role="note" data-region="mod_contribution-extended">{{extended}}</div>
+    {{/extended}}
+    {{#penalty}}
+        <div class="alert alert-warning py-2" role="note">{{penalty}}</div>
+    {{/penalty}}
+    {{#gatewarning}}
+        <p class="mb-2" data-region="mod_contribution-gatewarning">{{gatewarning}}</p>
+    {{/gatewarning}}
+    {{#latechange}}
+        <div class="alert alert-warning py-2" role="note" data-region="mod_contribution-latechange">{{latechange}}</div>
+    {{/latechange}}
+    {{#requesturl}}
+        <p class="mb-2" data-region="mod_contribution-request"><a href="{{requesturl}}">{{#str}}rate_askextension, mod_contribution{{/str}}</a></p>
+    {{/requesturl}}
+    {{#quality}}
+        <div class="alert alert-warning" role="note" data-region="mod_contribution-quality">
+            <p class="mb-1">{{#str}}rate_quality_failed, mod_contribution{{/str}}</p>
+            <ul class="mb-1">{{#reasons}}<li>{{text}}</li>{{/reasons}}</ul>
+            <p class="mb-0">{{#str}}rate_quality_again, mod_contribution, {{until}}{{/str}}</p>
+        </div>
+    {{/quality}}
+    <p class="text-muted" data-region="mod_contribution-anonymity">{{anonymity}}</p>
+    {{#roundoutcomes}}<p class="small" data-region="mod_contribution-outcomes">{{roundoutcomes}}</p>{{/roundoutcomes}}
+    {{#calibration}}
+        <details class="card card-body bg-light mb-3"{{#calibrationopen}} open{{/calibrationopen}}>
+            <summary class="mod_contribution-bold">{{#str}}calibration, mod_contribution{{/str}}</summary>
+            <div class="mt-2">{{{calibration}}}</div>
+        </details>
+    {{/calibration}}
+    {{#reason}}
+        <div class="alert alert-info">{{reason}}</div>
+    {{/reason}}
+    {{#errors.0}}
+        <div class="alert alert-danger" role="alert">
+            <ul class="mb-0">{{#errors}}<li>{{message}}</li>{{/errors}}</ul>
+        </div>
+    {{/errors.0}}
+    <div class="alert alert-danger" role="alert" data-region="mod_contribution-clienterrors" hidden></div>
+    {{#canchange}}
+        <p><a class="btn btn-secondary" href="{{editurl}}">{{#str}}rate_change, mod_contribution{{/str}}</a></p>
+    {{/canchange}}
+    <form method="post" action="{{actionurl}}" id="mod_contribution-rateform" novalidate>
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="id" value="{{cmid}}">
+        <input type="hidden" name="roundid" value="{{roundid}}">
+        <input type="hidden" name="activeseconds" value="0" data-region="activeseconds">
+        {{#editing}}<input type="hidden" name="edit" value="1">{{/editing}}
+        {{#cards}}
+            <section class="card mb-3" data-region="mod_contribution-card" data-card="{{key}}">
+                <div class="card-body">
+                    <h3 class="h5 card-title">
+                        {{label}}
+                        {{#own}}<span class="badge bg-info text-white">{{#str}}rate_yourteam, mod_contribution{{/str}}</span>{{/own}}
+                    </h3>
+                    <p class="small text-muted">{{help}}</p>
+                    {{#errors.0}}
+                        <div class="alert alert-danger py-2"><ul class="mb-0">{{#errors}}<li>{{message}}</li>{{/errors}}</ul></div>
+                    {{/errors.0}}
+                    {{#hastabs}}
+                        <div class="nav nav-tabs mb-2" role="tablist" data-region="mod_contribution-tabs" hidden>
+                            {{#panels}}
+                                <button type="button" class="nav-link{{#active}} active{{/active}}" role="tab" id="{{tabid}}" aria-controls="{{panelid}}" aria-selected="{{#active}}true{{/active}}{{^active}}false{{/active}}" data-panel="{{panelid}}"{{^active}} tabindex="-1"{{/active}}>{{name}}</button>
+                            {{/panels}}
+                        </div>
+                    {{/hastabs}}
+                    {{#panels}}
+                        <div class="mb-2" id="{{panelid}}" data-region="mod_contribution-panel"{{#hastabs}} role="tabpanel" aria-labelledby="{{tabid}}"{{/hastabs}}>
+                            {{#name}}<h4 class="h6">{{name}}</h4>{{/name}}
+                            {{#description}}<div class="small text-muted mb-1">{{{description}}}</div>{{/description}}
+                            {{#criterionoutcomes}}<div class="small mb-1" data-region="mod_contribution-criterionoutcomes">{{criterionoutcomes}}</div>{{/criterionoutcomes}}
+                            {{{body}}}
+                        </div>
+                    {{/panels}}
+                    {{#people.0}}
+                        <h4 class="h6 mt-3">{{#str}}rate_comments, mod_contribution{{/str}}</h4>
+                    {{/people.0}}
+                    {{#people}}
+                        <div class="border-top py-2" data-region="mod_contribution-person" data-allocationid="{{allocationid}}">
+                            <div class="mod_contribution-bold">{{label}}{{#isself}} ({{#str}}rate_you, mod_contribution{{/str}}){{/isself}}</div>
+                            {{#errors.0}}
+                                <div class="text-danger small">{{#errors}}<div>{{message}}</div>{{/errors}}</div>
+                            {{/errors.0}}
+                            {{#statement}}
+                                <details class="mb-1">
+                                    <summary>{{#str}}rate_statement, mod_contribution{{/str}}</summary>
+                                    <div class="border rounded p-2">{{{statement}}}</div>
+                                </details>
+                            {{/statement}}
+                            {{#allownotobserved}}
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input" type="checkbox" name="notobserved[{{allocationid}}]" value="1" id="mod_contribution-no-{{allocationid}}" data-action="notobserved"{{#notobserved}} checked{{/notobserved}}{{#readonly}} disabled{{/readonly}}>
+                                    <label class="form-check-label" for="mod_contribution-no-{{allocationid}}">{{#str}}rate_notobserved, mod_contribution{{/str}}</label>
+                                </div>
+                            {{/allownotobserved}}
+                            {{#justify}}
+                                <label class="mb-0" for="mod_contribution-j-{{allocationid}}">{{#str}}rate_justification, mod_contribution{{/str}}<span class="mod_contribution-sr-only"> {{label}}</span> <span class="small text-muted" data-region="required"{{^required}} hidden{{/required}}>{{#str}}rate_required, mod_contribution, {{justifymin}}{{/str}}</span></label>
+                                <textarea class="form-control mb-1" rows="2" id="mod_contribution-j-{{allocationid}}" name="justification[{{allocationid}}]" data-region="mod_contribution-justification"{{#readonly}} readonly{{/readonly}}>{{justification}}</textarea>
+                            {{/justify}}
+                            {{#prompts}}
+                                <label class="mb-0" for="{{id}}">{{label}}<span class="mod_contribution-sr-only"> {{person}}</span>{{#required}} <span class="small text-muted">{{#str}}rate_required, mod_contribution, {{min}}{{/str}}</span>{{/required}}</label>
+                                <textarea class="form-control mb-1" rows="2" id="{{id}}" name="{{name}}"{{#required}} data-region="mod_contribution-welldone" data-min="{{min}}"{{/required}}{{#readonly}} readonly{{/readonly}}>{{text}}</textarea>
+                            {{/prompts}}
+                        </div>
+                    {{/people}}
+                </div>
+            </section>
+        {{/cards}}
+        <p class="small" data-region="mod_contribution-progress" aria-live="polite">{{progress}}</p>
+        <div class="mod_contribution-sr-only" data-region="mod_contribution-announce" aria-live="assertive"></div>
+        {{^readonly}}
+            <div class="d-flex flex-wrap align-items-center">
+                {{^submitted}}
+                    <button type="submit" name="action" value="savedraft" class="btn btn-secondary me-2">{{#str}}rate_savedraft, mod_contribution{{/str}}</button>
+                {{/submitted}}
+                <button type="submit" name="action" value="submit" class="btn btn-primary me-2" data-action="submit">{{submitlabel}}</button>
+                <span class="small text-muted" data-region="mod_contribution-autosave" aria-live="polite"></span>
+            </div>
+        {{/readonly}}
+    </form>
+</div>
+{{#js}}
+require(['mod_contribution/rate'], function(rate) {
+    rate.init('[data-region="mod_contribution-rate"]');
+});
+{{/js}}

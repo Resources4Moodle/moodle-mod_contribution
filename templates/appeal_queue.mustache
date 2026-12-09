@@ -1,0 +1,127 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/appeal_queue
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The Appeals tab of the review queue (Sections 13.4 and 13.5): the appeals waiting, the oldest first, with the
+    teacher's actions (take into review, uphold, reject) where they may decide; then the decided appeals with the
+    response and the change an upheld appeal made. Statuses are badges with their words.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * waiting, haswaiting - id, name, reviewurl (or null), team, sent, status, statuskey, badgeclass, texthtml,
+      file ({name, url} or null), responsehtml, hasresponse, decidedon, by, change, takeurl, upholdurl, rejecturl
+      (each a URL or null), hasactions: the appeals waiting (the html escaped).
+    * decided, hasdecided - the same, for the decided appeals (no actions).
+    * count, countlabel - How many appeals wait, as a number and in words.
+    * sesskey - The session key, for the form that takes an appeal into review.
+
+    Example context (json):
+    {
+        "waiting": [{"id": 3, "name": "Sam Student", "reviewurl": "https://example.com/mod/contribution/review.php",
+            "team": "Team 1", "sent": "Sent 1/12/26, 10:00", "status": "Open", "statuskey": "open",
+            "badgeclass": "bg-warning text-dark", "texthtml": "My factor does not show the coding I did.",
+            "file": null, "responsehtml": "", "hasresponse": false, "decidedon": "", "by": "", "change": "",
+            "takeurl": "https://example.com/t", "upholdurl": "https://example.com/u", "rejecturl": "https://example.com/r",
+            "hasactions": true}],
+        "haswaiting": true,
+        "decided": [{"id": 2, "name": "Sue Student", "reviewurl": null, "team": "Team 2", "sent": "Sent 28/11/26, 09:00",
+            "status": "Rejected", "statuskey": "rejected", "badgeclass": "bg-secondary text-dark",
+            "texthtml": "I was ill in the third week.", "file": null,
+            "responsehtml": "The ratings were given before your illness.", "hasresponse": true,
+            "decidedon": "Decided 29/11/26, 14:00", "by": "Decided by Terry Teacher", "change": "", "takeurl": null,
+            "upholdurl": null, "rejecturl": null, "hasactions": false}],
+        "hasdecided": true,
+        "count": 1,
+        "countlabel": "1 appeal waiting",
+        "sesskey": "abc123"
+    }
+}}
+<div class="mod_contribution-appealqueue" data-region="mod_contribution-appealqueue">
+    <h3 class="h5">{{#str}}appeals_waitingheading, mod_contribution{{/str}}
+        <span class="badge rounded-pill bg-warning text-dark" aria-hidden="true">{{count}}</span><span class="mod_contribution-sr-only">{{countlabel}}</span></h3>
+    {{#haswaiting}}
+        <div class="table-responsive">
+            <table class="generaltable table" data-region="mod_contribution-appealswaiting">
+                <caption class="mod_contribution-sr-only">{{#str}}appeals_waitingheading, mod_contribution{{/str}}</caption>
+                <thead><tr>
+                    <th scope="col">{{#str}}appeals_who, mod_contribution{{/str}}</th>
+                    <th scope="col">{{#str}}appeals_team, mod_contribution{{/str}}</th>
+                    <th scope="col">{{#str}}appeals_text, mod_contribution{{/str}}</th>
+                    <th scope="col">{{#str}}appeals_status, mod_contribution{{/str}}</th>
+                    <th scope="col">{{#str}}actions{{/str}}</th>
+                </tr></thead>
+                <tbody>
+                    {{#waiting}}
+                        <tr data-appeal="{{id}}">
+                            <td>{{#reviewurl}}<a href="{{reviewurl}}">{{name}}</a>{{/reviewurl}}{{^reviewurl}}{{name}}{{/reviewurl}}<div class="small">{{sent}}</div></td>
+                            <td>{{team}}</td>
+                            <td>{{{texthtml}}}{{#file}}<div class="small"><a href="{{url}}">{{name}}</a></div>{{/file}}</td>
+                            <td><span class="badge {{badgeclass}}" data-status="{{statuskey}}">{{status}}</span>{{#by}}<div class="small">{{by}}</div>{{/by}}</td>
+                            <td>
+                                {{#takeurl}}
+                                    <form method="post" action="{{takeurl}}" class="d-inline">
+                                        <input type="hidden" name="sesskey" value="{{sesskey}}">
+                                        <button type="submit" class="btn btn-secondary btn-sm mb-1">{{#str}}appeals_do_take, mod_contribution{{/str}}<span class="mod_contribution-sr-only"> ({{name}})</span></button>
+                                    </form>
+                                {{/takeurl}}
+                                {{#upholdurl}}<a class="btn btn-primary btn-sm mb-1" href="{{upholdurl}}">{{#str}}appeals_do_uphold, mod_contribution{{/str}}<span class="mod_contribution-sr-only"> ({{name}})</span></a>{{/upholdurl}}
+                                {{#rejecturl}}<a class="btn btn-secondary btn-sm mb-1" href="{{rejecturl}}">{{#str}}appeals_do_reject, mod_contribution{{/str}}<span class="mod_contribution-sr-only"> ({{name}})</span></a>{{/rejecturl}}
+                            </td>
+                        </tr>
+                    {{/waiting}}
+                </tbody>
+            </table>
+        </div>
+    {{/haswaiting}}
+    {{^haswaiting}}<p>{{#str}}appeals_nonewaiting, mod_contribution{{/str}}</p>{{/haswaiting}}
+
+    <h3 class="h5">{{#str}}appeals_decidedheading, mod_contribution{{/str}}</h3>
+    {{#hasdecided}}
+        <div class="table-responsive">
+            <table class="generaltable table" data-region="mod_contribution-appealsdecided">
+                <caption class="mod_contribution-sr-only">{{#str}}appeals_decidedheading, mod_contribution{{/str}}</caption>
+                <thead><tr>
+                    <th scope="col">{{#str}}appeals_who, mod_contribution{{/str}}</th>
+                    <th scope="col">{{#str}}appeals_team, mod_contribution{{/str}}</th>
+                    <th scope="col">{{#str}}appeals_text, mod_contribution{{/str}}</th>
+                    <th scope="col">{{#str}}appeals_status, mod_contribution{{/str}}</th>
+                    <th scope="col">{{#str}}appeals_response, mod_contribution{{/str}}</th>
+                </tr></thead>
+                <tbody>
+                    {{#decided}}
+                        <tr data-appeal="{{id}}">
+                            <td>{{#reviewurl}}<a href="{{reviewurl}}">{{name}}</a>{{/reviewurl}}{{^reviewurl}}{{name}}{{/reviewurl}}<div class="small">{{sent}}</div></td>
+                            <td>{{team}}</td>
+                            <td>{{{texthtml}}}{{#file}}<div class="small"><a href="{{url}}">{{name}}</a></div>{{/file}}</td>
+                            <td><span class="badge {{badgeclass}}" data-status="{{statuskey}}">{{status}}</span>{{#by}}<div class="small">{{by}}</div>{{/by}}{{#decidedon}}<div class="small">{{decidedon}}</div>{{/decidedon}}</td>
+                            <td>{{{responsehtml}}}{{#change}}<div class="small">{{change}}</div>{{/change}}</td>
+                        </tr>
+                    {{/decided}}
+                </tbody>
+            </table>
+        </div>
+    {{/hasdecided}}
+    {{^hasdecided}}<p>{{#str}}appeals_nonedecided, mod_contribution{{/str}}</p>{{/hasdecided}}
+</div>

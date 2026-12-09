@@ -1,0 +1,165 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/excusals_page
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The page of extensions and excusals (Section 9.8): for a teacher, a button per round to grant one, the
+    requests waiting for a decision and every extension and excusal in their groups; for a student, their own
+    requests with the decisions, and the button to ask.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * manage - Whether the user manages excusals.
+    * grantrounds, hasgrantrounds - name, url: the rounds a teacher may grant in.
+    * requests, hasrequests - round, who, kind, dates, reason, file ({name, url} or null), status, asked, decided, note,
+      approveurl, rejecturl, revokeurl: the requests waiting.
+    * excusals, hasexcusals - the same, for the others (approved, rejected, revoked).
+    * own, hasown - the same, the student's own (no actions).
+    * requesturl - The student's request form, or null when there is no round to ask in.
+
+    Example context (json):
+    {
+        "manage": true,
+        "grantrounds": [{"name": "Week 4: within team", "url": "https://example.com/mod/contribution/excusals.php?do=grant"}],
+        "hasgrantrounds": true,
+        "requests": [{"round": "Week 4: within team", "who": "Sam Student", "kind": "Extension",
+            "dates": "Due date: 2 Dec, 17:00", "reason": "In hospital on the due date.",
+            "file": {"name": "note.pdf", "url": "https://example.com/pluginfile.php/1/note.pdf"}, "status": "Asked for",
+            "asked": "28 Nov, 10:00", "decided": "", "note": "", "approveurl": "https://example.com/a",
+            "rejecturl": "https://example.com/r", "revokeurl": null}],
+        "hasrequests": true,
+        "excusals": [{"round": "Week 4: within team", "who": "Team Red (the whole team)", "kind": "Excused",
+            "dates": "", "reason": "The team presented at a conference.", "file": null, "status": "In effect",
+            "asked": "27 Nov, 09:00", "decided": "27 Nov, 09:00, Teacher One", "note": "", "approveurl": null,
+            "rejecturl": null, "revokeurl": "https://example.com/v"}],
+        "hasexcusals": true,
+        "own": [], "hasown": false,
+        "requesturl": null
+    }
+}}
+<div class="mod_contribution-excusals" data-region="mod_contribution-excusals">
+    {{#manage}}
+        <h3 class="h5">{{#str}}excusal_grantheading, mod_contribution{{/str}}</h3>
+        {{#hasgrantrounds}}
+            <div class="mb-3" data-region="mod_contribution-grantbuttons">
+                {{#grantrounds}}
+                    <a class="btn btn-secondary mb-1 me-2" href="{{url}}">{{#str}}excusal_grantin, mod_contribution, {{name}}{{/str}}</a>
+                {{/grantrounds}}
+            </div>
+        {{/hasgrantrounds}}
+        {{^hasgrantrounds}}<p>{{#str}}excusal_norounds, mod_contribution{{/str}}</p>{{/hasgrantrounds}}
+
+        <h3 class="h5">{{#str}}excusal_requests, mod_contribution{{/str}}</h3>
+        {{#hasrequests}}
+            <div class="table-responsive">
+                <table class="generaltable table" data-region="mod_contribution-requests">
+                    <caption class="mod_contribution-sr-only">{{#str}}excusal_requests, mod_contribution{{/str}}</caption>
+                    <thead><tr>
+                        <th scope="col">{{#str}}roundname, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}excusal_who, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}excusal_kind, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}excusal_reason, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}excusal_asked, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}actions{{/str}}</th>
+                    </tr></thead>
+                    <tbody>
+                        {{#requests}}
+                            <tr>
+                                <td>{{round}}</td><td>{{who}}</td>
+                                <td>{{kind}}{{#dates}}<div class="small">{{dates}}</div>{{/dates}}</td>
+                                <td>{{reason}}{{#file}}<div class="small"><a href="{{url}}">{{name}}</a></div>{{/file}}</td>
+                                <td>{{asked}}</td>
+                                <td>
+                                    {{#approveurl}}<a class="btn btn-primary btn-sm mb-1" href="{{approveurl}}">{{#str}}excusal_do_approve, mod_contribution{{/str}}</a>{{/approveurl}}
+                                    {{#rejecturl}}<a class="btn btn-secondary btn-sm mb-1" href="{{rejecturl}}">{{#str}}excusal_do_reject, mod_contribution{{/str}}</a>{{/rejecturl}}
+                                </td>
+                            </tr>
+                        {{/requests}}
+                    </tbody>
+                </table>
+            </div>
+        {{/hasrequests}}
+        {{^hasrequests}}<p>{{#str}}excusal_norequests, mod_contribution{{/str}}</p>{{/hasrequests}}
+
+        <h3 class="h5">{{#str}}excusal_all, mod_contribution{{/str}}</h3>
+        {{#hasexcusals}}
+            <div class="table-responsive">
+                <table class="generaltable table" data-region="mod_contribution-excusallist">
+                    <caption class="mod_contribution-sr-only">{{#str}}excusal_all, mod_contribution{{/str}}</caption>
+                    <thead><tr>
+                        <th scope="col">{{#str}}roundname, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}excusal_who, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}excusal_kind, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}excusal_reason, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}status{{/str}}</th>
+                        <th scope="col">{{#str}}actions{{/str}}</th>
+                    </tr></thead>
+                    <tbody>
+                        {{#excusals}}
+                            <tr>
+                                <td>{{round}}</td><td>{{who}}</td>
+                                <td>{{kind}}{{#dates}}<div class="small">{{dates}}</div>{{/dates}}</td>
+                                <td>{{reason}}{{#file}}<div class="small"><a href="{{url}}">{{name}}</a></div>{{/file}}</td>
+                                <td>{{status}}<div class="small">{{decided}}</div>{{#note}}<div class="small">{{note}}</div>{{/note}}</td>
+                                <td>{{#revokeurl}}<a class="btn btn-secondary btn-sm" href="{{revokeurl}}">{{#str}}excusal_do_revoke, mod_contribution{{/str}}</a>{{/revokeurl}}</td>
+                            </tr>
+                        {{/excusals}}
+                    </tbody>
+                </table>
+            </div>
+        {{/hasexcusals}}
+        {{^hasexcusals}}<p>{{#str}}excusal_none, mod_contribution{{/str}}</p>{{/hasexcusals}}
+    {{/manage}}
+    {{^manage}}
+        {{#requesturl}}
+            <p><a class="btn btn-primary" href="{{requesturl}}">{{#str}}excusal_ask, mod_contribution{{/str}}</a></p>
+        {{/requesturl}}
+        {{^requesturl}}<p>{{#str}}excusal_cannotask, mod_contribution{{/str}}</p>{{/requesturl}}
+        <h3 class="h5">{{#str}}excusal_yours, mod_contribution{{/str}}</h3>
+        {{#hasown}}
+            <div class="table-responsive">
+                <table class="generaltable table" data-region="mod_contribution-ownexcusals">
+                    <caption class="mod_contribution-sr-only">{{#str}}excusal_yours, mod_contribution{{/str}}</caption>
+                    <thead><tr>
+                        <th scope="col">{{#str}}roundname, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}excusal_kind, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}excusal_reason, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}status{{/str}}</th>
+                    </tr></thead>
+                    <tbody>
+                        {{#own}}
+                            <tr>
+                                <td>{{round}}</td>
+                                <td>{{kind}}{{#dates}}<div class="small">{{dates}}</div>{{/dates}}</td>
+                                <td>{{reason}}</td>
+                                <td>{{status}}<div class="small">{{decided}}</div>{{#note}}<div class="small">{{note}}</div>{{/note}}</td>
+                            </tr>
+                        {{/own}}
+                    </tbody>
+                </table>
+            </div>
+        {{/hasown}}
+        {{^hasown}}<p>{{#str}}excusal_noneyours, mod_contribution{{/str}}</p>{{/hasown}}
+    {{/manage}}
+</div>

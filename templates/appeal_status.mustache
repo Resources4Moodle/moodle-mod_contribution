@@ -1,0 +1,95 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/appeal_status
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    A student's appeals (Section 13.4), for the results page and the appeals page: until when they may appeal and the
+    button to do it, or the date the days for appeals ended; then each appeal, the newest first, with its status in
+    words (the badge's colour is never the only sign), the text and file, the response and whether an upheld appeal
+    changed the result (the figures are on the results page, under its gates).
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * show - Whether there is anything to show.
+    * canappeal, appealurl - Whether the student may appeal now, and the form.
+    * window - Until when they may appeal, as a sentence ('' when not).
+    * waitingnote - That an appeal of theirs waits for a decision ('' when not).
+    * ended - The date the days for appeals ended, as a sentence ('' when not).
+    * appeals, hasappeals - id, sent, status, statuskey, badgeclass, explain, texthtml, file ({name, url} or null),
+      responsehtml, hasresponse, decidedon, by, change: each appeal (the html escaped).
+
+    Example context (json):
+    {
+        "show": true,
+        "canappeal": false,
+        "appealurl": null,
+        "window": "You can appeal against your result until 6/12/26, 17:00.",
+        "waitingnote": "Your appeal waits for a decision: you can send another one once it is decided.",
+        "ended": "",
+        "appeals": [{"id": 1, "sent": "Sent 1/12/26, 10:00", "status": "Upheld", "statuskey": "upheld",
+            "badgeclass": "bg-success text-white", "explain": "Your teacher agreed with your appeal.",
+            "texthtml": "My factor does not show the coding I did for the team.",
+            "file": {"name": "commits.pdf", "url": "https://example.com/pluginfile.php/1/commits.pdf"},
+            "responsehtml": "The commit log confirms your work, so your factor is raised.", "hasresponse": true,
+            "decidedon": "Decided 2/12/26, 09:30", "by": "",
+            "change": "Your teacher changed your result: your results show the new values."}],
+        "hasappeals": true
+    }
+}}
+{{#show}}
+<section class="mod_contribution-appealstatus mb-3" data-region="mod_contribution-appealstatus" aria-labelledby="mod_contribution-appealstatus-{{uniqid}}">
+    <h3 class="h5" id="mod_contribution-appealstatus-{{uniqid}}">{{#str}}appeals_heading, mod_contribution{{/str}}</h3>
+    {{#window}}<p data-region="mod_contribution-appealwindow">{{window}}</p>{{/window}}
+    {{#waitingnote}}<p>{{waitingnote}}</p>{{/waitingnote}}
+    {{#ended}}<p data-region="mod_contribution-appealwindow">{{ended}}</p>{{/ended}}
+    {{#canappeal}}
+        <p><a class="btn btn-primary" href="{{appealurl}}">{{#str}}appeals_make, mod_contribution{{/str}}</a></p>
+    {{/canappeal}}
+    {{#hasappeals}}
+        <ul class="list-unstyled mb-0" data-region="mod_contribution-ownappeals">
+            {{#appeals}}
+                <li class="border rounded p-3 mb-2" data-appeal="{{id}}">
+                    <p class="mb-1">
+                        <span class="badge {{badgeclass}}" data-status="{{statuskey}}">{{status}}</span>
+                        <span class="small">{{sent}}</span>
+                    </p>
+                    {{#explain}}<p class="mb-2">{{explain}}</p>{{/explain}}
+                    <dl class="row mb-0">
+                        <dt class="col-sm-3">{{#str}}appeals_yourtext, mod_contribution{{/str}}</dt>
+                        <dd class="col-sm-9">{{{texthtml}}}{{#file}}<div class="small"><a href="{{url}}">{{name}}</a></div>{{/file}}</dd>
+                        {{#hasresponse}}
+                            <dt class="col-sm-3">{{#str}}appeals_theresponse, mod_contribution{{/str}}</dt>
+                            <dd class="col-sm-9" data-region="mod_contribution-appealresponse">{{{responsehtml}}}{{#decidedon}}<div class="small">{{decidedon}}</div>{{/decidedon}}</dd>
+                        {{/hasresponse}}
+                        {{#change}}
+                            <dt class="col-sm-3">{{#str}}appeals_changemade, mod_contribution{{/str}}</dt>
+                            <dd class="col-sm-9">{{change}}</dd>
+                        {{/change}}
+                    </dl>
+                </li>
+            {{/appeals}}
+        </ul>
+    {{/hasappeals}}
+</section>
+{{/show}}

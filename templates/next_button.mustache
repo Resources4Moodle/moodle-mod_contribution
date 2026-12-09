@@ -1,0 +1,55 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/next_button
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The button of a next step (O5), or its sentence when there is nothing to press. On the rounds page an
+    "edit" step opens the round dialogue in place; elsewhere a step is a link to the page where it is done,
+    and changes are confirmed there before they are sent.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * data-action="mod_contribution-editround" with data-roundid and data-roundname: opens the round dialogue.
+
+    Context variables required for this template:
+    * key - The step.
+    * text - The step in words; also the button's label.
+    * hasbutton - Whether there is something to press.
+    * url - Where the button leads.
+    * editroundid - The round whose dialogue the button opens, or 0.
+    * roundname - The round's name, for the dialogue's title.
+
+    Example context (json):
+    {"key": "open", "text": "Open the round", "hasbutton": true, "url": "https://example.com/", "editroundid": 0, "roundname": "Within team"}
+}}
+<span data-next="{{key}}">
+{{#hasbutton}}
+    {{#editroundid}}
+        <button type="button" class="btn btn-primary btn-sm" data-action="mod_contribution-editround" data-roundid="{{editroundid}}" data-roundname="{{roundname}}">{{text}}</button>
+    {{/editroundid}}
+    {{^editroundid}}
+        <a class="btn btn-primary btn-sm" href="{{url}}">{{text}}</a>
+    {{/editroundid}}
+{{/hasbutton}}
+{{^hasbutton}}
+    {{text}}
+{{/hasbutton}}
+</span>

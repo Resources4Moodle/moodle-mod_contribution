@@ -1,0 +1,79 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/allocation_matrix
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Who rates whom as a matrix: raters as rows, people rated as columns (Section 7.4). The header (with the
+    legend of the marks once the round is open) stays in view while the matrix scrolls down, and the raters'
+    column while it scrolls sideways, by CSS alone (position: sticky in styles.css; the owner's look of 29 Nov
+    2026). Once the round is open, each pair shows its rater's status as a mark with its own shape and colour
+    (local\participation\progress, M5.2); the label names the pair and the status for screen readers.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * columns - name, team, alias (or null before the round opens).
+    * rows - name, team, count, cells (required, optional, label, status: null before the round opens or
+      without a pair, else key, glyph, class, name).
+    * colspan - The number of columns, raters' column included.
+    * haslegend, legend - Whether the legend shows, and its marks (mod_contribution/mark_legend), once open.
+
+    Example context (json):
+    {
+        "columns": [{"name": "Ann", "team": "Team 1", "alias": null}, {"name": "Bob", "team": "Team 1", "alias": "A"}],
+        "rows": [{"name": "Ann", "team": "Team 1", "count": 1, "cells": [
+            {"required": false, "optional": false, "label": "Ann does not rate Ann", "status": null},
+            {"required": true, "optional": false, "label": "Ann must rate Bob: Draft saved",
+                "status": {"key": "draft", "glyph": "P", "class": "mod_contribution-mark-draft", "name": "Draft saved"} }]}],
+        "colspan": 3, "haslegend": true,
+        "legend": [{"key": "draft", "glyph": "P", "class": "mod_contribution-mark-draft", "name": "Draft saved"}]
+    }
+}}
+<div class="mod_contribution-matrixscroll" tabindex="0" role="region" aria-label="{{#str}}allocation_matrix, mod_contribution{{/str}}">
+    <table class="generaltable table table-sm table-bordered" id="mod_contribution-matrix">
+        <caption class="mod_contribution-sr-only">{{#str}}allocation_matrix, mod_contribution{{/str}}</caption>
+        <thead>
+            {{#haslegend}}
+                <tr class="mod_contribution-matrixlegendrow">
+                    <td colspan="{{colspan}}"><div class="mod_contribution-legendsticky">{{> mod_contribution/mark_legend }}</div></td>
+                </tr>
+            {{/haslegend}}
+            <tr class="mod_contribution-matrixheadrow">
+                <th scope="col">{{#str}}matrix_raters, mod_contribution{{/str}}</th>
+                {{#columns}}
+                    <th scope="col" class="small">{{name}}<div class="text-muted">{{team}}</div>{{#alias}}<div>{{#str}}aliaslabel, mod_contribution, {{.}}{{/str}}</div>{{/alias}}</th>
+                {{/columns}}
+            </tr>
+        </thead>
+        <tbody>
+            {{#rows}}
+                <tr>
+                    <th scope="row" class="small">{{name}}<div class="text-muted">{{team}}</div></th>
+                    {{#cells}}
+                        <td class="text-center" title="{{label}}">{{#status}}<span class="mod_contribution-mark {{class}}" data-mark="{{key}}" aria-hidden="true">{{glyph}}</span>{{/status}}{{^status}}{{#required}}<span aria-hidden="true">&#x2713;</span>{{/required}}{{/status}}{{#optional}}<span aria-hidden="true">({{#str}}matrix_may, mod_contribution{{/str}})</span>{{/optional}}<span class="mod_contribution-sr-only">{{label}}</span></td>
+                    {{/cells}}
+                </tr>
+            {{/rows}}
+        </tbody>
+    </table>
+</div>

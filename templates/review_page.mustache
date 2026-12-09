@@ -1,0 +1,201 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/review_page
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    One person's result on the review page: the result and how it was worked out, the flags, the
+    ratings received in each finished round (with an action to leave one out or count it again), the
+    overrides in effect, the record of changes and the buttons of the changes the viewer may make.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * name, team, state - The person, their team and the state of the result.
+    * hasresult - Whether the person has an activity result.
+    * flags, hasflags - text: the review flags in words.
+    * facts - label, value: the figures of the result.
+    * lines - text: how the result was worked out.
+    * notices - text: adjudicated, a pending calculation, the window, a gradebook override.
+    * participation - text: how the person took part in each round (status, own dates, the quality check's reasons);
+      action (label, url) or null: an extension or excusal to grant for a round the person missed.
+    * rounds, hasrounds - name, factor, raters, ratings (label, rel, justification, answers (text), excluded,
+      onbehalf (the mark of an entry made on the rater's behalf, or ''), onbehalfurl, action (label, url) or null),
+      hasratings.
+    * onbehalfentries - text, state, evidence (name, url) or null: the entries made on the person's own behalf.
+    * onbehalfurl - The page of entries made on students' behalf.
+    * inforce, hasinforce - text, url (or null), label: the overrides in effect.
+    * history, hashistory - time, who, what, reason.
+    * buttons, hasbuttons - label, url, primary.
+    * proposals, hasproposals - what, reason, who, time, now (the result as it is now), stale (the result changed since
+      the proposal, which can then only be rejected or withdrawn), actions (label, url, primary): the changes proposed,
+      waiting.
+    * listurl - The review list.
+
+    Example context (json):
+    {
+        "name": "Student Three", "team": "Team Red", "state": "Calculated", "hasresult": true,
+        "flags": [{"text": "Below the review threshold"}], "hasflags": true,
+        "facts": [{"label": "Factor", "value": "0.62"}, {"label": "Grade", "value": "18.60"}],
+        "lines": [{"text": "Full marks: 30.00"}, {"text": "Factor: 0.62"}],
+        "notices": [{"text": "The gradebook holds an overridden grade: 20.00."}],
+        "participation": [{"text": "Week 12: share the points: Missed.", "action": {"label": "Grant an extension or excusal",
+            "url": "https://example.com/"} }],
+        "rounds": [{"name": "Week 12: share the points", "factor": "0.62", "raters": 2, "hasratings": true,
+            "ratings": [{"label": "Student One", "rel": "0.60", "justification": "Missed two meetings.",
+                "answers": [{"text": "Tested the import."}], "excluded": false,
+                "onbehalf": "Entered on Student One's behalf by Teacher One, 8/12/26, 10:00: Paper form handed in. (Not disputed)",
+                "onbehalfurl": "https://example.com/",
+                "action": {"label": "Leave this rating out", "url": "https://example.com/"} }]}],
+        "hasrounds": true,
+        "onbehalfentries": [{"text": "Entered on Student Three's behalf by Teacher One, 8/12/26, 10:00: Paper form.",
+            "state": "Not disputed", "evidence": {"name": "form.pdf", "url": "https://example.com/"} }],
+        "onbehalfurl": "https://example.com/",
+        "inforce": [{"text": "Factor adjusted to 0.90", "url": "https://example.com/", "label": "Remove"}],
+        "hasinforce": true,
+        "history": [{"time": "28 November 2026, 09:00", "who": "Teacher One", "what": "Factor adjusted from 0.62 to 0.90",
+            "reason": "Rated low for a week the student was ill."}],
+        "hashistory": true,
+        "buttons": [{"label": "Adjust the factor", "url": "https://example.com/", "primary": false}],
+        "hasbuttons": true,
+        "proposals": [{"what": "Factor adjusted from 0.62 to 0.90", "reason": "Ill in week 12, as the record shows.",
+            "who": "Teacher Two", "time": "28 November 2026, 10:00", "now": "Now: factor 0.62, grade 18.60",
+            "stale": false,
+            "actions": [{"label": "Approve", "url": "https://example.com/", "primary": true}]}],
+        "hasproposals": true,
+        "listurl": "https://example.com/"
+    }
+}}
+<div class="mod_contribution-review" data-region="mod_contribution-review">
+    <h3 class="h5">{{name}} <span class="badge bg-secondary text-dark">{{team}}</span>
+        {{#hasresult}}<span class="badge bg-info text-white" data-region="mod_contribution-reviewstate">{{state}}</span>{{/hasresult}}</h3>
+    {{^hasresult}}
+        <p>{{#str}}review_noresult, mod_contribution{{/str}}</p>
+    {{/hasresult}}
+    {{#onbehalfentries.0}}
+        <div class="alert alert-info" data-region="mod_contribution-onbehalfentries">
+            <strong>{{#str}}onbehalf_entries_person, mod_contribution{{/str}}</strong>
+            <ul class="mb-0">
+                {{#onbehalfentries}}
+                    <li>{{text}} <span class="badge bg-secondary text-dark">{{state}}</span>{{#evidence}} <a href="{{url}}">{{#str}}onbehalf_evidence_open, mod_contribution, {{name}}{{/str}}</a>{{/evidence}}</li>
+                {{/onbehalfentries}}
+            </ul>
+            <a href="{{onbehalfurl}}">{{#str}}onbehalf_open, mod_contribution{{/str}}</a>
+        </div>
+    {{/onbehalfentries.0}}
+    {{#hasresult}}
+        {{#hasflags}}
+            <div class="alert alert-warning" data-region="mod_contribution-reviewflags">
+                <strong>{{#str}}review_flags, mod_contribution{{/str}}</strong>
+                <ul class="mb-0">{{#flags}}<li>{{text}}</li>{{/flags}}</ul>
+            </div>
+        {{/hasflags}}
+        {{#notices}}
+            <div class="alert alert-info" data-region="mod_contribution-reviewnotice">{{text}}</div>
+        {{/notices}}
+        {{#participation.0}}
+        <ul class="list-unstyled" data-region="mod_contribution-reviewparticipation">
+            {{#participation}}<li>{{text}}{{#action}} <a class="btn btn-sm btn-secondary" href="{{url}}">{{label}}</a>{{/action}}</li>{{/participation}}
+        </ul>
+        {{/participation.0}}
+        <dl class="row">
+            {{#facts}}<dt class="col-sm-4">{{label}}</dt><dd class="col-sm-8">{{value}}</dd>{{/facts}}
+        </dl>
+        <ul class="small">{{#lines}}<li>{{text}}</li>{{/lines}}</ul>
+        {{#hasbuttons}}
+            <div class="mb-3" data-region="mod_contribution-reviewbuttons">
+                {{#buttons}}
+                    <a class="btn {{#primary}}btn-primary{{/primary}}{{^primary}}btn-secondary{{/primary}} mb-1 me-2" href="{{url}}">{{label}}</a>
+                {{/buttons}}
+            </div>
+        {{/hasbuttons}}
+        {{#hasproposals}}
+            <h4 class="h6">{{#str}}review_proposals, mod_contribution{{/str}}</h4>
+            <ul class="list-unstyled" data-region="mod_contribution-reviewproposals">
+                {{#proposals}}
+                    <li class="mb-2">{{what}} <span class="text-muted">({{who}}, {{time}})</span>
+                        <div class="small">{{reason}}</div>
+                        <div class="small text-muted" data-region="mod_contribution-proposalnow">{{now}}</div>
+                        {{#stale}}<div class="small text-danger" data-region="mod_contribution-proposalstale">{{#str}}review_proposal_stalenote, mod_contribution{{/str}}</div>{{/stale}}
+                        {{#actions}}<a class="btn btn-sm {{#primary}}btn-primary{{/primary}}{{^primary}}btn-secondary{{/primary}} me-2" href="{{url}}">{{label}}</a>{{/actions}}
+                    </li>
+                {{/proposals}}
+            </ul>
+        {{/hasproposals}}
+        {{#hasinforce}}
+            <h4 class="h6">{{#str}}review_inforce, mod_contribution{{/str}}</h4>
+            <ul data-region="mod_contribution-reviewinforce">
+                {{#inforce}}<li>{{text}}{{#url}} <a href="{{url}}">{{label}}</a>{{/url}}</li>{{/inforce}}
+            </ul>
+        {{/hasinforce}}
+        {{#hasrounds}}
+            <h4 class="h6">{{#str}}review_received, mod_contribution{{/str}}</h4>
+            {{#rounds}}
+                <div class="table-responsive">
+                    <table class="generaltable table">
+                        <caption>{{name}}: {{#str}}results_factor, mod_contribution{{/str}} {{factor}}, {{#str}}results_raters, mod_contribution{{/str}} {{raters}}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{#str}}review_rater, mod_contribution{{/str}}</th>
+                                <th scope="col">{{#str}}review_rel, mod_contribution{{/str}}</th>
+                                <th scope="col">{{#str}}review_comments, mod_contribution{{/str}}</th>
+                                <th scope="col"><span class="mod_contribution-sr-only">{{#str}}actions{{/str}}</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{#ratings}}
+                                <tr{{#excluded}} class="text-muted"{{/excluded}}>
+                                    <td>{{label}}{{#excluded}} <span class="badge bg-warning text-dark">{{#str}}review_leftout, mod_contribution{{/str}}</span>{{/excluded}}{{#onbehalf}}<div class="small" data-region="mod_contribution-onbehalfmark">{{onbehalf}} <a href="{{onbehalfurl}}">{{#str}}onbehalf_open, mod_contribution{{/str}}</a></div>{{/onbehalf}}</td>
+                                    <td>{{rel}}</td>
+                                    <td>{{justification}}{{#answers}}<div class="small">{{text}}</div>{{/answers}}</td>
+                                    <td>{{#action}}<a href="{{url}}">{{label}}</a>{{/action}}</td>
+                                </tr>
+                            {{/ratings}}
+                            {{^hasratings}}
+                                <tr><td colspan="4">{{#str}}review_noratings, mod_contribution{{/str}}</td></tr>
+                            {{/hasratings}}
+                        </tbody>
+                    </table>
+                </div>
+            {{/rounds}}
+        {{/hasrounds}}
+        {{#hashistory}}
+            <h4 class="h6">{{#str}}review_history, mod_contribution{{/str}}</h4>
+            <div class="table-responsive">
+                <table class="generaltable table" data-region="mod_contribution-reviewhistory">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{#str}}review_when, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}review_who, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}review_what, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}review_reason, mod_contribution{{/str}}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#history}}<tr><td>{{time}}</td><td>{{who}}</td><td>{{what}}</td><td>{{reason}}</td></tr>{{/history}}
+                    </tbody>
+                </table>
+            </div>
+        {{/hashistory}}
+    {{/hasresult}}
+    <p><a href="{{listurl}}">{{#str}}review_backtolist, mod_contribution{{/str}}</a></p>
+</div>

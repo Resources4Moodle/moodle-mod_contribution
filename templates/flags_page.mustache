@@ -1,0 +1,133 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/flags_page
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The integrity flags of the teams the teacher sees (Section 11, M6-D3), the open ones first, with the filters and
+    a page at a time.
+
+    Context variables required for this template:
+    * cmid, actionurl - The page, for the filters' form (sent by GET).
+    * filters - status, roundid, checktype, groupid: each a list of {value, label, selected}.
+    * flags, hasflags - round, team, check, severity, severityclass, found, people (name, url or null), open, state,
+      history ({text}), hashistory, dismissurl, excludeurl, messageurl, matrixurl (each or null), matrixlabel.
+    * opentext, totaltext - How many are open; how many are shown of those the filters find.
+    * paging - The paging bar (HTML), or empty.
+
+    Example context (json):
+    {
+        "cmid": 5, "actionurl": "https://example.com/mod/contribution/flags.php",
+        "filters": {"status": [{"value": "", "label": "All states", "selected": true}],
+            "roundid": [{"value": "", "label": "All rounds", "selected": true}],
+            "checktype": [{"value": "", "label": "All checks", "selected": true}],
+            "groupid": [{"value": "", "label": "All teams", "selected": true}]},
+        "flags": [{"round": "Week 2", "team": "Team Red", "check": "Submissions at the same moment",
+            "severity": "Note", "severityclass": "info",
+            "found": "3 raters of Team Red submitted within 40 seconds of each other.",
+            "people": [{"name": "Sam Student", "url": "https://example.com/"}], "open": true, "state": "Open",
+            "history": [{"text": "Terry Teacher wrote to 3 people on 1 December 2026: Please see me after class."}],
+            "hashistory": true,
+            "dismissurl": "https://example.com/", "excludeurl": "https://example.com/", "messageurl": "https://example.com/",
+            "matrixurl": "https://example.com/", "matrixlabel": "See the allocation of Team Red"}],
+        "hasflags": true,
+        "opentext": "Open: 1",
+        "totaltext": "Showing 1 of 1",
+        "paging": ""
+    }
+}}
+<div data-region="mod_contribution-flags">
+    <form method="get" action="{{actionurl}}" class="form-inline d-flex flex-wrap align-items-end mb-3" id="mod_contribution-flagfilters">
+        <input type="hidden" name="id" value="{{cmid}}">
+        <div class="me-2 mb-2">
+            <label for="mod_contribution-flagfilter-status" class="d-block">{{#str}}flags_filter_state, mod_contribution{{/str}}</label>
+            <select name="status" id="mod_contribution-flagfilter-status" class="{{selectclass}}">
+                {{#filters.status}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/filters.status}}
+            </select>
+        </div>
+        <div class="me-2 mb-2">
+            <label for="mod_contribution-flagfilter-round" class="d-block">{{#str}}flags_round, mod_contribution{{/str}}</label>
+            <select name="roundid" id="mod_contribution-flagfilter-round" class="{{selectclass}}">
+                {{#filters.roundid}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/filters.roundid}}
+            </select>
+        </div>
+        <div class="me-2 mb-2">
+            <label for="mod_contribution-flagfilter-check" class="d-block">{{#str}}flags_check, mod_contribution{{/str}}</label>
+            <select name="checktype" id="mod_contribution-flagfilter-check" class="{{selectclass}}">
+                {{#filters.checktype}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/filters.checktype}}
+            </select>
+        </div>
+        <div class="me-2 mb-2">
+            <label for="mod_contribution-flagfilter-team" class="d-block">{{#str}}flags_team, mod_contribution{{/str}}</label>
+            <select name="groupid" id="mod_contribution-flagfilter-team" class="{{selectclass}}">
+                {{#filters.groupid}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/filters.groupid}}
+            </select>
+        </div>
+        <div class="mb-2">
+            <button type="submit" class="btn btn-secondary">{{#str}}flags_filter, mod_contribution{{/str}}</button>
+        </div>
+    </form>
+    <p class="text-muted">{{opentext}} {{totaltext}}</p>
+    {{^hasflags}}
+        <p>{{#str}}flags_none, mod_contribution{{/str}}</p>
+    {{/hasflags}}
+    {{#hasflags}}
+        <div class="table-responsive">
+            <table class="generaltable table" id="mod_contribution-flags">
+                <caption class="mod_contribution-sr-only">{{#str}}flags_title, mod_contribution{{/str}}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}}flags_round, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}flags_team, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}flags_check, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}flags_found, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}flags_people, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}flags_state, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}flags_actions, mod_contribution{{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#flags}}
+                        <tr data-flag-open="{{#open}}1{{/open}}{{^open}}0{{/open}}">
+                            <td>{{round}}</td>
+                            <td>{{team}}</td>
+                            <td>{{check}} <span class="badge bg-{{severityclass}} badge-{{severityclass}}">{{severity}}</span></td>
+                            <td>{{found}}</td>
+                            <td>{{#people}}<div>{{#url}}<a href="{{url}}">{{name}}</a>{{/url}}{{^url}}{{name}}{{/url}}</div>{{/people}}</td>
+                            <td>
+                                {{state}}
+                                {{#hashistory}}
+                                    <ul class="list-unstyled small mt-1 mb-0">
+                                        {{#history}}<li>{{text}}</li>{{/history}}
+                                    </ul>
+                                {{/hashistory}}
+                            </td>
+                            <td>
+                                {{#dismissurl}}<a class="btn btn-sm btn-secondary mb-1" href="{{dismissurl}}">{{#str}}flags_dismiss, mod_contribution{{/str}}</a>{{/dismissurl}}
+                                {{#excludeurl}}<a class="btn btn-sm btn-secondary mb-1" href="{{excludeurl}}">{{#str}}flags_exclude, mod_contribution{{/str}}</a>{{/excludeurl}}
+                                {{#messageurl}}<a class="btn btn-sm btn-secondary mb-1" href="{{messageurl}}">{{#str}}flags_message, mod_contribution{{/str}}</a>{{/messageurl}}
+                                {{#matrixurl}}<a class="btn btn-sm btn-link mb-1" href="{{matrixurl}}">{{matrixlabel}}</a>{{/matrixurl}}
+                            </td>
+                        </tr>
+                    {{/flags}}
+                </tbody>
+            </table>
+        </div>
+        {{{paging}}}
+    {{/hasflags}}
+</div>

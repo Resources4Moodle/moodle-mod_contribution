@@ -1,0 +1,172 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/allocation_page
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The allocation of a round: preview before opening, the frozen pairs once open (Section 7.4), with the
+    Pairs and Teams tables and the matrix of everyone or of one team (owner's decision D21).
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * roundname, name, typename - The round.
+    * chips, next - The round's status chips and next step (mod_contribution/chips, mod_contribution/next_step).
+    * groupslimited - null, or the notice (a core/notification_info context) for a viewer who sees only their own groups.
+    * locked - Whether the round has opened.
+    * canmanage, notready, hasblocking - Opening.
+    * backurl - The rounds page.
+    * participation - {buttons: [{label, url}], hasbuttons}: Remind pending now, Add backup raters (M5).
+    * rules, hasrules - Rule sentences: sentence, disabled.
+    * warnings, haswarnings - Findings: code, level, levellabel, alertclass, message, concerns.
+    * summary - pairs, required, optional, perrater and perratee (min, median, max).
+    * matrix - null, or columns (name, team, alias), rows (name, team, count, cells: required, optional, label,
+      status), colspan, haslegend and legend (mod_contribution/allocation_matrix).
+    * teammatrix - null, or picker (HTML), team (name or null), matrix (as matrix, or null), notfound, empty.
+    * reports - null, or pairs and teams (HTML of the two report builder tables).
+    * changes - null, or message, acknowledged, items (name, description, excludebutton: HTML), reallocatebutton,
+      keepbutton (HTML of core single buttons, or empty).
+    * forms, hasforms - HTML of the forms below the page.
+    * progress - null before the round opens, else the round's progress (mod_contribution/progress_summary)
+      and the legend of the matrix's marks, which the matrix shows in its header (M5.2).
+
+    Example context (json):
+    {
+        "roundname": "Within team", "name": "Within team", "typename": "Within team",
+        "chips": [{"key": "state", "value": "scheduled", "label": "Ready", "badgeclass": "bg-info text-white"}],
+        "next": {"key": "open", "text": "Open the round", "hasbutton": true, "url": "https://example.com/", "editroundid": 0},
+        "groupslimited": null, "locked": false, "canmanage": true, "notready": false, "hasblocking": false,
+        "backurl": "https://example.com/mod/contribution/view.php?id=1&action=rounds",
+        "participation": {"buttons": [{"label": "Remind pending now", "url": "https://example.com/"}], "hasbuttons": true},
+        "hasrules": true, "rules": [{"sentence": "Everyone must rate their own team.", "disabled": false}],
+        "haswarnings": true,
+        "warnings": [{"code": "emptyteam", "level": "info", "levellabel": "Information", "alertclass": "alert-info",
+            "message": "1 team has no members.", "concerns": "Team 3"}],
+        "summary": {"pairs": 6, "required": 6, "optional": 0, "perrater": {"min": 2, "median": 2, "max": 2},
+            "perratee": {"min": 2, "median": 2, "max": 2}
+        },
+        "matrix": {"columns": [{"name": "Ann", "team": "Team 1", "alias": null}, {"name": "Bob", "team": "Team 1", "alias": null}],
+            "rows": [{"name": "Ann", "team": "Team 1", "count": 1, "cells": [{"required": false, "optional": false, "label": "Ann does not rate Ann"},
+                {"required": true, "optional": false, "label": "Ann must rate Bob"}]}]},
+        "teammatrix": null, "reports": {"pairs": "<div>Pairs</div>", "teams": "<div>Teams</div>"},
+        "changes": null, "forms": "", "hasforms": false, "progress": null
+    }
+}}
+<div class="mod_contribution-allocation" data-region="mod_contribution-allocation">
+    <p><a href="{{backurl}}">{{#str}}backtorounds, mod_contribution{{/str}}</a></p>
+    <h3>{{roundname}}</h3>
+    <p class="text-muted">{{typename}}</p>
+    {{#participation.hasbuttons}}
+        <div class="mb-3" data-region="mod_contribution-participationbuttons">
+            {{#participation.buttons}}<a class="btn btn-secondary mb-1 me-2" href="{{url}}">{{label}}</a>{{/participation.buttons}}
+        </div>
+    {{/participation.hasbuttons}}
+    {{> mod_contribution/chips }}
+    {{> mod_contribution/next_step }}
+    {{#groupslimited}}{{> core/notification_info }}{{/groupslimited}}
+    {{#progress}}{{> mod_contribution/progress_summary }}{{/progress}}
+
+    <h4>{{#str}}allocation_rules, mod_contribution{{/str}}</h4>
+    {{#hasrules}}
+        <ul>
+            {{#rules}}<li{{#disabled}} class="text-muted"{{/disabled}}>{{sentence}}</li>{{/rules}}
+        </ul>
+    {{/hasrules}}
+    {{^hasrules}}<p>{{#str}}allocation_norules, mod_contribution{{/str}}</p>{{/hasrules}}
+
+    {{#changes}}
+        <div class="alert {{#acknowledged}}alert-info{{/acknowledged}}{{^acknowledged}}alert-warning{{/acknowledged}}" id="changes" data-region="mod_contribution-changes">
+            <p><strong>{{message}}</strong></p>
+            <ul class="list-unstyled">
+                {{#items}}
+                    <li class="d-flex flex-wrap align-items-center mb-1"><span class="me-2">{{name}}: {{description}}</span>{{#canmanage}}{{{excludebutton}}}{{/canmanage}}</li>
+                {{/items}}
+            </ul>
+            {{#canmanage}}
+            <div class="d-flex flex-wrap">
+                {{{reallocatebutton}}}
+                {{{keepbutton}}}
+            </div>
+            {{/canmanage}}
+        </div>
+    {{/changes}}
+
+    {{#haswarnings}}
+        <h4>{{#str}}allocation_warnings, mod_contribution{{/str}}</h4>
+        {{#warnings}}
+            <div class="alert {{alertclass}}" data-warning="{{code}}">
+                <strong>{{levellabel}}:</strong> {{message}}
+                {{#concerns}}<div class="small">{{#str}}warningconcerns, mod_contribution, {{concerns}}{{/str}}</div>{{/concerns}}
+            </div>
+        {{/warnings}}
+    {{/haswarnings}}
+    {{^haswarnings}}{{^locked}}
+        <div class="alert alert-success" data-region="mod_contribution-nowarnings">{{#str}}allocation_nowarnings, mod_contribution{{/str}}</div>
+    {{/locked}}{{/haswarnings}}
+
+
+    {{#notready}}<p class="text-muted">{{#str}}allocation_notready, mod_contribution{{/str}}</p>{{/notready}}
+
+    <h4>{{#str}}allocation_summary, mod_contribution{{/str}}</h4>
+    {{#summary}}
+    <table class="generaltable table table-sm w-auto" id="mod_contribution-summary">
+        <tbody>
+            <tr><th scope="row">{{#str}}summary_pairs, mod_contribution{{/str}}</th><td>{{pairs}}</td></tr>
+            <tr><th scope="row">{{#str}}summary_required, mod_contribution{{/str}}</th><td>{{required}}</td></tr>
+            <tr><th scope="row">{{#str}}summary_optional, mod_contribution{{/str}}</th><td>{{optional}}</td></tr>
+            {{#perrater}}<tr><th scope="row">{{#str}}summary_perrater, mod_contribution{{/str}}</th><td>{{min}} / {{median}} / {{max}}</td></tr>{{/perrater}}
+            {{#perratee}}<tr><th scope="row">{{#str}}summary_perratee, mod_contribution{{/str}}</th><td>{{min}} / {{median}} / {{max}}</td></tr>{{/perratee}}
+        </tbody>
+    </table>
+    {{/summary}}
+
+    {{#matrix}}
+        <h4>{{#str}}allocation_matrix, mod_contribution{{/str}}</h4>
+        <p class="small text-muted">{{#str}}allocation_matrix_help, mod_contribution{{/str}}</p>
+        {{> mod_contribution/allocation_matrix }}
+    {{/matrix}}
+
+    {{#teammatrix}}
+        <h4>{{#str}}allocation_teammatrix, mod_contribution{{/str}}</h4>
+        <p class="small text-muted">{{#str}}allocation_teammatrix_help, mod_contribution{{/str}}</p>
+        <div data-region="mod_contribution-teampicker">{{{picker}}}</div>
+        {{#notfound}}<div class="alert alert-warning">{{#str}}allocation_teammatrix_notfound, mod_contribution{{/str}}</div>{{/notfound}}
+        {{#empty}}<p>{{#str}}allocation_teammatrix_empty, mod_contribution, {{team}}{{/str}}</p>{{/empty}}
+        {{#matrix}}
+            <h5>{{#str}}allocation_teammatrix_of, mod_contribution, {{team}}{{/str}}</h5>
+            {{> mod_contribution/allocation_matrix }}
+        {{/matrix}}
+    {{/teammatrix}}
+
+    {{#reports}}
+        <h4 class="mt-4">{{#str}}allocation_pairs, mod_contribution{{/str}}</h4>
+        <p class="small text-muted">{{#str}}allocation_pairs_help, mod_contribution{{/str}}</p>
+        <div data-region="mod_contribution-pairs">{{{pairs}}}</div>
+        <h4 class="mt-4">{{#str}}allocation_teams, mod_contribution{{/str}}</h4>
+        <p class="small text-muted">{{#str}}allocation_teams_help, mod_contribution{{/str}}</p>
+        <div data-region="mod_contribution-teams">{{{teams}}}</div>
+    {{/reports}}
+
+    {{#hasforms}}
+        <div class="mod_contribution-allocationforms mt-4">{{{forms}}}</div>
+    {{/hasforms}}
+</div>
