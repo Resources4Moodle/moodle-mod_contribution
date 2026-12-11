@@ -125,6 +125,20 @@ class review_page implements renderable, templatable {
             ['label' => get_string('results_rawgrade', 'mod_contribution'), 'value' => $entity->grade($final->rawgrade)],
             ['label' => get_string('results_grade', 'mod_contribution'), 'value' => $entity->grade($final->grade)],
         ];
+        // The confidential nominations (SPEC 23.4, G2-17), for teachers only: the person's counts, and how often the
+        // raters of the person's team said they would rather not say.
+        $nominating = array_keys(array_filter(
+            \mod_contribution\local\round\round_manager::get_rounds((int)$this->contribution->id),
+            fn($r) => !empty($r->nominations)
+        ));
+        if ($nominating) {
+            $counts = \mod_contribution\local\rating\evidence::counts($nominating, [$this->userid])[$this->userid] ?? null;
+            $abstained = \mod_contribution\local\rating\evidence::abstentions($nominating, (int)$final->groupid);
+            $data['facts'][] = ['label' => get_string('review_nominations', 'mod_contribution'),
+                'value' => get_string('review_nominations_value', 'mod_contribution', (object)[
+                    'most' => (int)($counts->most ?? 0), 'next' => (int)($counts->next ?? 0),
+                    'rathermost' => $abstained->most, 'rathernext' => $abstained->next])];
+        }
         $data['lines'] = array_map(
             fn($l) => ['text' => $l],
             array_values(array_filter(explode("\n", gradebook::feedback($final, $this->contribution))))
@@ -167,11 +181,10 @@ class review_page implements renderable, templatable {
             $a = (object)['round' => format_string($round->name, true, ['context' => $this->context]),
                 'status' => get_string('submission_' . $info->status, 'mod_contribution')];
             $text = get_string('review_participation', 'mod_contribution', $a);
-            if ($info->dates->extended) {
-                $text .= ' ' . get_string('review_participation_extended', 'mod_contribution', userdate(
-                    (int)$info->dates->cutoff,
-                    $format
-                ));
+            if (!empty($info->dates->overridden) || !empty($info->dates->granted)) {
+                // The person's own dates of an override, earlier or later (SPEC 22.3 (b)).
+                $text .= ' ' . get_string('review_participation_owndates', 'mod_contribution', (object)[
+                    'due' => userdate((int)$info->dates->due, $format), 'cutoff' => userdate((int)$info->dates->cutoff, $format)]);
             }
             if ($info->qualityflags) {
                 $text .= ' ' . get_string(

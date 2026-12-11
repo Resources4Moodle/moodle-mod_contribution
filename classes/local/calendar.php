@@ -19,7 +19,6 @@ namespace mod_contribution\local;
 use calendar_event;
 use context_module;
 use mod_contribution\local\participation\dates;
-use mod_contribution\local\participation\excusals;
 use mod_contribution\local\participation\status;
 use mod_contribution\local\round\lifecycle;
 use mod_contribution\local\round\round_manager;
@@ -28,8 +27,8 @@ use stdClass;
 /**
  * The rounds in Moodle's calendar and timeline (Section 15.3): per round an opening, a due date and a cut-off. The due
  * date is an action event, so the timeline block shows it with "Rate your team" until the person has submitted; the
- * opening and the cut-off are standard events. A person or a team with an approved extension gets their own due date and
- * cut-off instead (user and group override events, as mod_quiz and mod_assign make them).
+ * opening and the cut-off are standard events. A student or a team with an override (SPEC 22.3 (d)) gets their own
+ * opening, due date and cut-off instead (user and group override events, as mod_quiz and mod_assign make them).
  *
  * Moodle keeps one event per activity, event type and priority for a user, so each round's events carry the round in
  * their type ("due12" for round 12, DECISIONS M7-02): otherwise one person's extension in one round would hide the due
@@ -118,32 +117,55 @@ class calendar {
             if ((int)$round->timecutoff > (int)$round->timedue) {
                 $out[] = self::event($base, self::CUTOFF, (int)$round->timecutoff, $everyone);
             }
-            // Approved extensions: the person's or the team's own dates (Section 9.8); the latest approved decides, as
-            // participation\dates does.
-            $rows = $DB->get_records(
-                'contribution_excusal',
-                ['roundid' => $round->id, 'status' => excusals::APPROVED],
-                'timedecided ASC, id ASC'
-            );
-            $own = [];
-            foreach ($rows as $row) {
-                $own[$row->userid ? 'u' . $row->userid : 'g' . $row->groupid] = $row;
+            // Own dates (SPEC 22.3 (d)): a student's or a team's overrides and the approved extension or request for more
+            // time that decides for them (R103-22), as user and group events (as quiz makes them), each carrying the
+            // effective dates of that student or team.
+            $overrides = participation\date_overrides::for_round($round);
+            $grants = [];
+            foreach (
+                $DB->get_records(
+                    'contribution_excusal',
+                    ['roundid' => $round->id, 'status' => participation\excusals::APPROVED],
+                    'timedecided ASC, id ASC'
+                ) as $row
+            ) {
+                // The one decided last decides, as participation\dates reads them.
+                $grants[$row->userid ? 'u' . (int)$row->userid : 'g' . (int)$row->groupid] = $row;
             }
-            foreach ($own as $row) {
-                if ($row->kind !== excusals::EXTENSION) {
-                    continue;
-                }
-                $due = max((int)$round->timedue, (int)($row->newdue ?? 0));
-                $cutoff = max((int)$round->timecutoff, (int)($row->newcutoff ?? 0), $due);
-                if ($row->userid) {
-                    $who = ['courseid' => 0, 'groupid' => 0, 'userid' => (int)$row->userid,
-                        'priority' => CALENDAR_EVENT_USER_OVERRIDE_PRIORITY];
+            $grants = array_filter($grants, fn($row) => $row->kind === participation\excusals::EXTENSION);
+            $targets = [];
+            foreach ($overrides as $row) {
+                $targets[(int)$row->userid ? 'u' . (int)$row->userid : 'g' . (int)$row->groupid] = $row;
+            }
+            foreach (array_keys($grants) as $key) {
+                $targets[$key] = $targets[$key] ?? null;
+            }
+            foreach ($targets as $key => $row) {
+                $id = (int)substr($key, 1);
+                if ($key[0] === 'u') {
+                    $own = dates::for_user($round, $id);
+                    $who = ['courseid' => 0, 'groupid' => 0, 'userid' => $id, 'priority' => CALENDAR_EVENT_USER_OVERRIDE_PRIORITY];
                 } else {
-                    $who = ['courseid' => $course, 'groupid' => (int)$row->groupid, 'userid' => 0,
-                        'priority' => self::GROUP_PRIORITY];
+                    $eff = participation\date_overrides::effective($row ? [$row] : [], 0, [$id]);
+                    $own = (object)['open' => $eff->timeopen ?? (int)$round->timeopen,
+                        'due' => $eff->timedue ?? (int)$round->timedue];
+                    $own->cutoff = max($eff->timecutoff ?? (int)$round->timecutoff, $own->due);
+                    if (isset($grants[$key])) {
+                        $own->due = max($own->due, (int)($grants[$key]->newdue ?? 0));
+                        $own->cutoff = max($own->cutoff, (int)($grants[$key]->newcutoff ?? 0), $own->due);
+                    }
+                    $who = ['courseid' => $course, 'groupid' => $id, 'userid' => 0, 'priority' => self::GROUP_PRIORITY];
                 }
-                $out[] = self::event($base, self::DUE, $due, $who);
-                $out[] = self::event($base, self::CUTOFF, $cutoff, $who);
+                $ownopening = $row && $row->timeopen !== null;
+                if ((int)$own->open > 0 && ($round->opentrigger === 'date' || $opened || $ownopening)) {
+                    $out[] = self::event($base, self::OPEN, (int)$own->open, $who);
+                }
+                $out[] = self::event($base, self::DUE, (int)$own->due, $who);
+                // Their own cut-off when it differs from their due date, or when the round's own shows (it must not show
+                // to them in place of theirs).
+                if ((int)$own->cutoff > (int)$own->due || (int)$round->timecutoff > (int)$round->timedue) {
+                    $out[] = self::event($base, self::CUTOFF, (int)$own->cutoff, $who);
+                }
             }
         }
         $keyed = [];

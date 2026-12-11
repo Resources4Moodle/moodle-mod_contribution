@@ -172,7 +172,10 @@ class excusals_page implements renderable, templatable {
             $decide = fn(string $decision) => (new moodle_url($base, ['do' => 'decide', 'excusalid' => $row->id,
                 'decision' => $decision]))->out(false);
             if ($row->status === excusals::REQUESTED) {
-                $item['approveurl'] = $decide('approve');
+                // Approving a request for more time makes an override (SPEC 22.2, DECISIONS R103-03).
+                $mayapprove = $row->kind !== excusals::EXTENSION
+                    || has_capability('mod/contribution:manageoverrides', $this->context);
+                $item['approveurl'] = $mayapprove ? $decide('approve') : null;
                 $item['rejecturl'] = $decide('reject');
             } else if ($row->status === excusals::APPROVED) {
                 $item['revokeurl'] = $decide('revoke');

@@ -54,6 +54,20 @@
       allownotobserved, justify, required, justification, prompts (prompt, label, person, name, id, text, required,
       min), hasprompts, errors), errors.
     * progress, submitlabel.
+    * whoseeswhat - [{text}]: who sees what, from the round's settings (SPEC 23.1).
+    * explainer - null, or {rows: [{name, equalcell, cell}], marks, lines: [{text}], teamgrade, max}: how points become
+      marks (SPEC 23.5, C2).
+    * nominations - null, or {kinds: [{kind, label, name, id, options: [{value, label, selected}], readonly}], errors}.
+    * cards also hold chart (null, or {card, equal, equalpercent, rows: [{key, allocationid, label, points, percent, text}]}),
+      proposes, total, nearequal, tolerance, flat (null, or {name, id, text, required, min}); people also hold evidence
+      ([{questionid, text, person, weight, name, levels: [{level, label, anchor, id, checked}], readonly}]), proposal
+      (points or null), reason (null, or {name, id, text, required}).
+
+    Data attributes required for JS (SPEC 23.3 to 23.5):
+    * data-region="mod_contribution-chart" with data-card, data-total; "mod_contribution-chartsvg",
+      "mod_contribution-charttext"; data-region="mod_contribution-evidence" with data-questionid, data-weight;
+      data-region="mod_contribution-proposal"; data-action="useproposal"; data-region="mod_contribution-reason";
+      data-region="mod_contribution-flat" with data-nearequal; data-region="mod_contribution-nominate".
 
     Example context (json):
     {
@@ -75,15 +89,34 @@
         "errors": [], "haserrors": false, "readonly": false, "reason": null, "canchange": false, "editing": false,
         "submitted": false, "autosave": true, "widget": "list", "settings": "{}", "justify": "extremes", "justifymin": 30,
         "notobservedcap": 0,
-        "cards": [{"key": "g4", "label": "Team 1", "own": true, "selfplacement": false, "help": "Put the people in order.",
-            "hastabs": false, "errors": [],
+        "selectclass": "form-select",
+        "whoseeswhat": [{"text": "Other students never see the ratings you give."},
+            {"text": "Your justifications are read by your teachers only."}],
+        "explainer": {"rows": [{"name": "Asha", "equalcell": "25 points, factor 1.00, mark 70.0",
+            "cell": "35 points, factor 1.15, mark 80.5"}], "marks": true,
+            "lines": [{"text": "The factor is a share over the mean share."}], "teamgrade": "70.0", "max": "100"},
+        "nominations": {"kinds": [{"kind": "most", "label": "Who contributed most?", "name": "nominate[most]",
+            "id": "nm1", "readonly": false, "options": [{"value": "", "label": "Choose", "selected": true},
+            {"value": "5", "label": "Sam Student", "selected": false}, {"value": "0", "label": "I would rather not say",
+            "selected": false}]}], "errors": []},
+        "cards": [{"key": "g4", "label": "Team 1", "own": true, "selfplacement": false, "help": "Share the points.",
+            "hastabs": false, "errors": [], "proposes": true, "total": 100, "nearequal": 5, "tolerance": "10.00",
+            "chart": {"card": "g4", "equal": "50.0", "equalpercent": 50, "rows": [{"key": "a12", "allocationid": 12,
+                "label": "Sam Student", "points": "60", "percent": 60, "text": "Sam Student: 60 points, 10.0 above an equal share"}]},
+            "flat": {"name": "flatreason[g4]", "id": "fl4", "text": "", "required": false, "min": 10},
             "panels": [{"criterionid": 0, "name": "", "description": "", "criterionoutcomes": null, "tabid": "t1",
-                "panelid": "p1", "active": true, "body": "<p>The list</p>"}],
+                "panelid": "p1", "active": true, "body": "<p>The points</p>"}],
             "people": [{"allocationid": 12, "label": "Sam Student", "isself": false, "statement": null, "notobserved": false,
                 "allownotobserved": false, "justify": true, "required": true, "justification": "",
                 "prompts": [{"prompt": "welldone", "label": "What did they do well?", "person": "Sam Student",
                     "name": "feedback[12][welldone]", "id": "fb12", "text": "", "required": true, "min": 10}],
-                "hasprompts": true, "errors": []}]}],
+                "hasprompts": true, "errors": [],
+                "evidence": [{"questionid": 3, "text": "Came to meetings on time", "person": "Sam Student", "weight": "1.000",
+                    "name": "answer[12][3]", "readonly": false, "levels": [{"level": 0, "label": "Never",
+                    "anchor": "Missed or was late to most meetings", "id": "ev0", "checked": false}, {"level": 3,
+                    "label": "Always", "anchor": "On time to every meeting", "id": "ev3", "checked": true}]}],
+                "proposal": 60, "reason": {"name": "proposalreason[12]", "id": "pr12", "text": "", "required": false}
+            }]}],
         "progress": "0 of 1 people rated.", "submitlabel": "Submit"
     }
 }}
@@ -119,6 +152,39 @@
         </div>
     {{/quality}}
     <p class="text-muted" data-region="mod_contribution-anonymity">{{anonymity}}</p>
+    {{#whoseeswhat.0}}
+        <div class="mb-2" data-region="mod_contribution-whoseeswhat">
+            <p class="mb-1 mod_contribution-bold">{{#str}}whosees_title, mod_contribution{{/str}}</p>
+            <ul class="mb-1">{{#whoseeswhat}}<li>{{text}}</li>{{/whoseeswhat}}</ul>
+        </div>
+    {{/whoseeswhat.0}}
+    {{#explainer}}
+        <details class="card card-body mb-3" data-region="mod_contribution-explainer">
+            <summary class="mod_contribution-bold">{{#str}}explainer_title, mod_contribution{{/str}}</summary>
+            <ul class="mt-2">{{#lines}}<li>{{text}}</li>{{/lines}}</ul>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <caption>{{#str}}explainer_caption, mod_contribution, {{teamgrade}}{{/str}}</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{#str}}explainer_person, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}explainer_equalsplit, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}explainer_differentsplit, mod_contribution{{/str}}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#rows}}
+                            <tr>
+                                <th scope="row">{{name}}</th>
+                                <td>{{equalcell}}</td>
+                                <td>{{cell}}</td>
+                            </tr>
+                        {{/rows}}
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    {{/explainer}}
     {{#roundoutcomes}}<p class="small" data-region="mod_contribution-outcomes">{{roundoutcomes}}</p>{{/roundoutcomes}}
     {{#calibration}}
         <details class="card card-body bg-light mb-3"{{#calibrationopen}} open{{/calibrationopen}}>
@@ -145,7 +211,7 @@
         <input type="hidden" name="activeseconds" value="0" data-region="activeseconds">
         {{#editing}}<input type="hidden" name="edit" value="1">{{/editing}}
         {{#cards}}
-            <section class="card mb-3" data-region="mod_contribution-card" data-card="{{key}}">
+            <section class="card mb-3" data-region="mod_contribution-card" data-card="{{key}}" data-tolerance="{{tolerance}}">
                 <div class="card-body">
                     <h3 class="h5 card-title">
                         {{label}}
@@ -170,6 +236,27 @@
                             {{{body}}}
                         </div>
                     {{/panels}}
+                    {{#chart}}
+                        <div class="mb-2" data-region="mod_contribution-chart" data-card="{{card}}" data-total="{{total}}" data-equalpercent="{{equalpercent}}">
+                            <p class="small mb-1">{{#str}}chart_title, mod_contribution, {{equal}}{{/str}}</p>
+                            <div data-region="mod_contribution-chartsvg" aria-hidden="true"></div>
+                            <ul class="small mb-0" data-region="mod_contribution-charttext" aria-live="polite">
+                                {{#rows}}<li data-key="{{key}}">{{text}}</li>{{/rows}}
+                            </ul>
+                        </div>
+                    {{/chart}}
+                    {{#proposes}}
+                        {{^readonly}}
+                            <p class="mb-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-action="useproposal" data-card="{{key}}">{{#str}}proposal_use, mod_contribution{{/str}}</button>
+                            <span class="small text-muted">{{#str}}proposal_help, mod_contribution{{/str}}</span></p>
+                        {{/readonly}}
+                    {{/proposes}}
+                    {{#flat}}
+                        <div class="mb-2" data-region="mod_contribution-flat" data-card="{{key}}" data-nearequal="{{nearequal}}" data-min="{{min}}">
+                            <label class="mb-0" for="{{id}}">{{#str}}flat_question, mod_contribution{{/str}} <span class="small text-muted" data-region="required"{{^required}} hidden{{/required}}>{{#str}}rate_required, mod_contribution, {{min}}{{/str}}</span></label>
+                            <textarea class="form-control" rows="1" id="{{id}}" name="{{name}}"{{#readonly}} readonly{{/readonly}}>{{text}}</textarea>
+                        </div>
+                    {{/flat}}
                     {{#people.0}}
                         <h4 class="h6 mt-3">{{#str}}rate_comments, mod_contribution{{/str}}</h4>
                     {{/people.0}}
@@ -185,6 +272,26 @@
                                     <div class="border rounded p-2">{{{statement}}}</div>
                                 </details>
                             {{/statement}}
+                            {{#evidence.0}}
+                                <div class="mb-1" data-region="mod_contribution-evidenceblock">
+                                    {{#evidence}}
+                                        <fieldset class="mb-1" data-region="mod_contribution-evidence" data-questionid="{{questionid}}" data-weight="{{weight}}">
+                                            <legend class="small mod_contribution-bold mb-0">{{text}}<span class="mod_contribution-sr-only"> {{person}}</span></legend>
+                                            {{#levels}}
+                                                <div class="form-check form-check-inline">
+                                                    <input class="form-check-input" type="radio" name="{{name}}" id="{{id}}" value="{{level}}"{{#checked}} checked{{/checked}}{{#readonly}} disabled{{/readonly}}>
+                                                    <label class="form-check-label small" for="{{id}}">{{label}}<span class="text-muted">: {{anchor}}</span></label>
+                                                </div>
+                                            {{/levels}}
+                                        </fieldset>
+                                    {{/evidence}}
+                                </div>
+                            {{/evidence.0}}
+                            {{#reason}}
+                                <p class="small mb-1" data-region="mod_contribution-proposal" data-allocationid="{{allocationid}}">{{#str}}proposal_points, mod_contribution, {{proposal}}{{/str}}</p>
+                                <label class="mb-0 small" for="{{id}}">{{#str}}proposal_reason, mod_contribution{{/str}}<span class="mod_contribution-sr-only"> {{label}}</span> <span class="text-muted" data-region="required"{{^required}} hidden{{/required}}>{{#str}}proposal_reason_required, mod_contribution{{/str}}</span></label>
+                                <textarea class="form-control mb-1" rows="1" id="{{id}}" name="{{name}}" data-region="mod_contribution-reason"{{#readonly}} readonly{{/readonly}}>{{text}}</textarea>
+                            {{/reason}}
                             {{#allownotobserved}}
                                 <div class="form-check mb-1">
                                     <input class="form-check-input" type="checkbox" name="notobserved[{{allocationid}}]" value="1" id="mod_contribution-no-{{allocationid}}" data-action="notobserved"{{#notobserved}} checked{{/notobserved}}{{#readonly}} disabled{{/readonly}}>
@@ -204,6 +311,25 @@
                 </div>
             </section>
         {{/cards}}
+        {{#nominations}}
+            <section class="card mb-3" data-region="mod_contribution-nominations">
+                <div class="card-body">
+                    <h3 class="h5 card-title">{{#str}}nominate_title, mod_contribution{{/str}}</h3>
+                    <p class="small text-muted">{{#str}}nominate_help, mod_contribution{{/str}}</p>
+                    {{#errors.0}}
+                        <div class="alert alert-danger py-2"><ul class="mb-0">{{#errors}}<li>{{message}}</li>{{/errors}}</ul></div>
+                    {{/errors.0}}
+                    {{#kinds}}
+                        <div class="mb-2">
+                            <label class="mb-0 me-2" for="{{id}}">{{label}}</label>
+                            <select class="{{selectclass}}" id="{{id}}" name="{{name}}" data-region="mod_contribution-nominate"{{#readonly}} disabled{{/readonly}}>
+                                {{#options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/options}}
+                            </select>
+                        </div>
+                    {{/kinds}}
+                </div>
+            </section>
+        {{/nominations}}
         <p class="small" data-region="mod_contribution-progress" aria-live="polite">{{progress}}</p>
         <div class="mod_contribution-sr-only" data-region="mod_contribution-announce" aria-live="assertive"></div>
         {{^readonly}}

@@ -48,6 +48,15 @@ class method extends method_base {
     }
 
     /**
+     * Each person is placed on the scale on their own (the review mark's class pool may compare them, R103-B-36).
+     *
+     * @return bool
+     */
+    public function rates_each_alone(): bool {
+        return true;
+    }
+
+    /**
      * The number of steps (2 to 10, default 5).
      *
      * @return \stdClass[]

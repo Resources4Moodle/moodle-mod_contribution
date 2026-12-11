@@ -53,6 +53,16 @@ $PAGE->set_heading(format_string($course->fullname));
 $PAGE->activityheader->disable();
 $allowed = group_access::allowed_groups($cm, (int)$USER->id);
 
+if ($do === 'bulk') {
+    // Several requests or excusals at once (SPEC 23.11): each decided as on its own, with its checks.
+    features::require_feature(features::action_feature('excusals.php', $do), $contribution, $cm, $context, (int)$USER->id);
+    \mod_contribution\local\bulk\request::output(
+        \mod_contribution\local\bulk\excusals::from_request($contribution, $cm, $context, (int)$USER->id, $allowed),
+        $OUTPUT
+    );
+    exit;
+}
+
 $form = null;
 $heading = get_string('excusals', 'mod_contribution');
 $help = 'excusals';
@@ -60,8 +70,12 @@ try {
     if ($do === 'grant') {
         $round = round_manager::get_round((int)$contribution->id, required_param('roundid', PARAM_INT));
         features::require_feature('excusal_grant', $contribution, $cm, $context, (int)$USER->id, $round);
+        // Other dates are overrides (SPEC 22.2): the form points to the Overrides page for those who reach it.
+        $overridesurl = features::can('dateoverrides', $contribution, $cm, $context, (int)$USER->id)
+            ? (new moodle_url('/mod/contribution/overrides.php', ['id' => $cm->id, 'roundid' => $round->id]))->out(false)
+            : null;
         $form = new \mod_contribution\form\excusal_form(new moodle_url($url, ['do' => 'grant', 'roundid' => $round->id]), [
-            'cmid' => $cm->id, 'roundid' => $round->id,
+            'cmid' => $cm->id, 'roundid' => $round->id, 'overridesurl' => $overridesurl,
             'opened' => \mod_contribution\local\round\lifecycle::is_locked($round)]);
         $heading = get_string('excusal_granthead', 'mod_contribution', format_string($round->name));
         $help = 'excusalgrant';
@@ -183,6 +197,10 @@ echo $OUTPUT->render(new \mod_contribution\output\help_panel($help));
 if ($form) {
     $form->display();
 } else {
+    if (features::can('excusal_decide', $contribution, $cm, $context, (int)$USER->id)) {
+        // Several at once (SPEC 23.11).
+        echo \mod_contribution\output\bulk_page::link(new moodle_url($url, ['do' => 'bulk']));
+    }
     echo $OUTPUT->render(new \mod_contribution\output\excusals_page($contribution, $cm, $context));
 }
 echo $OUTPUT->footer();

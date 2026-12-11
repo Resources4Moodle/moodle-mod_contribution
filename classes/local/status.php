@@ -378,6 +378,10 @@ class status {
         if ($flags = self::flags_step($contribution, $cm, $context, $userid, $round, $name)) {
             return $flags;
         }
+        // Then the team grades still to type, for who types them (RB-12: a route to enter marks).
+        if ($teamgrades = self::teamgrades_step($contribution, $cm, $context, $userid, $id, $name)) {
+            return $teamgrades;
+        }
         if ($canrelease && \mod_contribution\local\calculation\release::round_refusal($contribution, $round) === null) {
             return $next('release', 'release');
         }
@@ -482,6 +486,42 @@ class status {
     }
 
     /**
+     * The step "Enter the grades of N teams" (RB-12, a route to enter marks): for someone who types the team grades of
+     * the activity, when teams with a result have no grade yet; null otherwise. A step, never a block.
+     *
+     * @param stdClass $contribution The activity.
+     * @param \cm_info|stdClass $cm The course module.
+     * @param context_module $context The activity's context.
+     * @param int $userid The viewer.
+     * @param int $roundid The round the step is shown for.
+     * @param string $name The round's name.
+     * @return stdClass|null
+     */
+    protected static function teamgrades_step(
+        stdClass $contribution,
+        $cm,
+        context_module $context,
+        int $userid,
+        int $roundid,
+        string $name
+    ): ?stdClass {
+        global $DB;
+        if (!features::can('teamgrades', $contribution, $cm, $context, $userid)) {
+            return null;
+        }
+        $count = (int)$DB->count_records_sql(
+            "SELECT COUNT(DISTINCT r.groupid)
+               FROM {contribution_result} r
+              WHERE r.contributionid = :c AND r.roundid = 0 AND r.criterionid = 0 AND r.groupid > 0
+                    AND NOT EXISTS (SELECT 1 FROM {contribution_teamgrade} tg
+                                     WHERE tg.contributionid = r.contributionid AND tg.groupid = r.groupid
+                                           AND tg.grade IS NOT NULL)",
+            ['c' => $contribution->id]
+        );
+        return $count ? self::next('teamgrades' . ($count === 1 ? '_one' : ''), 'teamgrades', $count, $roundid, $name) : null;
+    }
+
+    /**
      * Whether someone may open the activity's settings (core's activity editing page): moodle/course:manageactivities
      * in the activity (audit item #38).
      *
@@ -573,7 +613,7 @@ class status {
         context_module $context,
         ?string $submission
     ): ?stdClass {
-        global $DB;
+        global $DB, $USER;
         $id = (int)$round->id;
         $name = self::plain_name($round, $context);
         $format = get_string('strftimedatetimeshort', 'langconfig');
@@ -581,17 +621,31 @@ class status {
             return null;
         }
         if ($round->status === lifecycle::SCHEDULED) {
-            if ($round->opentrigger !== 'date') {
+            // The participant's own opening (SPEC 22.3 (a)): an override may give them another one.
+            $own = participation\dates::for_user($round, $userid);
+            if ($round->opentrigger !== 'date' && !(int)$own->open) {
                 return self::next('waitopen', null, get_string('opens_trigger', 'mod_contribution'), $id, $name);
             }
+            $open = (int)$own->open ?: (int)$round->timeopen;
             // A date already passed: the round opens within minutes, or the teacher opens it (audit item #54).
-            $key = (int)$round->timeopen <= $now ? 'waitopen_past' : 'waitopen';
-            return self::next($key, null, userdate((int)$round->timeopen, $format), $id, $name);
+            $key = $open <= $now ? 'waitopen_past' : 'waitopen';
+            return self::next($key, null, userdate($open, $format), $id, $name);
         }
-        // The participant's own dates and status (Section 9.1, M5): an extension keeps a closed round open for them.
+        // The participant's own dates and status (Section 9.1, M5): an override with a later cut-off keeps a closed
+        // round open for them; one with a later opening keeps an open round closed until it comes (SPEC 22.3).
         $info = $submission === null ? null : participation\status::for_user($round, $userid, $now);
         $dates = $info ? $info->dates : participation\dates::for_user($round, $userid);
+        if ($submission !== null && participation\dates::opens_later($round, $dates, $now)) {
+            return self::next('waitopen_own', null, userdate((int)$dates->open, $format), $id, $name);
+        }
         $ratingopen = participation\dates::rating_open($round, $dates, $now);
+        if (
+            $ratingopen && $submission !== null && !rating\submission::is_submitted($submission)
+                && $userid === (int)($USER->id ?? 0) && !participation\network::allows_dates($dates)
+        ) {
+            // The round's required network address (SPEC 22.9): the person asking is outside it; no link.
+            return self::next('networkonly', null, $name, $id, $name);
+        }
         $stillrates = $ratingopen && $submission !== null && !rating\submission::is_submitted($submission);
         if (
             $round->status === lifecycle::RELEASED && !$stillrates
@@ -644,15 +698,13 @@ class status {
                 ? self::next('submitted_change', 'rate', null, $id, $name)
                 : self::next('submitted', 'rate', null, $id, $name);
         }
-        if ($now > (int)$dates->cutoff) {
-            return self::next('cutoffpassed', null, null, $id, $name);
-        }
+        // Rating is open here, so the person's own cut-off is still to come (rating_open() is false after it).
         if ($submission === rating\submission::DRAFT) {
             return self::next('continue', 'rate', $due, $id, $name);
         }
         $count = $DB->count_records('contribution_allocation', ['roundid' => $id, 'raterid' => $userid]);
-        // With an extension the person's own due date is said to be theirs (M5).
-        $key = 'rate' . ($dates->extended ? '_extended' : '') . ($count === 1 ? '_one' : '');
+        // With an override the person's own due date is said to be theirs (M5, SPEC 22.3).
+        $key = 'rate' . ((int)$dates->due !== (int)$round->timedue ? '_extended' : '') . ($count === 1 ? '_one' : '');
         return self::next($key, 'rate', (object)['count' => $count, 'due' => $due], $id, $name);
     }
 

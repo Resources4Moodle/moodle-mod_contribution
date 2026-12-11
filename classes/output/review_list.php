@@ -124,6 +124,12 @@ class review_list implements renderable, templatable {
                 'primary' => $disputed > 0 && \mod_contribution\local\onbehalf\entries::may_decide($this->context, $viewer),
                 'url' => (new moodle_url('/mod/contribution/onbehalf.php', ['id' => $this->cm->id]))->out(false)];
         }
+        // The team grades typed in the activity, for who types them (RB-12: a route to enter marks).
+        if (features::can('teamgrades', $this->contribution, $this->cm, $this->context, $viewer)) {
+            $buttons[] = ['label' => get_string('teamgrades_nav', 'mod_contribution'), 'primary' => false,
+                'url' => (new moodle_url('/mod/contribution/results.php', ['id' => $this->cm->id, 'do' => 'teamgrades']))
+                    ->out(false)];
+        }
         // Requests for extensions and excusals wait in the same review list (Sections 9.8 and 13.5, M5).
         if (features::can('excusal_decide', $this->contribution, $this->cm, $this->context, $viewer)) {
             $waiting = \mod_contribution\local\participation\excusals::pending_count(
@@ -137,6 +143,29 @@ class review_list implements renderable, templatable {
                 $key = 'review_excusalswaiting' . ($waiting === 1 ? '_one' : '');
                 $notices[] = ['text' => get_string($key, 'mod_contribution', $waiting)];
             }
+        }
+        // Comments written or edited after their round's release wait for its next release (G2-21, R103-B-56), counted
+        // within the teacher's groups (B-4).
+        if (features::can('moderation', $this->contribution, $this->cm, $this->context, $viewer)) {
+            $held = \mod_contribution\local\moderation\visibility::held(
+                $this->contribution,
+                \mod_contribution\local\group_access::allowed_groups($this->cm, $viewer)
+            );
+            if ($held) {
+                $notices[] = ['text' => get_string('review_feedbackheld', 'mod_contribution', $held)];
+            }
+        }
+        // The share of every grade the cross-team review mark decides (SPEC 23.9, RB-11b), said where the marks are
+        // reviewed, with the page that explains it.
+        if ((float)($this->contribution->reviewweight ?? 0) > 0) {
+            $notices[] = ['text' => get_string(
+                'review_reviewweight',
+                'mod_contribution',
+                format_float((float)$this->contribution->reviewweight, -1)
+            )];
+            $buttons[] = ['label' => get_string('howmarks', 'mod_contribution'), 'primary' => false,
+                'url' => (new moodle_url('/mod/contribution/results.php', ['id' => $this->cm->id, 'do' => 'howmarks']))
+                    ->out(false)];
         }
         return ['staff' => true, 'own' => null, 'tabs' => $tabs, 'buttons' => $buttons, 'hasbuttons' => !empty($buttons),
             'notices' => $notices];

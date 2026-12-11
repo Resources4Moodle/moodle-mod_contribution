@@ -29,8 +29,9 @@ use stdClass;
  * When a round closes, by the task or by hand, every rater whose own cut-off has passed and who did not
  * submit becomes missed (unless excused), the quality check runs on every submission, the rounds that depend
  * on it follow (a block applies), and teachers hear of leads who missed (when the lead policy says so). A
- * person with an extension keeps rating after the round has closed; once their own cut-off passes, the task
- * marks them missed in the same way and queues the calculation again.
+ * person whose override gives a later cut-off keeps rating after the round has closed; once their own cut-off passes,
+ * the task marks them missed in the same way and queues the calculation again. A person whose override gives an earlier
+ * cut-off is marked missed when it passes, while the round is still open (SPEC 22.3 (c)).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -74,16 +75,30 @@ class closing {
                 $out->failed++;
             }
         }
-        // Extended cut-offs that passed in the window, in finished rounds.
+        // Own cut-offs of overrides that passed in the window (SPEC 22.3 (c)): a later one in a finished round, an earlier
+        // one in a round still open. A due date counts too: with no cut-off of its own, an override's cut-off is its due
+        // date when that is later than the round's.
         $rows = $DB->get_records_sql(
+            "SELECT DISTINCT r.id
+               FROM {contribution_dateoverride} o
+               JOIN {contribution_round} r ON r.id = o.roundid
+              WHERE ((o.timecutoff < :now1 AND o.timecutoff >= :since1) OR (o.timedue < :now2 AND o.timedue >= :since2))
+                    AND r.status IN (:open, :closed, :review, :released) AND r.enabled = 1",
+            ['now1' => $now, 'since1' => $now - self::WINDOW, 'now2' => $now, 'since2' => $now - self::WINDOW,
+                'open' => lifecycle::OPEN, 'closed' => lifecycle::CLOSED, 'review' => lifecycle::REVIEW,
+                'released' => lifecycle::RELEASED]
+        );
+        // And the cut-offs (or due dates) of approved extensions and requests for more time (R103-22), as 1.0.2 had them.
+        $rows += $DB->get_records_sql(
             "SELECT DISTINCT r.id
                FROM {contribution_excusal} e
                JOIN {contribution_round} r ON r.id = e.roundid
-              WHERE e.status = :approved AND e.kind = :extension AND e.newcutoff < :now AND e.newcutoff >= :since
-                    AND r.status IN (:closed, :review, :released)",
-            ['approved' => excusals::APPROVED, 'extension' => excusals::EXTENSION, 'now' => $now,
-                'since' => $now - self::WINDOW, 'closed' => lifecycle::CLOSED, 'review' => lifecycle::REVIEW,
-                'released' => lifecycle::RELEASED]
+              WHERE e.status = :approved AND e.kind = :extension
+                    AND ((e.newcutoff < :now1 AND e.newcutoff >= :since1) OR (e.newdue < :now2 AND e.newdue >= :since2))
+                    AND r.status IN (:open, :closed, :review, :released) AND r.enabled = 1",
+            ['approved' => excusals::APPROVED, 'extension' => excusals::EXTENSION, 'now1' => $now,
+                'since1' => $now - self::WINDOW, 'now2' => $now, 'since2' => $now - self::WINDOW, 'open' => lifecycle::OPEN,
+                'closed' => lifecycle::CLOSED, 'review' => lifecycle::REVIEW, 'released' => lifecycle::RELEASED]
         );
         foreach (array_keys($rows) as $roundid) {
             $round = $DB->get_record('contribution_round', ['id' => $roundid]);

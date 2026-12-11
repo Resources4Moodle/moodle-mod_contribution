@@ -98,6 +98,27 @@ class reminders {
                 $out->failed++;
             }
         }
+        // A student whose own opening comes after the round has finished for the others (F-7) is told when it comes.
+        $finished = $DB->get_fieldset_sql(
+            "SELECT DISTINCT r.id
+               FROM {contribution_round} r
+               JOIN {contribution_dateoverride} o ON o.roundid = r.id
+              WHERE r.enabled = 1 AND r.status IN (:closed, :review, :released) AND o.timeopen IS NOT NULL
+                    AND o.opennotified = 0 AND o.timeopen <= :now",
+            ['closed' => lifecycle::CLOSED, 'review' => lifecycle::REVIEW, 'released' => lifecycle::RELEASED, 'now' => $now]
+        );
+        foreach ($finished as $roundid) {
+            $round = $DB->get_record('contribution_round', ['id' => $roundid]);
+            try {
+                $contribution = $round ? $DB->get_record('contribution', ['id' => $round->contributionid]) : null;
+                if ($contribution) {
+                    $out->sent += self::send_own_openings($contribution, $round, $now);
+                }
+            } catch (\Throwable $e) {
+                \mod_contribution\local\task_failure::report($e, (int)$round->contributionid, (int)$round->id, $outer);
+                $out->failed++;
+            }
+        }
         return $out;
     }
 
@@ -128,8 +149,15 @@ class reminders {
             }
             $stale = $now - $time > self::STALE;
             if (!$stale) {
-                $out->sent += $planned ? self::send_before_opening($contribution, $round, $reminder)
-                    : self::send_reminder($contribution, $round, $reminder, $now);
+                if ($planned) {
+                    $out->sent += self::send_before_opening($contribution, $round, $reminder);
+                } else if ($before) {
+                    // A round opened early by a student's or team's own opening (an override) is open already: its
+                    // reminders before the opening still go to everyone whose own opening has not come (G-1).
+                    $out->sent += self::send_before_opening($contribution, $round, $reminder, $now);
+                } else {
+                    $out->sent += self::send_reminder($contribution, $round, $reminder, $now);
+                }
             } else {
                 $out->skipped++;
             }
@@ -139,6 +167,7 @@ class reminders {
         if ($planned) {
             return;
         }
+        $out->sent += self::send_own_openings($contribution, $round, $now);
         $lead = policy::lead_policy($round->leadpolicy ?? null);
         $hours = (int)$lead['reminderhours'];
         if ($hours > 0 && empty($round->leadremindersent)) {
@@ -154,6 +183,49 @@ class reminders {
                 $out->reminders++;
             }
         }
+    }
+
+    /**
+     * The notice of the opening for the people whose own opening (an override's) comes after the round opened (SPEC 22.3,
+     * DECISIONS R103-07): once their own opening has come, the round's reminder at the opening goes to them, once per
+     * override (its opennotified). Only when the round has that reminder; a notice whose time passed more than six hours
+     * before is not sent, as any reminder; a member of a team whose own override sets their opening is left to it.
+     *
+     * @param stdClass $contribution The activity.
+     * @param stdClass $round The round (open, or finished for the others: an own opening after its cut-off, F-7).
+     * @param int $now The time.
+     * @return int How many messages were sent.
+     */
+    public static function send_own_openings(stdClass $contribution, stdClass $round, int $now): int {
+        global $DB;
+        $hasnotice = $DB->record_exists_select(
+            'contribution_reminder',
+            "roundid = :roundid AND relativeto = 'open' AND offsetsecs = 0",
+            ['roundid' => $round->id]
+        );
+        $sent = 0;
+        foreach (date_overrides::for_round($round) as $row) {
+            if ((int)$row->opennotified || $row->timeopen === null || (int)$row->timeopen > $now) {
+                continue;
+            }
+            // Later than the round's own notice (its opening, or when it was opened): an earlier own opening gets the round's
+            // notice when it goes.
+            $later = (int)$row->timeopen > max((int)$round->timeopen, (int)$round->snapshottime);
+            if ($hasnotice && $later && $now - (int)$row->timeopen <= self::STALE) {
+                $people = date_overrides::people_of($round, $row);
+                $notice = (object)['relativeto' => 'open', 'offsetsecs' => 0, 'audience' => self::PENDING];
+                $infos = self::audience($round, $notice, status::for_round($round, $people, $now), $now);
+                foreach ($infos as $userid => $info) {
+                    if ((int)$info->dates->open !== (int)$row->timeopen) {
+                        // Another override decides this person's opening.
+                        continue;
+                    }
+                    $sent += self::send_one($contribution, $round, (int)$userid, $info, $now, 'roundopen') ? 1 : 0;
+                }
+            }
+            $DB->set_field('contribution_dateoverride', 'opennotified', $now, ['id' => $row->id]);
+        }
+        return $sent;
     }
 
     /**
@@ -178,8 +250,13 @@ class reminders {
             if ($reminder->audience === self::PENDING && !$pending) {
                 continue;
             }
-            if ($info->dates->extended && $reminder->relativeto !== 'open' && (int)$reminder->offsetsecs >= 0) {
-                // After the due date or cut-off: someone whose own date is later is not late yet.
+            if (dates::opens_later($round, $info->dates, $now)) {
+                // Their own opening has not come (SPEC 22.3 (a)): nothing to rate yet; their notice comes at it.
+                continue;
+            }
+            $own = $info->dates->extended || !empty($info->dates->overridden) || !empty($info->dates->granted);
+            if ($own && $reminder->relativeto !== 'open' && (int)$reminder->offsetsecs >= 0) {
+                // After the due date or cut-off: someone whose own date is later is not late yet (R103-07).
                 $own = $reminder->relativeto === 'cutoff' ? (int)$info->dates->cutoff : (int)$info->dates->due;
                 if ($own + (int)$reminder->offsetsecs > $now) {
                     continue;
@@ -314,12 +391,21 @@ class reminders {
      * Sends a reminder before a round opens (DECISIONS M5.1-12): to the members of its teams as they are now (or
      * their leads), with the opening and due dates and a link to the activity; nobody has people to rate yet.
      *
+     * A round already open (opened early by an override's opening, G-1) sends it only to the people whose own opening
+     * has not come at $now.
+     *
      * @param stdClass $contribution The activity.
-     * @param stdClass $round The round (scheduled).
+     * @param stdClass $round The round (scheduled, or open early).
      * @param stdClass $reminder The reminder {relativeto, offsetsecs, audience}.
+     * @param int|null $now The time, for a round already open; null for a scheduled one.
      * @return int How many messages were sent.
      */
-    public static function send_before_opening(stdClass $contribution, stdClass $round, stdClass $reminder): int {
+    public static function send_before_opening(
+        stdClass $contribution,
+        stdClass $round,
+        stdClass $reminder,
+        ?int $now = null
+    ): int {
         $context = round_manager::get_context($contribution);
         $cm = get_coursemodule_from_instance('contribution', $contribution->id, $contribution->course, false, MUST_EXIST);
         $membership = \mod_contribution\local\rules\membership::current($contribution, $round, $context);
@@ -339,12 +425,16 @@ class reminders {
                 continue;
             }
             $dates = dates::for_user($round, $userid, (int)$participant->groupid);
+            if ($now !== null && !dates::opens_later($round, $dates, $now)) {
+                // The round is open for them already (their own opening came): nothing to announce.
+                continue;
+            }
             // Written in the member's language, the dates in their time zone (QA-03).
             $build = function () use ($contribution, $round, $context, $dates, $user, $url): message {
                 $format = get_string('strftimedatetimeshort', 'langconfig');
                 $a = (object)['activity' => format_string($contribution->name, true, ['context' => $context]),
                     'round' => format_string($round->name, true, ['context' => $context]),
-                    'open' => recipient::date((int)$round->timeopen, $user, $format),
+                    'open' => recipient::date((int)($dates->open ?: $round->timeopen), $user, $format),
                     'due' => recipient::date((int)$dates->due, $user, $format), 'url' => $url];
                 $message = new message();
                 $message->component = 'mod_contribution';

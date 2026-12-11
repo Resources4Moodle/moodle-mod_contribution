@@ -122,6 +122,48 @@ class get_rating_task extends external_api {
             'reason' => new external_value(PARAM_TEXT, 'Why not, when they cannot'),
             'ratings' => new external_multiple_structure(save_ratings::rating_structure(), 'What is stored'),
             'comments' => new external_multiple_structure(save_ratings::comment_structure(), 'Texts stored'),
+            // Release 1.0.3, part B (SPEC 23.1, 23.3 to 23.6).
+            'whoseeswhat' => new external_multiple_structure(
+                new external_value(PARAM_TEXT, 'One line'),
+                'Who sees what, from the round\'s settings'
+            ),
+            'questions' => new external_multiple_structure(new external_single_structure([
+                'id' => new external_value(PARAM_INT, 'The question'),
+                'text' => new external_value(PARAM_TEXT, 'The question\'s text'),
+                'weight' => new external_value(PARAM_FLOAT, 'Its weight in the proposed split'),
+                'levels' => new external_multiple_structure(new external_single_structure([
+                    'level' => new external_value(PARAM_INT, '0 never, 1 sometimes, 2 mostly, 3 always'),
+                    'label' => new external_value(PARAM_TEXT, 'The level\'s name'),
+                    'anchor' => new external_value(PARAM_TEXT, 'What it means for this question'),
+                ])),
+            ]), 'The evidence questions, asked about everyone rated but oneself'),
+            'answers' => new external_multiple_structure(new external_single_structure([
+                'allocationid' => new external_value(PARAM_INT, 'The pair'),
+                'questionid' => new external_value(PARAM_INT, 'The question'),
+                'level' => new external_value(PARAM_INT, 'The level'),
+            ]), 'The answers stored'),
+            'proposal' => new external_multiple_structure(new external_single_structure([
+                'allocationid' => new external_value(PARAM_INT, 'The pair'),
+                'points' => new external_value(PARAM_INT, 'The points the answers propose'),
+            ]), 'The split the stored answers propose (points rounds)'),
+            'tolerance' => new external_value(PARAM_FLOAT, 'Points that may differ from the proposal without a reason'),
+            'reasons' => new external_multiple_structure(new external_single_structure([
+                'allocationid' => new external_value(PARAM_INT, 'The pair'),
+                'text' => new external_value(PARAM_TEXT, 'The reason stored'),
+            ]), 'Reasons stored for points that differ from the proposal'),
+            'flatreasons' => new external_multiple_structure(new external_single_structure([
+                'card' => new external_value(PARAM_ALPHANUMEXT, 'The card key'),
+                'text' => new external_value(PARAM_TEXT, 'The line stored'),
+            ]), 'Lines stored confirming a level split'),
+            'nominations' => new external_value(PARAM_BOOL, 'Whether the round asks the two nominations'),
+            'nominees' => new external_multiple_structure(new external_single_structure([
+                'userid' => new external_value(PARAM_INT, 'A team-mate who may be named'),
+                'label' => new external_value(PARAM_TEXT, 'Their name'),
+            ]), 'Who may be named; 0 is "I would rather not say"'),
+            'nominated' => new external_multiple_structure(new external_single_structure([
+                'kind' => new external_value(PARAM_ALPHA, 'most or next'),
+                'userid' => new external_value(PARAM_INT, 'Who was named; 0 for "I would rather not say"'),
+            ]), 'The nominations stored'),
         ]);
     }
 }

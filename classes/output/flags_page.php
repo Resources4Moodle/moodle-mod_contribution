@@ -19,7 +19,10 @@ namespace mod_contribution\output;
 use context_module;
 use mod_contribution\local\features;
 use mod_contribution\local\group_access;
+use mod_contribution\local\integrity\check_base;
 use mod_contribution\local\integrity\checks;
+use mod_contribution\local\integrity\clusters;
+use mod_contribution\local\integrity\decisions;
 use mod_contribution\local\integrity\flag_store;
 use mod_contribution\local\integrity\runner;
 use mod_contribution\local\round\round_manager;
@@ -83,11 +86,17 @@ class flags_page implements renderable, templatable {
     public static function clean_filters(array $filters): array {
         $status = (string)($filters['status'] ?? '');
         $check = (string)($filters['checktype'] ?? '');
+        $severity = (string)($filters['severity'] ?? '');
+        $sort = (string)($filters['sort'] ?? '');
         return [
             'status' => in_array($status, runner::STATES, true) ? $status : '',
             'roundid' => max(0, (int)($filters['roundid'] ?? 0)),
             'checktype' => in_array($check, checks::NAMES, true) ? $check : '',
             'groupid' => max(0, (int)($filters['groupid'] ?? 0)),
+            // The clusters' own filters and order (SPEC 23.8).
+            'severity' => in_array($severity, [check_base::INFO, check_base::WARN, check_base::HIGH], true) ? $severity : '',
+            'minsize' => max(0, min(1000, (int)($filters['minsize'] ?? 0))),
+            'sort' => in_array($sort, clusters::SORTS, true) && $sort !== clusters::SORTS[0] ? $sort : '',
         ];
     }
 
@@ -139,11 +148,26 @@ class flags_page implements renderable, templatable {
             flag_store::teams($this->contribution, $allowed)
         );
         $all = fn(string $key) => get_string('flags_filter_' . $key, 'mod_contribution');
+        $severities = [];
+        foreach ([check_base::HIGH, check_base::WARN, check_base::INFO] as $severity) {
+            $severities[$severity] = get_string('flags_severity_' . $severity, 'mod_contribution');
+        }
+        $sizes = [];
+        foreach ([2, 3, 4, 6, 10] as $size) {
+            $sizes[$size] = get_string('flags_filter_minsize_n', 'mod_contribution', $size);
+        }
+        $sorts = [];
+        foreach (array_slice(clusters::SORTS, 1) as $sort) {
+            $sorts[$sort] = get_string('flags_sort_' . $sort, 'mod_contribution');
+        }
         return [
             'status' => $options($states, $this->filters['status'], $all('all')),
             'roundid' => $options($roundnames, $this->filters['roundid'], $all('allrounds')),
             'checktype' => $options($checknames, $this->filters['checktype'], $all('allchecks')),
             'groupid' => $options($teams, $this->filters['groupid'], $all('allteams')),
+            'severity' => $options($severities, $this->filters['severity'], $all('allseverities')),
+            'minsize' => $options($sizes, $this->filters['minsize'], $all('anysize')),
+            'sort' => $options($sorts, $this->filters['sort'], get_string('flags_sort_severity', 'mod_contribution')),
         ];
     }
 
@@ -160,8 +184,22 @@ class flags_page implements renderable, templatable {
         $viewer = (int)$USER->id;
         $rounds = round_manager::get_rounds((int)$this->contribution->id);
         $allowed = group_access::allowed_groups($this->cm, $viewer);
-        $total = flag_store::count($this->contribution, $allowed, $this->filters);
-        $flags = flag_store::page($this->contribution, $allowed, $this->filters, $this->page, flag_store::PERPAGE);
+        // Clusters of linked students, 50 to a page, counted, filtered and sorted in SQL (SPEC 23.8).
+        clusters::ensure($this->contribution);
+        $total = clusters::count($this->contribution, $allowed, $this->filters);
+        $page = clusters::page(
+            $this->contribution,
+            $allowed,
+            $this->filters,
+            $this->filters['sort'] ?: clusters::SORTS[0],
+            $this->page,
+            clusters::PERPAGE
+        );
+        $bycluster = clusters::flags_of($this->contribution, $allowed, $this->filters, array_column($page, 'clusterid'));
+        $flags = [];
+        foreach ($bycluster as $clusterflags) {
+            $flags += $clusterflags;
+        }
 
         // Everything the page names, read at once.
         $userids = [];
@@ -202,29 +240,139 @@ class flags_page implements renderable, templatable {
             }
         }
         $matrix = [];
-        $out = [];
-        foreach ($flags as $flag) {
-            $round = $rounds[(int)$flag->roundid] ?? null;
-            if (!$round) {
-                continue;
+        $clusters = [];
+        $candecide = decisions::can_change($this->context, $viewer);
+        foreach ($page as $summary) {
+            $clusterflags = $bycluster[$summary->clusterid] ?? [];
+            $rows = [];
+            $checknames = [];
+            $roundnames = [];
+            foreach ($clusterflags as $flag) {
+                $round = $rounds[(int)$flag->roundid];
+                $rows[] = $this->export_flag($flag, $round, $names, $teams, $reachable, $allowed, $matrix);
+                $checknames[$flag->checktype] = get_string('settings_integrity_' . $flag->checktype, 'mod_contribution');
+                $roundnames[(int)$round->id] = format_string($round->name, true, ['context' => $this->context]);
             }
-            $out[] = $this->export_flag($flag, $round, $names, $teams, $reachable, $allowed, $matrix);
+            $members = clusters::members($clusterflags);
+            $clusters[] = [
+                'clusterid' => $summary->clusterid,
+                'id' => 'mod_contribution-cluster-' . $summary->clusterid,
+                'severity' => get_string(
+                    'flags_severity_' . [3 => 'high', 2 => 'warn', 1 => 'info'][$summary->severity],
+                    'mod_contribution'
+                ),
+                'severityclass' => [3 => 'danger', 2 => 'warning', 1 => 'info'][$summary->severity],
+                'heading' => get_string('cluster_heading', 'mod_contribution', (object)['size' => $summary->size,
+                    'flags' => $summary->flags, 'rounds' => $summary->rounds]),
+                'checks' => implode(', ', $checknames),
+                'rounds' => implode(', ', $roundnames),
+                'members' => array_map(fn($userid) => ['name' => $names[$userid] ?? '-', 'url' => !empty($reachable[$userid])
+                    ? (new moodle_url('/mod/contribution/review.php', ['id' => $this->cm->id, 'userid' => $userid]))->out(false)
+                    : null], $members),
+                'heatmaps' => $this->heatmaps($clusterflags, $rounds, $members, $names),
+                'flags' => $rows,
+            ];
         }
         $paging = '';
-        if ($total > flag_store::PERPAGE) {
-            $paging = $output->render(new \paging_bar($total, $this->page, flag_store::PERPAGE, $this->url()));
+        if ($total > clusters::PERPAGE) {
+            $paging = $output->render(new \paging_bar($total, $this->page, clusters::PERPAGE, $this->url()));
         }
+        $matching = count(clusters::matching_flags($this->contribution, $allowed, $this->filters));
         return [
             'cmid' => (int)$this->cm->id,
+            'sesskey' => sesskey(),
             'selectclass' => theme_classes::select(),
             'actionurl' => (new moodle_url('/mod/contribution/flags.php'))->out(false),
             'filters' => $this->export_filters($rounds, $allowed),
-            'flags' => $out,
-            'hasflags' => !empty($out),
+            'filtervalues' => array_values(array_map(
+                fn($name, $value) => ['name' => $name, 'value' => (string)$value],
+                array_keys(array_filter($this->filters)),
+                array_filter($this->filters)
+            )),
+            'clusters' => $clusters,
+            'hasflags' => !empty($clusters),
+            'kinds' => array_values(array_map(
+                fn($kind) => ['value' => $kind,
+                'label' => get_string('decision_kind_' . $kind, 'mod_contribution')],
+                array_filter(decisions::KINDS, fn($kind) => $candecide || !in_array($kind, decisions::CHANGES, true))
+            )),
+            'matchingtext' => get_string('flags_selectmatching', 'mod_contribution', $matching),
             'opentext' => get_string('flags_opencount', 'mod_contribution', flag_store::open_count($this->contribution, $allowed)),
-            'totaltext' => get_string('flags_shown', 'mod_contribution', (object)['shown' => count($out), 'total' => $total]),
+            'totaltext' => get_string('clusters_shown', 'mod_contribution', (object)['shown' => count($clusters),
+                'total' => $total]),
             'paging' => $paging,
+            'decisions' => $this->recent_decisions($names),
         ];
+    }
+
+    /**
+     * The evidence of a cluster (SPEC 23.8): per round of its flags, a table of who gave whom what against the other
+     * raters, among the members; none for a cluster larger than clusters::HEATMAP_MAX or a round anonymous to everyone.
+     *
+     * @param stdClass[] $flags The cluster's flags.
+     * @param stdClass[] $rounds The activity's rounds.
+     * @param int[] $members The members.
+     * @param string[] $names id => full name.
+     * @return array[] {round, people: [{name}], rows: [{name, cells: [{text, class}]}]}
+     */
+    protected function heatmaps(array $flags, array $rounds, array $members, array $names): array {
+        if (count($members) > clusters::HEATMAP_MAX || count($members) < 2) {
+            return [];
+        }
+        $out = [];
+        foreach (array_unique(array_map(fn($f) => (int)$f->roundid, $flags)) as $roundid) {
+            $round = $rounds[$roundid];
+            if ($round->anonymity === 'anon_all') {
+                continue;
+            }
+            $map = clusters::heatmap($round, $members);
+            if (!$map) {
+                continue;
+            }
+            $rows = [];
+            foreach ($members as $raterid) {
+                $cells = [];
+                foreach ($members as $rateeid) {
+                    $value = $map[$raterid][$rateeid] ?? null;
+                    $cells[] = ['text' => $value === null ? '-' : ($value > 0 ? '+' : '') . format_float($value, 2),
+                        'class' => $value === null || abs($value) < 0.15 ? '' : ($value > 0 ? 'mod_contribution-heat-up'
+                            : 'mod_contribution-heat-down')];
+                }
+                $rows[] = ['name' => $names[$raterid] ?? '-', 'cells' => $cells];
+            }
+            $out[] = ['round' => format_string($round->name, true, ['context' => $this->context]),
+                'people' => array_map(fn($userid) => ['name' => $names[$userid] ?? '-'], $members), 'rows' => $rows];
+        }
+        return $out;
+    }
+
+    /**
+     * The activity's recent decisions, each with "Undo" while it is in effect (SPEC 23.8).
+     *
+     * @param string[] $names id => full name, read for the page.
+     * @return array[] {text, undourl}
+     */
+    protected function recent_decisions(array $names): array {
+        $out = [];
+        foreach (decisions::recent($this->contribution) as $decision) {
+            $params = json_decode((string)$decision->params, true) ?: [];
+            $user = $names[(int)$decision->userid] ?? fullname(\core_user::get_user((int)$decision->userid));
+            $a = (object)['kind' => get_string('decision_kind_' . $decision->kind, 'mod_contribution'), 'name' => $user,
+                'time' => userdate((int)$decision->timecreated), 'members' => count(json_decode(
+                    (string)$decision->members,
+                    true
+                ) ?: []), 'done' => (int)($params['done'] ?? 0) + (int)($params['proposed'] ?? 0),
+                'refused' => (int)($params['refused'] ?? 0), 'note' => (string)$decision->note];
+            $out[] = ['text' => get_string(
+                'decision_summary' . ($decision->status === decisions::UNDONE ? '_undone' : ''),
+                'mod_contribution',
+                $a
+            ), 'undourl' => $decision->status === decisions::APPLIED ? (new moodle_url(
+                '/mod/contribution/flags.php',
+                ['id' => $this->cm->id, 'do' => 'undo', 'decisionid' => $decision->id]
+            ))->out(false) : null];
+        }
+        return $out;
     }
 
     /**
@@ -283,6 +431,7 @@ class flags_page implements renderable, templatable {
         }
         $teamname = $flag->groupid ? format_string($teams[(int)$flag->groupid] ?? '-', true, ['context' => $this->context]) : '-';
         return [
+            'flagid' => (int)$flag->id,
             'round' => format_string($round->name, true, ['context' => $this->context]),
             'team' => $teamname,
             'check' => get_string('settings_integrity_' . $flag->checktype, 'mod_contribution'),

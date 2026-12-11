@@ -30,4 +30,4 @@ define('CLI_SCRIPT', true);
 require(__DIR__ . '/../../../config.php');
 require_once($CFG->libdir . '/clilib.php');
 
-\mod_contribution\cli\command::run(new \mod_contribution\cli\rating());
+exit(\mod_contribution\cli\command::run(new \mod_contribution\cli\rating()));

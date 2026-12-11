@@ -45,13 +45,24 @@ class ranking_validator {
      * @param int[] $notobserved Allocation ids marked "couldn't observe".
      * @param array $texts allocationid => {justification, feedback: [prompt => text]}.
      * @param bool $complete True on submission, false for a draft.
-     * @return stdClass[] Errors {key ("general", "card:<card key>" or "row:<allocation id>"), message}; none when right.
+     * @param extras|null $extras The evidence answers, nominations and reasons (SPEC 23.3 to 23.5), or null when the caller
+     *     sends none (they are then checked as given nothing).
+     * @return stdClass[] Errors {key ("general", "card:<card key>", "row:<allocation id>", "flat:<card key>" or
+     *     "nominations"), message}; none when right.
      */
-    public static function check(task $task, array $values, array $notobserved, array $texts, bool $complete): array {
+    public static function check(
+        task $task,
+        array $values,
+        array $notobserved,
+        array $texts,
+        bool $complete,
+        ?extras $extras = null
+    ): array {
         $errors = [];
         $add = function (string $key, string $message) use (&$errors): void {
             $errors[] = (object)['key' => $key, 'message' => $message];
         };
+        $extras = $extras ?? new extras();
         $stored = $task->stored_rows();
         $rowkeys = [];
         foreach ($stored as $allocationid => $item) {
@@ -61,13 +72,42 @@ class ranking_validator {
         // Everything named must be this rater's, in this round.
         $foreign = array_diff(array_map('intval', $notobserved), array_keys($stored))
             || array_diff(array_map('intval', array_keys($texts)), array_keys($stored))
-            || array_diff(array_map('intval', array_keys($values)), $task->criterion_ids());
+            || array_diff(array_map('intval', array_keys($values)), $task->criterion_ids())
+            || array_diff(array_keys($extras->answers), array_keys($stored))
+            || array_diff(array_keys($extras->reasons), array_keys($stored))
+            || array_diff(array_keys($extras->flatreasons), array_column($task->cards, 'key'))
+            || array_diff(array_keys($extras->nominations), $task->nominations ? evidence::NOMINATIONS : []);
         foreach ($values as $list) {
             $foreign = $foreign || array_diff(array_keys($list), array_keys($rowkeys));
+        }
+        foreach ($extras->answers as $levels) {
+            $foreign = $foreign || array_diff(array_keys($levels), array_keys($task->questions));
         }
         if ($foreign) {
             $add('general', get_string('err_rate_notyours', 'mod_contribution'));
             return $errors;
+        }
+        foreach ($extras->answers as $allocationid => $levels) {
+            if (array_diff($levels, evidence::LEVELS)) {
+                $add('row:' . $allocationid, get_string(
+                    'err_evidence_level',
+                    'mod_contribution',
+                    $stored[$allocationid]->row->label
+                ));
+            }
+        }
+        $nominees = $task->nominations ? evidence::nominees($task) : [];
+        foreach ($extras->nominations as $kind => $userid) {
+            if ($userid !== 0 && !isset($nominees[$userid])) {
+                $add('nominations', get_string('err_nomination_who', 'mod_contribution'));
+                break;
+            }
+        }
+        foreach (array_merge(array_values($extras->reasons), array_values($extras->flatreasons)) as $text) {
+            if (\core_text::strlen($text) > self::MAXTEXT) {
+                $add('general', get_string('err_rate_reasonlong', 'mod_contribution', self::MAXTEXT));
+                break;
+            }
         }
 
         $notobserved = array_values(array_unique(array_map('intval', $notobserved)));
@@ -147,6 +187,69 @@ class ranking_validator {
                 if (self::text_length($answer) < $task->policy->welldonemin) {
                     $add('row:' . $allocationid, get_string('err_rate_welldone', 'mod_contribution', (object)[
                         'name' => $item->row->label, 'min' => $task->policy->welldonemin]));
+                }
+            }
+        }
+        foreach (self::evidence_errors($task, $values, $skip, $extras) as $error) {
+            $errors[] = $error;
+        }
+        return $errors;
+    }
+
+    /**
+     * The checks of evidence first and of the moment of rating on submission (SPEC 23.3 to 23.5): every question
+     * answered about everyone rated, the nominations made, a reason for each person whose points differ from the
+     * proposal beyond the tolerance, and a line confirming a level or nearly level split.
+     *
+     * @param task $task The task.
+     * @param array $values criterionid => [row key => value], "couldn't observe" removed.
+     * @param array $skip Row key => true for the rows marked "couldn't observe".
+     * @param extras $extras What the rater gave.
+     * @return stdClass[] Errors {key, message}.
+     */
+    protected static function evidence_errors(task $task, array $values, array $skip, extras $extras): array {
+        $errors = [];
+        $skipped = [];
+        foreach ($task->stored_rows() as $allocationid => $item) {
+            if (isset($skip[$item->row->key])) {
+                $skipped[$allocationid] = true;
+            }
+        }
+        foreach ($task->cards as $card) {
+            if ($task->questions) {
+                foreach (split::rows($card, $skipped) as $row) {
+                    $given = $extras->answers[(int)$row->allocationid] ?? [];
+                    if (array_diff_key($task->questions, $given)) {
+                        $errors[] = (object)['key' => 'row:' . $row->allocationid,
+                            'message' => get_string('err_evidence_missing', 'mod_contribution', $row->label)];
+                    }
+                }
+            }
+            foreach (split::deviations($task, $card, $values, $extras->answers, $skipped) as $allocationid => $deviation) {
+                if (\core_text::strlen($extras->reasons[$allocationid] ?? '') < evidence::MINREASON) {
+                    $row = $task->stored_rows()[$allocationid]->row;
+                    $errors[] = (object)['key' => 'row:' . $allocationid, 'message' => get_string(
+                        'err_evidence_reason',
+                        'mod_contribution',
+                        (object)['name' => $row->label, 'points' => format_float($deviation->points, -1),
+                            'proposal' => $deviation->proposal, 'min' => evidence::MINREASON]
+                    )];
+                }
+            }
+            if (
+                split::asks_confirmation($task, $card, $values, $skipped)
+                    && \core_text::strlen($extras->flatreasons[$card->key] ?? '') < evidence::MINREASON
+            ) {
+                $errors[] = (object)['key' => 'flat:' . $card->key,
+                    'message' => get_string('err_rate_flat', 'mod_contribution', (object)['card' => $card->label,
+                        'min' => evidence::MINREASON])];
+            }
+        }
+        if ($task->nominations && evidence::nominees($task)) {
+            foreach (evidence::NOMINATIONS as $kind) {
+                if (!array_key_exists($kind, $extras->nominations)) {
+                    $errors[] = (object)['key' => 'nominations',
+                        'message' => get_string('err_nomination_missing_' . $kind, 'mod_contribution')];
                 }
             }
         }

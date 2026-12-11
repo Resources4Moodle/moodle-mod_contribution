@@ -285,14 +285,21 @@ abstract class command {
      * @return string[] [account, host]
      */
     public static function where_run(): array {
-        $account = '';
-        if (function_exists('posix_getpwuid') && function_exists('posix_geteuid')) {
-            $account = (string)(posix_getpwuid(posix_geteuid())['name'] ?? '');
-        }
-        if ($account === '') {
-            $account = (string)get_current_user();
-        }
-        return [$account, (string)gethostname()];
+        $posix = function_exists('posix_getpwuid') && function_exists('posix_geteuid') ? posix_getpwuid(posix_geteuid()) : null;
+        return [self::system_account($posix ?: null, (string)get_current_user()), (string)gethostname()];
+    }
+
+    /**
+     * The system account a script runs under: the name the system gives the user running it, else the owner of the
+     * script (PHP's get_current_user(), where the system says nothing).
+     *
+     * @param array|null $posix What posix_getpwuid() gave for the user running the script, or null.
+     * @param string $owner The script's owner.
+     * @return string
+     */
+    public static function system_account(?array $posix, string $owner): string {
+        $name = (string)($posix['name'] ?? '');
+        return $name !== '' ? $name : $owner;
     }
 
     /**
@@ -471,19 +478,22 @@ abstract class command {
 
     /**
      * Runs a command from a script in cli/: parses the arguments, runs the command as the user named by
-     * --asuser for the operator named by --operator, prints the result and exits with the command's exit code.
+     * --asuser for the operator named by --operator, prints the result and gives the command's exit code, with which the
+     * script exits.
      *
      * @param command $command The command.
-     * @return void
+     * @param resource|null $stream Where the result is printed: the script's standard output unless another is given.
+     * @return int The exit code.
      */
-    public static function run(command $command): void {
+    public static function run(command $command, $stream = null): int {
+        $stream = $stream ?? STDOUT;
         [$options, $unrecognised] = cli_get_params($command->get_option_defaults(), ['h' => 'help']);
         if ($unrecognised) {
-            cli_writeln(get_string('cliunknowoption', 'admin', implode(PHP_EOL . '  ', $unrecognised)));
-            exit(self::EXIT_USAGE);
+            cli_writeln(get_string('cliunknowoption', 'admin', implode(PHP_EOL . '  ', $unrecognised)), $stream);
+            return self::EXIT_USAGE;
         }
         $code = $command->main($options);
-        cli_writeln($command->get_output());
-        exit($code);
+        cli_writeln($command->get_output(), $stream);
+        return $code;
     }
 }

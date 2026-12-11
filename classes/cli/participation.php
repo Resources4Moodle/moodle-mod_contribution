@@ -19,6 +19,7 @@ namespace mod_contribution\cli;
 use mod_contribution\local\features;
 use mod_contribution\local\participation\backup_raters;
 use mod_contribution\local\participation\closing;
+use mod_contribution\local\participation\date_overrides;
 use mod_contribution\local\participation\excusals;
 use mod_contribution\local\participation\reminders;
 use mod_contribution\local\participation\status;
@@ -61,6 +62,11 @@ class participation extends command {
             'remind' => ['cmid!', 'roundid!'],
             'backup' => ['cmid!', 'roundid!', 'confirm'],
             'close' => ['cmid!'],
+            // Overrides of a round's dates and network address (SPEC 22.1): list, save (add or replace), delete.
+            'overrides' => ['cmid!', 'roundid'],
+            'override' => ['cmid!', 'roundid!', 'userid', 'groupid', 'timeopen', 'timedue', 'timecutoff', 'subnetmode', 'subnet',
+                'reason'],
+            'deleteoverride' => ['cmid!', 'overrideid!'],
         ];
     }
 
@@ -73,7 +79,8 @@ class participation extends command {
     public function operator_capabilities(string $action): array {
         $features = ['status' => 'allocation', 'excusals' => 'excusal_decide', 'grant' => 'excusal_grant',
             'request' => 'excusal_request', 'approve' => 'excusal_decide', 'reject' => 'excusal_decide',
-            'revoke' => 'excusal_decide', 'remind' => 'remind_pending', 'backup' => 'backup_raters', 'close' => 'recalculate'];
+            'revoke' => 'excusal_decide', 'remind' => 'remind_pending', 'backup' => 'backup_raters', 'close' => 'recalculate',
+            'overrides' => 'dateoverrides', 'override' => 'dateoverride_edit', 'deleteoverride' => 'dateoverride_edit'];
         return \mod_contribution\local\features::CAPABILITIES[$features[$action] ?? 'recalculate'];
     }
 
@@ -169,6 +176,34 @@ class participation extends command {
                 $round = $this->load_round($contribution, $options);
                 features::require_feature('remind_pending', $contribution, $cm, $context, $userid, $round);
                 return ['reminded' => reminders::remind_pending($contribution, $round, $allowed)];
+            case 'overrides':
+                features::require_feature('dateoverrides', $contribution, $cm, $context, $userid);
+                $roundid = (int)($options['roundid'] ?? 0);
+                if ($roundid) {
+                    $this->load_round($contribution, $options);
+                }
+                return ['overrides' => array_values(array_map(
+                    fn($r) => ['id' => (int)$r->id, 'roundid' => (int)$r->roundid, 'userid' => (int)$r->userid,
+                        'groupid' => (int)$r->groupid, 'timeopen' => $r->timeopen === null ? null : (int)$r->timeopen,
+                        'timedue' => $r->timedue === null ? null : (int)$r->timedue,
+                        'timecutoff' => $r->timecutoff === null ? null : (int)$r->timecutoff, 'subnetmode' => $r->subnetmode,
+                        'subnet' => $r->subnet, 'reason' => $r->reason],
+                    date_overrides::for_activity($contribution, $roundid, $allowed)
+                ))];
+            case 'override':
+                $round = $this->load_round($contribution, $options);
+                features::require_feature('dateoverride_edit', $contribution, $cm, $context, $userid, $round);
+                $data = [];
+                foreach (['userid', 'groupid', 'timeopen', 'timedue', 'timecutoff', 'subnetmode', 'subnet', 'reason'] as $field) {
+                    $data[$field] = $options[$field] ?? null;
+                }
+                $row = date_overrides::save($contribution, $round, $data, $userid, $allowed);
+                return ['override' => (int)$row->id];
+            case 'deleteoverride':
+                [, $round] = date_overrides::load($contribution, (int)$options['overrideid']);
+                features::require_feature('dateoverride_edit', $contribution, $cm, $context, $userid, $round);
+                $row = date_overrides::delete($contribution, (int)$options['overrideid'], $allowed);
+                return ['deleted' => (int)$row->id];
             case 'backup':
                 $round = $this->load_round($contribution, $options);
                 features::require_feature('backup_raters', $contribution, $cm, $context, $userid, $round);

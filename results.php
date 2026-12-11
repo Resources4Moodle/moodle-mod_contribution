@@ -63,6 +63,19 @@ $PAGE->set_title(format_string($contribution->name) . ': ' . get_string('results
 $PAGE->set_heading(format_string($course->fullname));
 $PAGE->activityheader->disable();
 
+// How the marks are calculated (SPEC 23.9, RB-11b): the cross-team review mark's steps and the worked example, for
+// everyone who sees results.
+if ($do === 'howmarks') {
+    $PAGE->set_url(new moodle_url($url, ['do' => 'howmarks']));
+    $PAGE->navbar->add(get_string('howmarks', 'mod_contribution'));
+    echo $OUTPUT->header();
+    echo $OUTPUT->heading(get_string('howmarks', 'mod_contribution'));
+    echo $OUTPUT->render(new \mod_contribution\output\howmarks_page($contribution));
+    echo $OUTPUT->single_button($url, get_string('back'), 'get');
+    echo $OUTPUT->footer();
+    exit;
+}
+
 // Changes: recalculate, release, withdraw. A GET only asks; the POST from the confirmation does it (C7).
 if (in_array($do, ['recalculate', 'release', 'unrelease'], true)) {
     $feature = $do === 'recalculate' ? 'recalculate' : $do . ($round ? '' : '_final');
@@ -229,6 +242,8 @@ if (!$staff) {
     // with the notes (M6-D1, M6-D2); each renders nothing when there is nothing to show.
     echo $OUTPUT->render(new \mod_contribution\output\moderation_received($contribution, $context, $userid));
     echo $OUTPUT->render(new \mod_contribution\output\moderation_written($contribution, $userid));
+    // Where the student stands among the class, when the activity shows it (SPEC 23.10).
+    echo \mod_contribution\output\distribution_section::for_student($contribution, $userid, $OUTPUT);
     // Acknowledge the results, with an optional action plan (Section 12.4 item 5), when the teacher asks for it.
     if (features::can('acknowledge', $contribution, $cm, $context, $userid)) {
         $ack = \mod_contribution\local\results\acknowledgement::get($contribution, $userid);
@@ -258,5 +273,12 @@ if ($staff) {
         ['roundid' => $roundid]
     );
     echo $report->output();
+}
+// While the activity weighs the cross-team review mark, everyone is shown how the marks are calculated (RB-11b).
+if ((float)$contribution->reviewweight > 0) {
+    echo html_writer::div(html_writer::link(
+        new moodle_url('/mod/contribution/results.php', ['id' => $cm->id, 'do' => 'howmarks']),
+        get_string('howmarks', 'mod_contribution')
+    ), 'mod_contribution-howmarks-link mt-3');
 }
 echo $OUTPUT->footer();

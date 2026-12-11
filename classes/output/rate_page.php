@@ -22,6 +22,7 @@ use core\output\templatable;
 use mod_contribution\local\participation\policy;
 use mod_contribution\local\rating\anonymity;
 use mod_contribution\local\rating\ranking_validator;
+use mod_contribution\local\rating\split;
 use mod_contribution\local\rating\submission;
 use mod_contribution\local\rating\task;
 use mod_contribution\local\status;
@@ -172,6 +173,8 @@ class rate_page implements renderable, templatable {
         $context = $task->context;
         $cmid = (int)$context->instanceid;
         [$values, $notobserved, $texts] = $this->shown;
+        // Evidence first and the moment of rating (SPEC 23.3 to 23.5): as just posted, or as stored.
+        $extras = $this->shown[3] ?? submission::load_extras($task, $this->submission);
         $refusal = submission::refusal($task, $this->submission, $this->now);
         $submitted = $this->submission && submission::is_submitted((string)$this->submission->status);
         $readonly = $refusal !== null || ($submitted && !$this->editing);
@@ -198,6 +201,9 @@ class rate_page implements renderable, templatable {
             foreach ($task->criteria as $criterion) {
                 $panels[] = $this->panel($output, $card, $criterion, $values[$criterion->id] ?? [], $skip, $readonly);
             }
+            $splitrows = split::rows($card, $skip);
+            $proposal = split::proposal($task, $card, $extras->answers, $skip);
+            $deviations = split::deviations($task, $card, $values, $extras->answers, $skip);
             $persons = [];
             foreach ($stored as $row) {
                 $people++;
@@ -239,13 +245,26 @@ class rate_page implements renderable, templatable {
                     'prompts' => $prompts,
                     'hasprompts' => !empty($prompts),
                     'errors' => $rowerrors[$row->allocationid] ?? [],
+                    'evidence' => $task->questions && empty($card->selfplacement) && !$row->isself
+                        ? $this->evidence_fields($row, $extras->answers[(int)$row->allocationid] ?? [], $readonly) : [],
+                    'proposal' => $proposal[(int)$row->allocationid] ?? null,
+                    'reason' => isset($proposal[(int)$row->allocationid]) ? [
+                        'name' => 'proposalreason[' . $row->allocationid . ']',
+                        'id' => 'mod_contribution-pr-' . $row->allocationid,
+                        'text' => $extras->reasons[(int)$row->allocationid] ?? '',
+                        'required' => isset($deviations[(int)$row->allocationid]),
+                    ] : null,
                 ];
             }
-            // With equal points allowed (D27) the help must not say that equal points are refused.
+            // The help says the round's rule on equal points (SPEC 23.6: allowed, not everyone, no ties).
             $helpkey = 'rate_cardhelp_' . $widget . ($card->selfplacement ? '_self' : '');
-            if ($widget === method_base::WIDGET_NUMBER && !$card->selfplacement && !empty($task->config['allowequal'])) {
-                $helpkey = 'rate_cardhelp_number_equal';
+            if ($widget === method_base::WIDGET_NUMBER && !$card->selfplacement) {
+                $byrule = ['allowed' => 'rate_cardhelp_number_equal', 'notall' => 'rate_cardhelp_number_notall'];
+                $helpkey = $byrule[(string)($task->config['equalrule'] ?? '')] ?? 'rate_cardhelp_number';
             }
+            $points = $widget === method_base::WIDGET_NUMBER && !$card->selfplacement;
+            $total = (int)($task->config['total'] ?? 0);
+            $flatrule = $points && $task->method->confirms_flat($task->config) && count($splitrows) >= 2;
             $cards[] = [
                 'key' => $card->key,
                 'label' => $card->label,
@@ -257,8 +276,22 @@ class rate_page implements renderable, templatable {
                 'people' => $persons,
                 'errors' => array_values(array_map(
                     fn($e) => ['message' => $e->message],
-                    array_filter($this->errors, fn($e) => $e->key === 'card:' . $card->key)
+                    array_filter($this->errors, fn($e) => $e->key === 'card:' . $card->key || $e->key === 'flat:' . $card->key)
                 )),
+                // C1: the split against the equal share, drawn by the script, with its text here (SPEC 23.5).
+                'chart' => $points ? $this->chart($card, $splitrows, $values[0] ?? [], $total) : null,
+                'proposes' => !empty($proposal) || ($points && split::proposes($task, $card)),
+                'total' => $total,
+                'nearequal' => $points ? (float)$task->method->near_equal($task->config) : 0,
+                'tolerance' => $points ? format_float(\mod_contribution\local\rating\evidence::tolerance($total), 2, false) : 0,
+                // C3: the line confirming a level split, asked when the split is level or nearly so.
+                'flat' => $flatrule ? [
+                    'name' => 'flatreason[' . $card->key . ']',
+                    'id' => 'mod_contribution-flat-' . $card->key,
+                    'text' => $extras->flatreasons[$card->key] ?? '',
+                    'required' => split::asks_confirmation($task, $card, $values, $skip),
+                    'min' => \mod_contribution\local\rating\evidence::MINREASON,
+                ] : null,
             ];
         }
         $format = get_string('strftimedatetimeshort', 'langconfig');
@@ -295,14 +328,26 @@ class rate_page implements renderable, templatable {
             'due' => userdate((int)$task->dates->due, $format),
             'timeleft' => (int)$task->dates->due > $this->now ? format_time((int)$task->dates->due - $this->now) : null,
             'cutoff' => userdate((int)$task->dates->cutoff, $format),
-            // The rater's own dates when an extension moved them (Section 9.8).
-            'extended' => $task->dates->extended ? get_string('rate_extended', 'mod_contribution', (object)[
-                'due' => userdate((int)$task->dates->due, $format), 'cutoff' => userdate((int)$task->dates->cutoff, $format)])
+            // The rater's own dates when an override moved them, earlier or later (SPEC 22.3 (b)).
+            'extended' => !empty($task->dates->overridden) || !empty($task->dates->granted)
+                ? get_string('rate_extended', 'mod_contribution', (object)[
+                    'due' => userdate((int)$task->dates->due, $format), 'cutoff' => userdate((int)$task->dates->cutoff, $format)])
                 : null,
             'penalty' => self::penalty_warning($round, $task->islead, (int)$task->dates->due),
             'gatewarning' => \mod_contribution\local\participation\reminders::gate_warning($round, $task->islead),
             'quality' => $this->quality_notice(),
             'anonymity' => anonymity::sentence((string)$round->anonymity),
+            // A1: who sees what, from the round's real settings (SPEC 23.1).
+            'whoseeswhat' => array_map(
+                fn($text) => ['text' => $text],
+                \mod_contribution\local\rating\visibility_text::lines($round, !empty($task->questions))
+            ),
+            // C2: how points become marks, built from the activity's settings (SPEC 23.5).
+            'explainer' => $widget === method_base::WIDGET_NUMBER
+                ? \mod_contribution\local\rating\explainer::example($task->contribution, (int)($task->config['total'] ?? 100))
+                : null,
+            'nominations' => $this->nominations($extras, $readonly),
+            'selectclass' => theme_classes::select(),
             'calibration' => $calibration,
             'calibrationopen' => $this->firstvisit,
             'roundoutcomes' => self::outcome_line($this->outcomes[0] ?? []),
@@ -418,6 +463,97 @@ class rate_page implements renderable, templatable {
             'active' => $criterion->id === array_key_first($task->criteria),
             'body' => $output->render_from_template($task->method->get_card_template(), $data),
         ];
+    }
+
+    /**
+     * The evidence questions about one person (SPEC 23.3): each with its four anchored levels as radio buttons.
+     *
+     * @param stdClass $row The person's row.
+     * @param array $given questionid => level, as stored or posted.
+     * @param bool $readonly Whether the ratings can only be read.
+     * @return array[] {questionid, text, weight, name, levels: [{level, label, anchor, id, checked}], readonly}
+     */
+    protected function evidence_fields(stdClass $row, array $given, bool $readonly): array {
+        $out = [];
+        foreach ($this->task->questions as $question) {
+            $levels = [];
+            foreach (\mod_contribution\local\rating\evidence::LEVELS as $level) {
+                $levels[] = ['level' => $level, 'label' => \mod_contribution\local\rating\evidence::level_name($level),
+                    'anchor' => format_string($question->anchors[$level], true, ['context' => $this->task->context]),
+                    'id' => 'mod_contribution-ev-' . $row->allocationid . '-' . $question->id . '-' . $level,
+                    'checked' => isset($given[$question->id]) && $given[$question->id] === $level];
+            }
+            $out[] = ['questionid' => $question->id,
+                'text' => format_string($question->text, true, ['context' => $this->task->context]),
+                'person' => $row->label, 'weight' => format_float($question->weight, 3, false),
+                'name' => 'answer[' . $row->allocationid . '][' . $question->id . ']', 'levels' => $levels,
+                'readonly' => $readonly];
+        }
+        return $out;
+    }
+
+    /**
+     * The text version of C1's chart (SPEC 23.5): each person's points against the equal share.
+     *
+     * @param stdClass $card The card.
+     * @param stdClass[] $rows The rows of its split.
+     * @param array $values Row key => points.
+     * @param int $total The points to share.
+     * @return array {equal, rows: [{key, allocationid, label, points, percent, text}]}
+     */
+    protected function chart(stdClass $card, array $rows, array $values, int $total): array {
+        $equal = $rows ? $total / count($rows) : 0;
+        $out = [];
+        foreach ($rows as $key => $row) {
+            $given = isset($values[$key]) && is_numeric($values[$key]) ? (float)$values[$key] : null;
+            $a = (object)['name' => $row->label, 'points' => format_float((float)$given, -1),
+                'diff' => format_float(abs((float)$given - $equal), 1), 'equal' => format_float($equal, 1)];
+            if ($given === null) {
+                $text = get_string('chart_none', 'mod_contribution', $a);
+            } else if (abs($given - $equal) < 0.05) {
+                $text = get_string('chart_equal', 'mod_contribution', $a);
+            } else {
+                $text = get_string($given > $equal ? 'chart_above' : 'chart_below', 'mod_contribution', $a);
+            }
+            $out[] = ['key' => $key, 'allocationid' => (int)$row->allocationid, 'label' => $row->label,
+                'points' => $given === null ? '' : format_float($given, -1, false),
+                'percent' => $total > 0 && $given !== null ? round(100 * $given / $total, 1) : 0, 'text' => $text];
+        }
+        return ['card' => $card->key, 'equal' => format_float($equal, 1),
+            'equalpercent' => $total > 0 ? round(100 * $equal / $total, 1) : 0, 'rows' => $out];
+    }
+
+    /**
+     * The two nominations (SPEC 23.4), when the round asks for them: a choice of team-mate or "I would rather not say".
+     *
+     * @param \mod_contribution\local\rating\extras $extras What the rater gave.
+     * @param bool $readonly Whether the ratings can only be read.
+     * @return array|null {kinds: [{kind, label, help, name, id, options: [{value, label, selected}], readonly}]}
+     */
+    protected function nominations(\mod_contribution\local\rating\extras $extras, bool $readonly): ?array {
+        $nominees = $this->task->nominations ? \mod_contribution\local\rating\evidence::nominees($this->task) : [];
+        if (!$nominees) {
+            return null;
+        }
+        $kinds = [];
+        foreach (\mod_contribution\local\rating\evidence::NOMINATIONS as $kind) {
+            $chosen = $extras->nominations[$kind] ?? null;
+            $options = [['value' => '', 'label' => get_string('nominate_choose', 'mod_contribution'),
+                'selected' => $chosen === null]];
+            foreach ($nominees as $userid => $label) {
+                $options[] = ['value' => (string)$userid, 'label' => $label, 'selected' => $chosen === (int)$userid];
+            }
+            $options[] = ['value' => '0', 'label' => get_string('nominate_rathernot', 'mod_contribution'),
+                'selected' => $chosen === 0];
+            $kinds[] = ['kind' => $kind, 'label' => get_string('nominate_' . $kind, 'mod_contribution'),
+                'name' => 'nominate[' . $kind . ']', 'id' => 'mod_contribution-nominate-' . $kind, 'options' => $options,
+                'readonly' => $readonly];
+        }
+        $errors = array_values(array_map(
+            fn($e) => ['message' => $e->message],
+            array_filter($this->errors, fn($e) => $e->key === 'nominations')
+        ));
+        return ['kinds' => $kinds, 'errors' => $errors];
     }
 
     /**

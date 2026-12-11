@@ -78,6 +78,15 @@ $PAGE->set_secondary_active_tab('mod_contribution_review');
 $PAGE->navbar->add(get_string('review', 'mod_contribution'), new moodle_url('/mod/contribution/review.php', ['id' => $cm->id]));
 $PAGE->navbar->add(get_string('moderation_title', 'mod_contribution'), $do !== '' ? $back : null);
 
+if ($do === 'bulk') {
+    // Several comments approved or withheld with one note (SPEC 23.11): each as on its own.
+    features::require_feature(features::action_feature('moderation.php', $do), $contribution, $cm, $context, $viewer);
+    \mod_contribution\local\bulk\request::output(
+        \mod_contribution\local\bulk\moderation::from_request($contribution, $cm, $context, $viewer, $allowed),
+        $OUTPUT
+    );
+    exit;
+}
 if ($do !== '') {
     // The page's actions and their features: local\features::ACTIONS (asked before anything is shown).
     $feature = features::action_feature('moderation.php', $do);
@@ -209,5 +218,10 @@ if ($do !== '') {
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('moderation_heading', 'mod_contribution', format_string($contribution->name)));
 echo $OUTPUT->render(new help_panel('moderation'));
+if (features::can('moderate', $contribution, $cm, $context, $viewer)) {
+    // Several at once with one note (SPEC 23.11), with the list's filters.
+    echo \mod_contribution\output\bulk_page::link(new moodle_url('/mod/contribution/moderation.php', ['id' => $cm->id,
+        'do' => 'bulk'] + array_filter($filters)));
+}
 echo $OUTPUT->render(new moderation_page($contribution, $cm, $context, $queue, $page));
 echo $OUTPUT->footer();

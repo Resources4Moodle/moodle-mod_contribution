@@ -20,9 +20,10 @@
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
     The comments a person received, on their results page (Section 12.4, item 4; M6-D1, M6-D2): for each released round
-    that rated them, the comments grouped by prompt as the round shows them, or the sentence saying why they are not
-    shown (with "Rate now" while the give-to-get gate can still be opened); then a withheld comment's notice and the
-    teacher's note for each withheld comment. Nothing when no released round rated them.
+    that rated them, the comments as one list, in an order that says nothing of who wrote them, each with what it
+    answers (SPEC 23.1), or the sentence saying why they are not shown (with "Rate now" while the give-to-get gate can
+    still be opened, or the privacy minimum not reached); then a withheld comment's notice and the teacher's note for
+    each withheld comment. Nothing when no released round rated them.
 
     Classes required for JS:
     * none
@@ -31,17 +32,16 @@
     * none
 
     Context variables required for this template:
-    * rounds, hasrounds - id, name, shown, intro, rateurl, groups (label, items (name, text)), withheld (note),
-      hascomments.
+    * rounds, hasrounds - id, name, shown, intro, rateurl, items (label, name, text), withheld (note), hascomments.
 
     Example context (json):
     {
         "rounds": [{"id": "mod_contribution-received-2", "name": "Week 1", "shown": true,
             "intro": "What your raters wrote about you, in no particular order. Who wrote each comment is not shown.",
             "rateurl": null,
-            "groups": [
-                {"label": "Reasons given with the ratings", "items": [{"name": "", "text": "Kept every meeting on track."}]},
-                {"label": "One thing they did well", "items": [{"name": "", "text": "Clear notes"}]}
+            "items": [
+                {"label": "One thing they did well", "name": "", "text": "Clear notes"},
+                {"label": "Reasons given with the ratings", "name": "", "text": "Kept every meeting on track."}
             ],
             "withheld": [{"note": "Your teacher's note: Comments are about the work, not the person."}],
             "hascomments": true}],
@@ -57,17 +57,16 @@
             <p class="small text-muted">{{intro}}</p>
             {{#rateurl}}<p><a class="btn btn-primary btn-sm" href="{{rateurl}}">{{#str}}gate_ratenow, mod_contribution{{/str}}</a></p>{{/rateurl}}
             {{#shown}}
-                {{#groups}}
-                    <h5 class="small mod_contribution-bold mb-1">{{label}}</h5>
+                {{#items.0}}
                     <ul class="list-unstyled mb-2">
                         {{#items}}
                             <li class="border-top py-2" data-region="mod_contribution-receivedcomment">
-                                {{#name}}<div class="small text-muted">{{name}}</div>{{/name}}
+                                <div class="small text-muted">{{label}}{{#name}}: {{name}}{{/name}}</div>
                                 <div>{{text}}</div>
                             </li>
                         {{/items}}
                     </ul>
-                {{/groups}}
+                {{/items.0}}
                 {{#withheld}}
                     <div class="border-top py-2" data-region="mod_contribution-receivedwithheld">
                         <p class="mb-1"><strong>{{#str}}moderation_received_withheld, mod_contribution{{/str}}</strong></p>

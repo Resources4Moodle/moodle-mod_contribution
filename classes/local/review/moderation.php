@@ -41,6 +41,34 @@ class moderation {
     /** @var string The moderated field: the whole comment of a rating. */
     const FIELD = 'comment';
 
+    /** @var bool|null Whether the censor filter counts as installed, in a unit test only; null: as it is. */
+    protected static $censorfortesting = null;
+
+    /**
+     * Makes the censor filter count as installed or not, for a unit test (no site here has it: core no longer ships
+     * it); null for the site as it is.
+     *
+     * @param bool|null $installed Whether it counts as installed, or null.
+     * @return void
+     */
+    public static function set_censor_for_testing(?bool $installed): void {
+        if (!defined('PHPUNIT_TEST') || !PHPUNIT_TEST) {
+            // @codeCoverageIgnoreStart
+            // Refuses outside unit tests; PHPUnit cannot reach it.
+            throw new \coding_exception('Only for unit tests');
+            // @codeCoverageIgnoreEnd
+        }
+        self::$censorfortesting = $installed;
+    }
+
+    /**
+     * Whether the censor filter is installed.
+     *
+     * @return bool
+     */
+    protected static function censor_installed(): bool {
+        return self::$censorfortesting ?? (\core_component::get_component_directory('filter_censor') !== null);
+    }
     /**
      * The words that mark a comment: the site's list, and the censor filter's when that filter is installed and the
      * site uses its words.
@@ -50,7 +78,7 @@ class moderation {
     public static function words(): array {
         $lists = [(string)get_config('mod_contribution', 'moderationwords')];
         $censor = get_config('mod_contribution', 'moderationcensor');
-        if (($censor === false || !empty($censor)) && \core_component::get_component_directory('filter_censor')) {
+        if (($censor === false || !empty($censor)) && self::censor_installed()) {
             $own = (string)get_config('filter_censor', 'badwords');
             $lists[] = $own !== '' ? $own : (get_string_manager()->string_exists('badwords', 'filter_censor')
                 ? get_string('badwords', 'filter_censor') : '');

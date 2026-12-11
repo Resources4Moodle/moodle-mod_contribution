@@ -21,6 +21,7 @@ use mod_contribution\event\result_overridden;
 use mod_contribution\event\result_reviewed;
 use mod_contribution\local\calculation\engine;
 use mod_contribution\local\calculation\result_store;
+use mod_contribution\local\calculation\review_mark;
 use mod_contribution\local\gradebook;
 use mod_contribution\local\group_access;
 use mod_contribution\local\refused;
@@ -67,9 +68,32 @@ class overrides {
      *     not a value of the result, so it is not among TARGETS.
      */
     const VOID = 'voidentry';
+    /**
+     * @var string One rater's rating of the person in one round given less weight (SPEC 23.8, 23.9): targetref the rater,
+     *     the value the weight (0.1 to 0.9).
+     */
+    const WEIGHT = 'raterweight';
+    /**
+     * @var string The person's factor taken from the other teams' reviews (SPEC 23.9): the review weighting at 100 per
+     *     cent for them; the value 1.
+     */
+    const REVIEWFACTOR = 'reviewfactor';
 
     /** @var string[] The targets that change a result. */
-    const TARGETS = [self::FACTOR, self::GRADE, self::EXCLUDE];
+    const TARGETS = [self::FACTOR, self::GRADE, self::EXCLUDE, self::WEIGHT, self::REVIEWFACTOR];
+
+    /** @var float The least weight a rating may be given. */
+    const WEIGHT_MIN = 0.1;
+    /** @var float The most weight a rating may be given (less than its full weight). */
+    const WEIGHT_MAX = 0.9;
+
+    /** @var int The decision (contribution_decision) the rows written now belong to; 0 outside one (SPEC 23.8). */
+    public static $decisionid = 0;
+    /**
+     * @var array|null While a decision writes many rows: the teams to work out again and the people to tell once at the
+     *     end (flush()), instead of after each row; null otherwise.
+     */
+    protected static $deferred = null;
 
     /** @var string The override in effect, or a recorded step. */
     const APPLIED = 'applied';
@@ -114,15 +138,181 @@ class overrides {
         $out = [];
         foreach ($DB->get_records_select('contribution_override', $where, $params, 'id') as $row) {
             $userid = (int)$row->userid;
-            $out[$userid] = $out[$userid] ?? (object)['factor' => null, 'grade' => null, 'excluded' => [], 'count' => 0];
+            $out[$userid] = $out[$userid] ?? (object)['factor' => null, 'grade' => null, 'excluded' => [], 'count' => 0,
+                'weights' => [], 'reviewfactor' => false];
             $out[$userid]->count++;
             if ($row->target === self::EXCLUDE) {
                 $out[$userid]->excluded[(int)$row->roundid][(int)$row->targetref] = true;
+            } else if ($row->target === self::WEIGHT) {
+                $out[$userid]->weights[(int)$row->roundid][(int)$row->targetref] = (float)$row->newvalue;
+            } else if ($row->target === self::REVIEWFACTOR) {
+                $out[$userid]->reviewfactor = true;
             } else {
                 $out[$userid]->{$row->target} = (float)$row->newvalue;
             }
         }
         return $out;
+    }
+
+    /**
+     * The ratings given less weight, for the scores of a round: rateeid => [raterid => weight] (SPEC 23.8).
+     *
+     * @param stdClass[] $effective From effective().
+     * @param int $roundid The round.
+     * @return array
+     */
+    public static function weights_in(array $effective, int $roundid): array {
+        $out = [];
+        foreach ($effective as $userid => $person) {
+            if (!empty($person->weights[$roundid])) {
+                $out[$userid] = $person->weights[$roundid];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Gives one rater's rating of a person in one round less weight, or its full weight again (SPEC 23.8, 23.9).
+     *
+     * @param stdClass $contribution The activity.
+     * @param int $userid The person rated.
+     * @param int $roundid The round (finished).
+     * @param int $raterid The rater, who submitted a rating of the person in the round.
+     * @param float|null $weight From WEIGHT_MIN to WEIGHT_MAX, or null for the full weight again.
+     * @param string $reason Why.
+     * @param int $actorid Who.
+     * @param int[]|null $allowed The caller's groups when limited to them, or null.
+     * @param bool $propose True to propose the change rather than make it.
+     * @return stdClass The row written.
+     * @throws refused When the weight is out of range, there is no such rating, or the result cannot change.
+     */
+    public static function set_rater_weight(
+        stdClass $contribution,
+        int $userid,
+        int $roundid,
+        int $raterid,
+        ?float $weight,
+        string $reason,
+        int $actorid,
+        ?array $allowed = null,
+        bool $propose = false
+    ): stdClass {
+        if ($weight !== null) {
+            self::check_value($contribution, self::WEIGHT, $weight);
+        }
+        self::require_rating($contribution, $userid, $roundid, $raterid);
+        return self::write($contribution, $userid, self::WEIGHT, $roundid, $raterid, $weight === null ? null : round(
+            $weight,
+            2
+        ), $reason, $actorid, $allowed, $propose);
+    }
+
+    /**
+     * Takes a person's factor from the other teams' reviews, or from the rounds again (SPEC 23.9).
+     *
+     * @param stdClass $contribution The activity.
+     * @param int $userid The person.
+     * @param bool $on True to use the reviews.
+     * @param string $reason Why.
+     * @param int $actorid Who.
+     * @param int[]|null $allowed The caller's groups when limited to them, or null.
+     * @param bool $propose True to propose the change rather than make it.
+     * @return stdClass The row written.
+     */
+    public static function set_review_factor(
+        stdClass $contribution,
+        int $userid,
+        bool $on,
+        string $reason,
+        int $actorid,
+        ?array $allowed = null,
+        bool $propose = false
+    ): stdClass {
+        return self::write(
+            $contribution,
+            $userid,
+            self::REVIEWFACTOR,
+            0,
+            0,
+            $on ? 1.0 : null,
+            $reason,
+            $actorid,
+            $allowed,
+            $propose
+        );
+    }
+
+    /**
+     * Refuses unless the rater submitted a rating of the person in a finished round of the activity.
+     *
+     * @param stdClass $contribution The activity.
+     * @param int $userid The person rated.
+     * @param int $roundid The round.
+     * @param int $raterid The rater.
+     * @return void
+     * @throws refused err_review_norating
+     */
+    protected static function require_rating(stdClass $contribution, int $userid, int $roundid, int $raterid): void {
+        global $DB;
+        $round = $DB->get_record('contribution_round', ['id' => $roundid, 'contributionid' => $contribution->id]);
+        $rated = $round && engine::finished($round) && $DB->record_exists_sql(
+            "SELECT 1
+               FROM {contribution_allocation} a
+               JOIN {contribution_submission} s ON s.roundid = a.roundid AND s.raterid = a.raterid
+              WHERE a.roundid = :roundid AND a.raterid = :raterid AND a.rateeid = :rateeid
+                    AND s.status IN ('submitted', 'late')",
+            ['roundid' => $roundid, 'raterid' => $raterid, 'rateeid' => $userid]
+        );
+        if (!$rated || $raterid === $userid) {
+            throw new refused('err_review_norating');
+        }
+    }
+
+    /**
+     * Starts writing many rows at once (a decision, SPEC 23.8): the teams are worked out again and the people told once,
+     * at flush().
+     *
+     * @return void
+     */
+    public static function defer(): void {
+        self::$deferred = ['teams' => [], 'people' => []];
+    }
+
+    /**
+     * Ends defer(): works the teams out again, marks the results reviewed, sends the grades of released results and tells
+     * their people, once each. The caller holds the activity's lock.
+     *
+     * @param stdClass $contribution The activity.
+     * @param int $actorid Who.
+     * @return int[] The people whose results were written.
+     */
+    public static function flush(stdClass $contribution, int $actorid): array {
+        global $DB;
+        $deferred = self::$deferred ?? ['teams' => [], 'people' => []];
+        self::$deferred = null;
+        if (!$deferred['teams']) {
+            return [];
+        }
+        $contribution = $DB->get_record('contribution', ['id' => $contribution->id], '*', MUST_EXIST);
+        $done = engine::calculate($contribution, true, $actorid, empty($deferred['all']) ? array_values($deferred['teams'])
+            : null);
+        $told = [];
+        foreach (array_keys($deferred['people']) as $userid) {
+            $after = self::final_result($contribution, (int)$userid);
+            if ($after && $after->state === result_store::CALCULATED) {
+                $DB->set_field('contribution_result', 'state', result_store::REVIEWED, ['id' => $after->id]);
+            } else if ($after && in_array($after->state, [result_store::RELEASED, result_store::ADJUDICATED], true)) {
+                $told[] = (int)$userid;
+            }
+        }
+        if ($told) {
+            gradebook::push($contribution, $told);
+            foreach ($told as $userid) {
+                notices::result_changed($contribution, $userid, notices::CHANGED);
+            }
+        }
+        self::tell_others($contribution, $done->changed, array_keys($deferred['people']));
+        return array_map('intval', array_keys($deferred['people']));
     }
 
     /**
@@ -254,6 +444,11 @@ class overrides {
             if (!is_finite($value) || $value < 0 || $value > $max + 0.000005) {
                 throw new refused('err_review_grade', format_float($max, 2));
             }
+        } else if ($target === self::WEIGHT) {
+            if (!is_finite($value) || $value < self::WEIGHT_MIN - 0.000005 || $value > self::WEIGHT_MAX + 0.000005) {
+                throw new refused('err_review_weight', (object)['min' => format_float(self::WEIGHT_MIN, 1),
+                    'max' => format_float(self::WEIGHT_MAX, 1)]);
+            }
         }
     }
 
@@ -324,19 +519,7 @@ class overrides {
         ?array $allowed = null,
         bool $propose = false
     ): stdClass {
-        global $DB;
-        $round = $DB->get_record('contribution_round', ['id' => $roundid, 'contributionid' => $contribution->id]);
-        $rated = $round && engine::finished($round) && $DB->record_exists_sql(
-            "SELECT 1
-               FROM {contribution_allocation} a
-               JOIN {contribution_submission} s ON s.roundid = a.roundid AND s.raterid = a.raterid
-              WHERE a.roundid = :roundid AND a.raterid = :raterid AND a.rateeid = :rateeid
-                    AND s.status IN ('submitted', 'late')",
-            ['roundid' => $roundid, 'raterid' => $raterid, 'rateeid' => $userid]
-        );
-        if (!$rated || $raterid === $userid) {
-            throw new refused('err_review_norating');
-        }
+        self::require_rating($contribution, $userid, $roundid, $raterid);
         return self::write(
             $contribution,
             $userid,
@@ -798,6 +981,28 @@ class overrides {
     }
 
     /**
+     * Withdraws a proposal a decision made, when the decision is undone (SPEC 23.8, R1-2): recorded under whoever undoes
+     * the decision, with their note, whoever proposed it.
+     *
+     * @param stdClass $contribution The activity.
+     * @param int $overrideid The proposal, one of the decision's.
+     * @param int $actorid Who undoes the decision.
+     * @param string $note Why.
+     * @param int[]|null $allowed Their groups when limited to them, or null.
+     * @return stdClass The row.
+     * @throws refused When the proposal is not waiting or the person is outside the groups.
+     */
+    public static function withdraw_for_decision(
+        stdClass $contribution,
+        int $overrideid,
+        int $actorid,
+        string $note,
+        ?array $allowed
+    ): stdClass {
+        return self::close_proposal($contribution, $overrideid, self::WITHDRAWN, $note, $actorid, $allowed, true);
+    }
+
+    /**
      * Rejects or withdraws a proposal, inside the activity's lock with the proposal read again (the review's finding 5):
      * a proposal approved meanwhile is not rejected afterwards. Closing a proposal changes no result, so it works on an
      * adjudicated result too and never leaves a proposal stranded (finding 4); the teacher's groups still apply.
@@ -808,6 +1013,7 @@ class overrides {
      * @param string $note The note (required to reject).
      * @param int $actorid Who.
      * @param int[]|null $allowed The person's groups when limited to them, or null.
+     * @param bool $fordecision True when a decision's undoing withdraws its proposal (withdraw_for_decision()).
      * @return stdClass The row.
      */
     protected static function close_proposal(
@@ -816,7 +1022,8 @@ class overrides {
         string $status,
         string $note,
         int $actorid,
-        ?array $allowed
+        ?array $allowed,
+        bool $fordecision = false
     ): stdClass {
         $note = trim($note);
         if ($status === self::REJECTED && $note === '') {
@@ -828,11 +1035,12 @@ class overrides {
             $status,
             $note,
             $actorid,
-            $allowed
+            $allowed,
+            $fordecision
         ): stdClass {
             global $DB;
             $proposal = self::waiting($contribution, $overrideid);
-            if ($status === self::WITHDRAWN && (int)$proposal->proposedby !== $actorid) {
+            if ($status === self::WITHDRAWN && !$fordecision && (int)$proposal->proposedby !== $actorid) {
                 throw new refused('err_proposal_notyours');
             }
             if ($proposal->target === self::VOID) {
@@ -988,12 +1196,13 @@ class overrides {
             throw new refused('err_proposal_stale');
         }
         $now = time();
+        $withrater = in_array($target, [self::EXCLUDE, self::WEIGHT], true);
         if ($propose) {
             $row = (object)['contributionid' => $contribution->id, 'roundid' => $roundid, 'userid' => $userid,
-                'target' => $target, 'targetref' => $target === self::EXCLUDE ? $raterid : null, 'oldvalue' => $before,
+                'target' => $target, 'targetref' => $withrater ? $raterid : null, 'oldvalue' => $before,
                 'newvalue' => $value === null ? null : self::value_text($value), 'reason' => $reason,
                 'proposedby' => $actorid, 'status' => self::PROPOSED, 'decidedby' => 0, 'decisionnote' => null,
-                'timecreated' => $now, 'timedecided' => 0];
+                'timecreated' => $now, 'timedecided' => 0, 'decisionid' => self::$decisionid];
             $row->id = $DB->insert_record('contribution_override', $row);
             return $row;
         }
@@ -1002,12 +1211,13 @@ class overrides {
             $DB->set_field('contribution_override', 'status', self::SUPERSEDED, ['id' => $current->id]);
         }
         $row = (object)['contributionid' => $contribution->id, 'roundid' => $roundid, 'userid' => $userid,
-            'target' => $target, 'targetref' => $target === self::EXCLUDE ? $raterid : null,
+            'target' => $target, 'targetref' => $withrater ? $raterid : null,
             'oldvalue' => $before, 'newvalue' => $value === null ? null : self::value_text($value),
             'reason' => $reason, 'proposedby' => $proposal ? (int)$proposal->proposedby : $actorid,
             'status' => $value === null ? self::REMOVED : self::APPLIED,
             'decidedby' => $actorid, 'decisionnote' => $note === '' ? null : $note,
-            'timecreated' => $proposal ? (int)$proposal->timecreated : $now, 'timedecided' => $now];
+            'timecreated' => $proposal ? (int)$proposal->timecreated : $now, 'timedecided' => $now,
+            'decisionid' => $proposal ? (int)($proposal->decisionid ?? 0) : self::$decisionid];
         if ($proposal) {
             // The proposal becomes the row in effect: one row tells who proposed, who approved and when.
             $row->id = (int)$proposal->id;
@@ -1015,8 +1225,21 @@ class overrides {
         } else {
             $row->id = $DB->insert_record('contribution_override', $row);
         }
-        // The team's results are worked out again now, so the page shows the change at once.
-        engine::calculate($contribution, true, $actorid, [(int)$final->groupid]);
+        // A rating of a cross-team round compared across the class moves other teams' review marks too (G2-11).
+        $everyone = $roundid && in_array($target, [self::EXCLUDE, self::WEIGHT], true)
+            && review_mark::reaches_other_teams($contribution, round_manager::get_round((int)$contribution->id, $roundid));
+        if (self::$deferred !== null) {
+            // A decision of many rows: the teams are worked out again, and the people told, once at flush().
+            self::$deferred['teams'][(int)$final->groupid] = (int)$final->groupid;
+            self::$deferred['people'][$userid] = true;
+            self::$deferred['all'] = !empty(self::$deferred['all']) || $everyone;
+            $transaction->allow_commit();
+            result_overridden::create_from_row($row, round_manager::get_context($contribution))->trigger();
+            return $row;
+        }
+        // The team's results (every team's, when the change reaches them) are worked out again now, so the page shows the
+        // change at once.
+        $done = engine::calculate($contribution, true, $actorid, $everyone ? null : [(int)$final->groupid]);
         $after = self::final_result($contribution, $userid);
         if ($after && $after->state === result_store::CALCULATED) {
             $DB->set_field('contribution_result', 'state', result_store::REVIEWED, ['id' => $after->id]);
@@ -1026,8 +1249,26 @@ class overrides {
             gradebook::push($contribution, [$userid]);
             notices::result_changed($contribution, $userid, notices::CHANGED);
         }
+        self::tell_others($contribution, $done->changed, [$userid]);
         result_overridden::create_from_row($row, round_manager::get_context($contribution))->trigger();
         return $row;
+    }
+
+    /**
+     * The people of other teams whose released result a change worked out again (a class pool of review marks, G2-11):
+     * their grades sent to the gradebook and each told that the result was worked out again.
+     *
+     * @param stdClass $contribution The activity.
+     * @param int[] $changed The people whose released result changed.
+     * @param int[] $done The people already told of the change itself.
+     * @return void
+     */
+    protected static function tell_others(stdClass $contribution, array $changed, array $done): void {
+        $others = array_values(array_diff(array_map('intval', $changed), array_map('intval', $done)));
+        if ($others) {
+            gradebook::push($contribution, $others);
+            engine::notify_changed($contribution, $others);
+        }
     }
 
     /**
@@ -1046,7 +1287,7 @@ class overrides {
             'status' => self::APPLIED];
         $current = null;
         foreach ($DB->get_records('contribution_override', $key, 'id') as $row) {
-            if ($target !== self::EXCLUDE || (int)$row->targetref === $raterid) {
+            if (!in_array($target, [self::EXCLUDE, self::WEIGHT], true) || (int)$row->targetref === $raterid) {
                 $current = $row;
             }
         }
@@ -1068,7 +1309,8 @@ class overrides {
         if ($target === self::GRADE) {
             return $final->grade === null ? null : self::value_text((float)$final->grade);
         }
-        return '0';
+        // A rating at its full weight; a factor from the rounds; a rating counted.
+        return $target === self::WEIGHT ? '1' : '0';
     }
 
     /**
@@ -1214,6 +1456,18 @@ class overrides {
                 }
                 $key = 'review_did_exclude' . ($row->newvalue === null ? '_include' : '') . ($withrater ? '_staff' : '');
                 return get_string($key, 'mod_contribution', $a);
+            case self::WEIGHT:
+                // Less weight for one rating (SPEC 23.8): said as the exclusion is, with the weight.
+                $round = $DB->get_record('contribution_round', ['id' => $row->roundid]);
+                $a = (object)['round' => $round ? format_string((string)$round->name, true, ['context' => $context]) : '-',
+                    'rater' => '', 'weight' => $number($row->newvalue)];
+                if ($withrater) {
+                    $a->rater = $round ? details::rater_label($round, (int)$row->userid, (int)$row->targetref) : '-';
+                }
+                $key = 'review_did_raterweight' . ($row->newvalue === null ? '_full' : '') . ($withrater ? '_staff' : '');
+                return get_string($key, 'mod_contribution', $a);
+            case self::REVIEWFACTOR:
+                return get_string('review_did_reviewfactor' . ($row->newvalue === null ? '_removed' : ''), 'mod_contribution');
             case self::VOID:
                 // The entry made on the student's behalf (SPEC 21.10): the ratings of a round, or the statement (round 0).
                 $what = \mod_contribution\local\onbehalf\entries::what_text((object)['roundid' => (int)$row->roundid,

@@ -29,9 +29,10 @@ namespace mod_contribution\local\integrity;
  */
 class checks {
     /** @var string[] The checks, in the order of Section 11: the switch's key is "integrity_" and the name. */
-    const NAMES = ['reciprocity', 'identical', 'consensus', 'insideoutside', 'timing', 'textsimilarity'];
+    const NAMES = ['reciprocity', 'identical', 'consensus', 'insideoutside', 'timing', 'textsimilarity', 'flatshares',
+        'favour', 'blocs', 'scapegoat', 'evidence', 'patterns'];
 
-    /** @var array The shipped site defaults: each check's switch, then its thresholds (Section 11). */
+    /** @var array The shipped site defaults: each check's switch, then its thresholds (Section 11, SPEC 23.7). */
     const DEFAULTS = [
         'integrity_reciprocity' => 1,
         'integrity_reciprocity_rounds' => 2,
@@ -48,6 +49,20 @@ class checks {
         'integrity_timing_members' => 3,
         'integrity_textsimilarity' => 1,
         'integrity_textsimilarity_min' => 0.8,
+        // Release 1.0.3, part B (SPEC 23.7, the owner's E1 to E5).
+        'integrity_flatshares' => 1,
+        'integrity_flatshares_spread' => 5.0,
+        'integrity_flatshares_team' => 60,
+        'integrity_favour' => 1,
+        'integrity_favour_residual' => 0.4,
+        'integrity_blocs' => 1,
+        'integrity_blocs_tolerance' => 0.05,
+        'integrity_blocs_share' => 25,
+        'integrity_scapegoat' => 1,
+        'integrity_scapegoat_gap' => 0.4,
+        'integrity_evidence' => 1,
+        'integrity_patterns' => 1,
+        'integrity_patterns_rounds' => 2,
     ];
 
     /** @var array The thresholds' limits and types: [lowest, highest, PARAM type]. */
@@ -61,6 +76,13 @@ class checks {
         'integrity_timing_seconds' => [1, 86400, PARAM_INT],
         'integrity_timing_members' => [2, 1000, PARAM_INT],
         'integrity_textsimilarity_min' => [0, 1, PARAM_FLOAT],
+        'integrity_flatshares_spread' => [0, 100, PARAM_FLOAT],
+        'integrity_flatshares_team' => [1, 100, PARAM_INT],
+        'integrity_favour_residual' => [0, 5, PARAM_FLOAT],
+        'integrity_blocs_tolerance' => [0, 1, PARAM_FLOAT],
+        'integrity_blocs_share' => [1, 100, PARAM_INT],
+        'integrity_scapegoat_gap' => [0.05, 5, PARAM_FLOAT],
+        'integrity_patterns_rounds' => [2, 100, PARAM_INT],
     ];
 
     /**

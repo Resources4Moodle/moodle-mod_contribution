@@ -1,0 +1,166 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/overrides_page
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The Overrides page (SPEC 22.1): a filter by round; for each round shown, its own dates and network address, the
+    buttons to add a student override and a team override, and its student overrides and team overrides with their
+    dates, network address and note, each with Edit, Copy and Delete.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * cmid - The course module id.
+    * action - The page's address (the filter's form sends to it).
+    * selectclass - The class of a select box (Bootstrap 4 or 5).
+    * filter - value, name, selected: every round, led by all rounds.
+    * limited - Whether the teacher sees their own groups only.
+    * hasrounds, rounds - id, name, dates (the round's own, in words), adduserurl, addgroupurl (or null), hasusers, users,
+      hasteams, teams: each override with id, who, timeopen, timedue, timecutoff, network, reason, editurl, copyurl,
+      deleteurl (or null); hasgrants, grants: the approved extensions and requests for more time that decide (who,
+      timedue, timecutoff, decided), read only.
+
+    Example context (json):
+    {
+        "cmid": 12, "action": "https://example.com/mod/contribution/overrides.php?id=12", "selectclass": "form-select",
+        "filter": [{"value": 0, "name": "All rounds", "selected": true}, {"value": 3, "name": "Week 4", "selected": false}],
+        "limited": false, "hasrounds": true,
+        "rounds": [{
+            "id": 3, "name": "Week 4", "dates": "Opens 25/11/26, 09:00; due 2/12/26, 09:00; cut-off 3/12/26, 09:00; network address: no restriction",
+            "adduserurl": "https://example.com/u", "addgroupurl": "https://example.com/g",
+            "hasusers": true,
+            "users": [{"id": 7, "who": "Sam Student", "timeopen": "As the round", "timedue": "5/12/26, 09:00",
+                "timecutoff": "6/12/26, 09:00", "network": "As the round", "reason": "Medical leave.",
+                "editurl": "https://example.com/e", "copyurl": "https://example.com/c", "deleteurl": "https://example.com/d"}],
+            "hasteams": false, "teams": [],
+            "hasgrants": true, "grants": [{"who": "Sue Student", "timedue": "4/12/26, 09:00", "timecutoff": "-",
+                "decided": "1/12/26, 10:15"}]
+        }]
+    }
+}}
+<div class="mod_contribution-overrides" data-region="mod_contribution-overrides">
+    <form method="get" action="{{action}}" class="d-flex flex-wrap align-items-center mb-3" data-region="mod_contribution-overridefilter">
+        <input type="hidden" name="id" value="{{cmid}}">
+        <label for="mod_contribution-overrideround" class="me-2 mb-0">{{#str}}override_filter, mod_contribution{{/str}}</label>
+        <select id="mod_contribution-overrideround" name="roundid" class="{{selectclass}} w-auto me-2">
+            {{#filter}}
+                <option value="{{value}}" {{#selected}}selected{{/selected}}>{{name}}</option>
+            {{/filter}}
+        </select>
+        <button type="submit" class="btn btn-secondary">{{#str}}override_show, mod_contribution{{/str}}</button>
+    </form>
+    {{#limited}}<p class="small">{{#str}}override_limited, mod_contribution{{/str}}</p>{{/limited}}
+    {{^hasrounds}}<p>{{#str}}override_norounds, mod_contribution{{/str}}</p>{{/hasrounds}}
+    {{#rounds}}
+        <section class="mb-4" data-region="mod_contribution-overrideround" data-roundid="{{id}}">
+            <h3 class="h5">{{name}}</h3>
+            <p class="small">{{dates}}</p>
+            <div class="mb-2">
+                {{#adduserurl}}<a class="btn btn-primary btn-sm mb-1 me-2" href="{{adduserurl}}">{{#str}}override_adduser, mod_contribution{{/str}}</a>{{/adduserurl}}
+                {{#addgroupurl}}<a class="btn btn-primary btn-sm mb-1" href="{{addgroupurl}}">{{#str}}override_addgroup, mod_contribution{{/str}}</a>{{/addgroupurl}}
+            </div>
+            <h4 class="h6">{{#str}}override_users, mod_contribution{{/str}}</h4>
+            {{#hasusers}}
+                <div class="table-responsive">
+                    <table class="generaltable table" data-region="mod_contribution-useroverrides">
+                        <caption class="mod_contribution-sr-only">{{#str}}override_users, mod_contribution{{/str}}</caption>
+                        <thead><tr>
+                            <th scope="col">{{#str}}override_student, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}override_timeopen, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}override_timedue, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}override_timecutoff, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}override_subnetmode, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}override_reason, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}actions{{/str}}</th>
+                        </tr></thead>
+                        <tbody>
+                            {{#users}}
+                                <tr data-overrideid="{{id}}">
+                                    <td>{{who}}</td><td>{{timeopen}}</td><td>{{timedue}}</td><td>{{timecutoff}}</td>
+                                    <td>{{network}}</td><td>{{reason}}</td>
+                                    <td>
+                                        {{#editurl}}<a class="btn btn-secondary btn-sm mb-1" href="{{editurl}}">{{#str}}override_edit, mod_contribution{{/str}}<span class="mod_contribution-sr-only"> {{who}}</span></a>{{/editurl}}
+                                        {{#copyurl}}<a class="btn btn-secondary btn-sm mb-1" href="{{copyurl}}">{{#str}}override_copy, mod_contribution{{/str}}<span class="mod_contribution-sr-only"> {{who}}</span></a>{{/copyurl}}
+                                        {{#deleteurl}}<a class="btn btn-danger btn-sm mb-1" href="{{deleteurl}}">{{#str}}override_delete, mod_contribution{{/str}}<span class="mod_contribution-sr-only"> {{who}}</span></a>{{/deleteurl}}
+                                    </td>
+                                </tr>
+                            {{/users}}
+                        </tbody>
+                    </table>
+                </div>
+            {{/hasusers}}
+            {{^hasusers}}<p class="small">{{#str}}override_nousers, mod_contribution{{/str}}</p>{{/hasusers}}
+            <h4 class="h6">{{#str}}override_teams, mod_contribution{{/str}}</h4>
+            {{#hasteams}}
+                <div class="table-responsive">
+                    <table class="generaltable table" data-region="mod_contribution-groupoverrides">
+                        <caption class="mod_contribution-sr-only">{{#str}}override_teams, mod_contribution{{/str}}</caption>
+                        <thead><tr>
+                            <th scope="col">{{#str}}override_team, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}override_timeopen, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}override_timedue, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}override_timecutoff, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}override_subnetmode, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}override_reason, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}actions{{/str}}</th>
+                        </tr></thead>
+                        <tbody>
+                            {{#teams}}
+                                <tr data-overrideid="{{id}}">
+                                    <td>{{who}}</td><td>{{timeopen}}</td><td>{{timedue}}</td><td>{{timecutoff}}</td>
+                                    <td>{{network}}</td><td>{{reason}}</td>
+                                    <td>
+                                        {{#editurl}}<a class="btn btn-secondary btn-sm mb-1" href="{{editurl}}">{{#str}}override_edit, mod_contribution{{/str}}<span class="mod_contribution-sr-only"> {{who}}</span></a>{{/editurl}}
+                                        {{#copyurl}}<a class="btn btn-secondary btn-sm mb-1" href="{{copyurl}}">{{#str}}override_copy, mod_contribution{{/str}}<span class="mod_contribution-sr-only"> {{who}}</span></a>{{/copyurl}}
+                                        {{#deleteurl}}<a class="btn btn-danger btn-sm mb-1" href="{{deleteurl}}">{{#str}}override_delete, mod_contribution{{/str}}<span class="mod_contribution-sr-only"> {{who}}</span></a>{{/deleteurl}}
+                                    </td>
+                                </tr>
+                            {{/teams}}
+                        </tbody>
+                    </table>
+                </div>
+            {{/hasteams}}
+            {{^hasteams}}<p class="small">{{#str}}override_noteams, mod_contribution{{/str}}</p>{{/hasteams}}
+            {{#hasgrants}}
+                <h4 class="h6">{{#str}}override_grants, mod_contribution{{/str}}</h4>
+                <p class="small">{{#str}}override_grants_note, mod_contribution{{/str}}</p>
+                <div class="table-responsive">
+                    <table class="generaltable table" data-region="mod_contribution-grants">
+                        <caption class="mod_contribution-sr-only">{{#str}}override_grants, mod_contribution{{/str}}</caption>
+                        <thead><tr>
+                            <th scope="col">{{#str}}override_grant_who, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}override_timedue, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}override_timecutoff, mod_contribution{{/str}}</th>
+                            <th scope="col">{{#str}}override_grant_decided, mod_contribution{{/str}}</th>
+                        </tr></thead>
+                        <tbody>
+                            {{#grants}}
+                                <tr><td>{{who}}</td><td>{{timedue}}</td><td>{{timecutoff}}</td><td>{{decided}}</td></tr>
+                            {{/grants}}
+                        </tbody>
+                    </table>
+                </div>
+            {{/hasgrants}}
+        </section>
+    {{/rounds}}
+</div>

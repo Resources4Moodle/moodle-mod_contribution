@@ -95,6 +95,11 @@ class round_settings {
         'notifynewpairs' => 0,
         'askwelldone' => 0,
         'welldonemin' => 10,
+        // Release 1.0.3, part B (SPEC 23.1, 23.4): justifications read by teachers only, the privacy minimum of the
+        // consolidated feedback, the nominations of rounds rated within the team. Rounds made before keep 0, 1 and 0.
+        'justifyprivate' => 1,
+        'feedbackmin' => 2,
+        'nominations' => 1,
         'duedelay' => 7 * DAYSECS,
         'cutoffdelay' => DAYSECS,
     ];
@@ -116,6 +121,7 @@ class round_settings {
         'minraters' => [0, 100],
         'minraterspct' => [0, 100],
         'capfactor' => [0, 10],
+        'feedbackmin' => [1, 10],
     ];
 
     /**
@@ -210,6 +216,8 @@ class round_settings {
         $round = new stdClass();
         $round->enabled = 1;
         $round->countsforgrade = 1;
+        // A cross-team round's reviews go into the review mark unless the teacher leaves it out (R103-B-35).
+        $round->reviewmark = 1;
         $round->groupingid = 0;
         $round->rulesmode = 'preset';
         $round->opentrigger = 'date';
@@ -296,7 +304,7 @@ class round_settings {
         }
         foreach (
             ['enabled', 'countsforgrade', 'allownotobserved', 'showposition', 'reliabilityweight', 'allowmutual',
-                'notifynewpairs', 'askwelldone', 'capfactorlate'] as $field
+                'notifynewpairs', 'askwelldone', 'capfactorlate', 'justifyprivate', 'nominations', 'reviewmark'] as $field
         ) {
             if (isset($data->$field)) {
                 $data->$field = empty($data->$field) ? 0 : 1;
@@ -308,6 +316,10 @@ class round_settings {
         if (isset($data->opentrigger) && $data->opentrigger === 'date') {
             $data->opentriggerref = 0;
         }
+        if (isset($data->subnet)) {
+            // The required network address (SPEC 22.9), stored trimmed and joined by ", " (DECISIONS R103-17).
+            $data->subnet = \mod_contribution\local\participation\network::normalise((string)$data->subnet);
+        }
         if (isset($data->allownotobserved) && !$data->allownotobserved && !self::is_locked('notobservedcap')) {
             // Off, the cap means nothing; a cap the site locks keeps its value, so the box can be ticked later (#25).
             $data->notobservedcap = 0;
@@ -318,7 +330,7 @@ class round_settings {
             }
         }
         foreach (
-            ['notobservedcap', 'justifymin', 'welldonemin', 'minraters', 'minraterspct', 'gates',
+            ['notobservedcap', 'justifymin', 'welldonemin', 'minraters', 'minraterspct', 'gates', 'feedbackmin',
                 'groupingid', 'opentriggerref', 'timeopen', 'timedue', 'timecutoff', 'timerelease'] as $field
         ) {
             if (isset($data->$field)) {
@@ -392,6 +404,10 @@ class round_settings {
         if ($release && $cutoff && $release < $cutoff) {
             $errors['timerelease'] = get_string('err_release_beforecutoff', 'mod_contribution');
         }
+        // The required network address (SPEC 22.9): a list core's address_in_subnet() reads, item by item (R103-17).
+        if ($error = \mod_contribution\local\participation\network::refusal((string)($data['subnet'] ?? ''))) {
+            $errors['subnet'] = get_string($error, 'mod_contribution');
+        }
         if ($trigger === 'afterround') {
             $ref = (int)($data['opentriggerref'] ?? 0);
             $valid = $ref && $ref !== (int)($existing->id ?? 0)
@@ -417,6 +433,16 @@ class round_settings {
             }
             if ($cutoff && $minute($cutoff) < $minute($existing->timecutoff)) {
                 $errors['timecutoff'] = get_string('err_locked_extendonly', 'mod_contribution');
+            }
+            // A finished round's due date and cut-off no longer change (F-2): moving them reopens nothing and would
+            // judge the raters by dates the round never had. More time is given by reopening it with new dates, or
+            // to one student or team by an override.
+            if (\mod_contribution\local\calculation\engine::finished($existing)) {
+                foreach (['timedue' => $due, 'timecutoff' => $cutoff] as $field => $value) {
+                    if ($value && $minute($value) !== $minute($existing->$field)) {
+                        $errors[$field] = get_string('err_finished_dates', 'mod_contribution');
+                    }
+                }
             }
         }
 
@@ -447,6 +473,10 @@ class round_settings {
             if (!self::within_limits($field, $data[$field] ?? 0)) {
                 $errors[$field] = get_string('err_justifymin', 'mod_contribution');
             }
+        }
+        // The privacy minimum of the consolidated feedback (SPEC 23.1).
+        if (!self::within_limits('feedbackmin', $data['feedbackmin'] ?? 1)) {
+            $errors['feedbackmin'] = get_string('err_feedbackmin', 'mod_contribution');
         }
 
         // Participation.

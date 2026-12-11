@@ -665,7 +665,8 @@ class appeals {
      * @throws refused appeals_err_busy when another change holds the lock.
      */
     protected static function locked(string $key, callable $change) {
-        $lock = \core\lock\lock_config::get_lock_factory('mod_contribution')->get_lock($key, 5);
+        // The activity locks' factory, kept for the request: a change of the same appeal made meanwhile is refused.
+        $lock = \mod_contribution\local\round\activity_lock::factory()->get_lock($key, 5);
         if (!$lock) {
             throw new refused('appeals_err_busy');
         }

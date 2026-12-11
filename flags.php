@@ -58,6 +58,9 @@ $filters = \mod_contribution\output\flags_page::clean_filters([
     'roundid' => optional_param('roundid', 0, PARAM_INT),
     'checktype' => optional_param('checktype', '', PARAM_ALPHA),
     'groupid' => optional_param('groupid', 0, PARAM_INT),
+    'severity' => optional_param('severity', '', PARAM_ALPHA),
+    'minsize' => optional_param('minsize', 0, PARAM_INT),
+    'sort' => optional_param('sort', '', PARAM_ALPHA),
 ]);
 $page = optional_param('page', 0, PARAM_INT);
 $url = new moodle_url('/mod/contribution/flags.php', ['id' => $cm->id]);
@@ -77,6 +80,27 @@ if ($do !== '') {
     }
     if (!in_array($feature, features::PERSON_FEATURES, true)) {
         features::require_feature($feature, $contribution, $cm, $context, $viewer);
+    }
+    if ($do === 'decide' || $do === 'undo') {
+        // One decision for a cluster or a selection, and its undoing (SPEC 23.8): local\integrity\decisions decides.
+        $back = new moodle_url($url, array_filter($filters));
+        $result = $do === 'decide'
+            ? \mod_contribution\local\integrity\decision_request::decide(
+                $contribution,
+                $cm,
+                $context,
+                $viewer,
+                $allowed,
+                $filters,
+                $back
+            )
+            : \mod_contribution\local\integrity\decision_request::undo($contribution, $cm, $context, $viewer, $allowed, $back);
+        echo $OUTPUT->header();
+        echo $OUTPUT->heading(get_string('decision_title_' . $do, 'mod_contribution'));
+        echo $OUTPUT->render(new \mod_contribution\output\help_panel('flagsdecide'));
+        echo $result;
+        echo $OUTPUT->footer();
+        exit;
     }
     $flagid = required_param('flagid', PARAM_INT);
     $flag = flag_store::get($contribution, $allowed, $flagid);

@@ -41,6 +41,13 @@
         <FIELD NAME="completionack" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Completion: acknowledge the released results (15.1, M7)"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="reviewweight" TYPE="number" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="2" COMMENT="Percent of the grade taken from the cross-team review mark (SPEC 23.9, RB-11b); 0 = off"/>
+        <FIELD NAME="showdistribution" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Results page: the student's own factor on the class histogram after release (SPEC 23.10)"/>
+        <FIELD NAME="reviewpool" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="team" SEQUENCE="false" COMMENT="Who a review mark is compared with: team (each cross-team round, one team) or class (RB-11b)"/>
+        <FIELD NAME="reviewmin" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="3" SEQUENCE="false" COMMENT="Fewest reviews for a review mark (RB-11b)"/>
+        <FIELD NAME="reviewsdk" TYPE="number" LENGTH="5" NOTNULL="true" DEFAULT="1" SEQUENCE="false" DECIMALS="2" COMMENT="Weight of the reviews' spread in the ranked score (RB-11b)"/>
+        <FIELD NAME="reviewfloor" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Whether review marks have a floor (RB-11b)"/>
+        <FIELD NAME="reviewfloormark" TYPE="number" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="5" COMMENT="The teacher's floor of the review mark, on the grade's scale (RB-11b)"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
@@ -112,6 +119,12 @@
         <FIELD NAME="releasedtime" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="When the round's results were released (12.3); 0 = not released"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="subnet" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Required network address: addresses and ranges as core's address_in_subnet() reads them; empty or null = no restriction (SPEC 22.9)"/>
+        <FIELD NAME="justifyprivate" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 when the justifications are read by teachers only (SPEC 23.1); rounds made before 1.0.3 keep 0"/>
+        <FIELD NAME="feedbackmin" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="The privacy minimum: raters who gave a person feedback before it is shown (1 to 10, SPEC 23.1)"/>
+        <FIELD NAME="feedbackseed" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The seed of the order of the consolidated feedback, stored at release; 0 = taken from the id and release time"/>
+        <FIELD NAME="nominations" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 when raters make the two confidential nominations (SPEC 23.4)"/>
+        <FIELD NAME="reviewmark" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="1 when a cross-team round's reviews go into the review mark (SPEC 23.9, R103-B-35)"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
@@ -337,6 +350,7 @@
         <FIELD NAME="orderchanged" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="lateminutes" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="qualityflags" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON list of the quality check's reason codes (9.7)"/>
+        <FIELD NAME="flatreason" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON card key => the rater's line confirming a (nearly) equal split (SPEC 23.5, C3)"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
@@ -359,6 +373,9 @@
         <FIELD NAME="justification" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="justificationformat" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="feedback" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON keyed by prompt"/>
+        <FIELD NAME="proposal" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="The points the evidence answers proposed (SPEC 23.3); null = no proposal"/>
+        <FIELD NAME="proposalreason" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Why the points differ from the proposal beyond the tolerance"/>
+        <FIELD NAME="showntext" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="The comment texts the person rated was shown at the round's last release (JSON: justification, feedback); null: none shown yet; SPEC 23.1"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
@@ -429,6 +446,8 @@
         <FIELD NAME="timereviewed" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="groupid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The team the flag is about, for teachers limited to their groups (M6-D3); 0 = none"/>
         <FIELD NAME="actions" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON list of the teachers' actions on the flag: action, userid, time, note and what it did (Section 11)"/>
+        <FIELD NAME="clusterid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The cluster of linked students: the smallest flag id of its connected group (SPEC 23.8); 0 = not worked out yet"/>
+        <FIELD NAME="clustersize" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="How many students the flag's cluster links"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
@@ -436,6 +455,7 @@
       </KEYS>
       <INDEXES>
         <INDEX NAME="status" UNIQUE="false" FIELDS="status"/>
+        <INDEX NAME="clusterid" UNIQUE="false" FIELDS="clusterid"/>
       </INDEXES>
     </TABLE>
     <TABLE NAME="contribution_result" COMMENT="Calculated results per user, per round, per criterion and final (written from M4)">
@@ -543,6 +563,7 @@
         <FIELD NAME="decisionnote" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timedecided" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="decisionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The decision on a cluster, a selection or a team this row belongs to (contribution_decision); 0 = none"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
@@ -552,6 +573,7 @@
       </KEYS>
       <INDEXES>
         <INDEX NAME="status" UNIQUE="false" FIELDS="status"/>
+        <INDEX NAME="decisionid" UNIQUE="false" FIELDS="decisionid"/>
       </INDEXES>
     </TABLE>
     <TABLE NAME="contribution_appeal" COMMENT="Student appeals (written from M6)">
@@ -674,6 +696,107 @@
       <INDEXES>
         <INDEX NAME="kind-entry" UNIQUE="false" FIELDS="kind, entryid"/>
       </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_dateoverride" COMMENT="Other dates of a round for one student (userid) or one team (groupid), as quiz overrides; a date left null follows the round; SPEC 22">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The student of a student override; 0 for a team override"/>
+        <FIELD NAME="groupid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The team of a team override; 0 for a student override"/>
+        <FIELD NAME="timeopen" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="The opening; null: as the round"/>
+        <FIELD NAME="timedue" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="The due date; null: as the round"/>
+        <FIELD NAME="timecutoff" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="The cut-off; null: as the round"/>
+        <FIELD NAME="subnetmode" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="round" SEQUENCE="false" COMMENT="The network address: round (follow the round), none (no restriction) or own (the list in subnet)"/>
+        <FIELD NAME="subnet" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="The override's own list of network addresses (subnetmode own)"/>
+        <FIELD NAME="reason" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Why, as the teacher noted it"/>
+        <FIELD NAME="opennotified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="When the notice of an own opening later than the round's went to its people; 0 = not yet"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Who saved it last"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="roundid" TYPE="foreign" FIELDS="roundid" REFTABLE="contribution_round" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="groupid" TYPE="foreign" FIELDS="groupid" REFTABLE="groups" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="roundid-userid-groupid" UNIQUE="true" FIELDS="roundid, userid, groupid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_question" COMMENT="Evidence questions of a round, each answered per person rated on four anchored levels (SPEC 23.3)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="roundid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="sortorder" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="text" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="The question"/>
+        <FIELD NAME="anchors" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON list of four lines: what never, sometimes, mostly and always mean"/>
+        <FIELD NAME="weight" TYPE="number" LENGTH="6" NOTNULL="true" DEFAULT="1" SEQUENCE="false" DECIMALS="3"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="roundid" TYPE="foreign" FIELDS="roundid" REFTABLE="contribution_round" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="round-sortorder" UNIQUE="false" FIELDS="roundid, sortorder"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_answer" COMMENT="A rater's answer to an evidence question about one person rated (SPEC 23.3)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="submissionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="allocationid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="level" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 never, 1 sometimes, 2 mostly, 3 always"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="submissionid" TYPE="foreign" FIELDS="submissionid" REFTABLE="contribution_submission" REFFIELDS="id"/>
+        <KEY NAME="allocationid" TYPE="foreign" FIELDS="allocationid" REFTABLE="contribution_allocation" REFFIELDS="id"/>
+        <KEY NAME="questionid" TYPE="foreign" FIELDS="questionid" REFTABLE="contribution_question" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="submission-allocation-question" UNIQUE="true" FIELDS="submissionid, allocationid, questionid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_nomination" COMMENT="A rater's confidential nominations in a round: who contributed most, who they would want on their next team (SPEC 23.4)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="submissionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="kind" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="most or next"/>
+        <FIELD NAME="rateeid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The team-mate named; 0 = I would rather not say"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="submissionid" TYPE="foreign" FIELDS="submissionid" REFTABLE="contribution_submission" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="submission-kind" UNIQUE="true" FIELDS="submissionid, kind"/>
+        <INDEX NAME="rateeid" UNIQUE="false" FIELDS="rateeid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="contribution_decision" COMMENT="One decision on a cluster of flags, a selection or a team, applied in one step and undone as one (SPEC 23.8, 23.9)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="contributionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="kind" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="dismiss, excludemutual, excludeall, lessweight, reviewfactor, message, propose, teammark"/>
+        <FIELD NAME="groupid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The team of a team decision; 0 otherwise"/>
+        <FIELD NAME="members" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON list of the students the decision concerns"/>
+        <FIELD NAME="flags" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON list of the flags it decided"/>
+        <FIELD NAME="params" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON of what it did: weights, counts, refusals"/>
+        <FIELD NAME="note" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="The teacher's note, the reason of every change it made"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="applied" SEQUENCE="false" COMMENT="applied or undone"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Who decided"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="undoneby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timeundone" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="contributionid" TYPE="foreign" FIELDS="contributionid" REFTABLE="contribution" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
     </TABLE>
   </TABLES>
 </XMLDB>

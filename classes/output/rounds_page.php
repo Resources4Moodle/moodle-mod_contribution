@@ -47,16 +47,20 @@ class rounds_page implements renderable, templatable {
     protected $contribution;
     /** @var context_module The activity's context. */
     protected $context;
+    /** @var int The round whose dialogue opens at once (editround=, SPEC 22.6), or 0. */
+    protected $openround;
 
     /**
      * Sets up the page.
      *
      * @param stdClass $contribution The activity.
      * @param context_module $context The activity's context.
+     * @param int $openround The round whose dialogue opens at once, or 0.
      */
-    public function __construct(stdClass $contribution, context_module $context) {
+    public function __construct(stdClass $contribution, context_module $context, int $openround = 0) {
         $this->contribution = $contribution;
         $this->context = $context;
+        $this->openround = $openround;
     }
 
     /**
@@ -76,6 +80,9 @@ class rounds_page implements renderable, templatable {
 
         $items = [];
         $format = get_string('strftimedatetimeshort', 'langconfig');
+        $overrides = features::can('dateoverrides', $this->contribution, $cm, $this->context, (int)$USER->id);
+        $allowed = \mod_contribution\local\group_access::allowed_groups($cm, (int)$USER->id);
+        $openround = 0;
         foreach ($rounds as $index => $round) {
             $typename = isset($types[$round->roundtype]) ? $types[$round->roundtype]->get_name() : s($round->roundtype);
             $locked = lifecycle::is_locked($round);
@@ -83,7 +90,21 @@ class rounds_page implements renderable, templatable {
             $status = $statuses->rounds[(int)$round->id];
             // The same count as the round's chip, with excused raters apart (audit item #64).
             [$done, $raters, $excused] = $locked ? status::submitted_counts($round) : [0, 0, 0];
+            // Visible buttons (SPEC 22.6): the round's dialogue, and its overrides with their count.
+            $canedit = features::can('round_edit', $this->contribution, $cm, $this->context, (int)$USER->id, $round);
+            if ($canedit && (int)$round->id === $this->openround) {
+                $openround = (int)$round->id;
+            }
             $items[] = [
+                'canedit' => $canedit,
+                'editurl' => $canedit ? (new moodle_url('/mod/contribution/view.php', ['id' => $cmid, 'action' => 'rounds',
+                    'editround' => $round->id]))->out(false) : null,
+                'overridesurl' => $overrides ? (new moodle_url('/mod/contribution/overrides.php', ['id' => $cmid,
+                    'roundid' => $round->id]))->out(false) : null,
+                'overridescount' => $overrides ? \mod_contribution\local\participation\date_overrides::count_for_round(
+                    $round,
+                    $allowed
+                ) : 0,
                 'id' => (int)$round->id,
                 'name' => $name,
                 'typename' => $typename,
@@ -108,6 +129,7 @@ class rounds_page implements renderable, templatable {
         }
         return [
             'cmid' => $cmid,
+            'openround' => $openround,
             'selectclass' => theme_classes::select(),
             'canmanage' => $canmanage,
             'hasrounds' => !empty($items),

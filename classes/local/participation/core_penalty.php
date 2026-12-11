@@ -42,13 +42,41 @@ class core_penalty {
     /** @var string Core's penalty manager (Moodle 5.0 and later). */
     const MANAGER = '\core_grades\penalty_manager';
 
+    /** @var string|null The class asked instead of core's manager, in a unit test only (as on 4.5, or one that fails). */
+    protected static $manager = null;
+
+    /**
+     * Sets the class asked instead of core's penalty manager, for a unit test; null for core's again.
+     *
+     * @param string|null $class The class.
+     * @return void
+     */
+    public static function set_manager_for_testing(?string $class): void {
+        if (!defined('PHPUNIT_TEST') || !PHPUNIT_TEST) {
+            // @codeCoverageIgnoreStart
+            // Refuses outside unit tests; PHPUnit cannot reach it.
+            throw new \coding_exception('Only for unit tests');
+            // @codeCoverageIgnoreEnd
+        }
+        self::$manager = $class;
+    }
+
+    /**
+     * The penalty manager's class.
+     *
+     * @return string
+     */
+    protected static function manager(): string {
+        return self::$manager ?? self::MANAGER;
+    }
+
     /**
      * Whether this Moodle has core grade penalties at all.
      *
      * @return bool
      */
     public static function supported(): bool {
-        return defined('FEATURE_GRADE_HAS_PENALTY') && class_exists(self::MANAGER);
+        return defined('FEATURE_GRADE_HAS_PENALTY') && class_exists(self::manager());
     }
 
     /**
@@ -62,7 +90,7 @@ class core_penalty {
             return false;
         }
         try {
-            $manager = self::MANAGER;
+            $manager = self::manager();
             if (!$manager::is_penalty_enabled_for_module('contribution')) {
                 return false;
             }
@@ -128,7 +156,7 @@ class core_penalty {
             return 0;
         }
         $dates = self::dates_for($contribution, $userids);
-        $manager = self::MANAGER;
+        $manager = self::manager();
         $asked = 0;
         foreach ($userids as $userid) {
             [$submitted, $due] = $dates[(int)$userid] ?? [time(), time()];

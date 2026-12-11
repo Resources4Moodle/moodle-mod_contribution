@@ -71,6 +71,25 @@ if ($refusal === 'err_rate_blocked') {
     echo $OUTPUT->footer();
     exit;
 }
+if ($refusal === 'err_rate_network' || $refusal === 'err_feature_state') {
+    // The round's required network address, or the student's own opening still to come (SPEC 22.9, 22.3 (a)): a plain
+    // message that names the round (never the addresses), and the way back.
+    $dates = \mod_contribution\local\participation\dates::for_user($round, (int)$USER->id);
+    $key = $refusal === 'err_rate_network' ? 'rate_network'
+        : (\mod_contribution\local\participation\dates::opens_later($round, $dates) ? 'rate_opensown' : null);
+    if ($key) {
+        echo $OUTPUT->header();
+        echo $OUTPUT->heading(format_string($round->name));
+        echo $OUTPUT->notification(
+            get_string($key, 'mod_contribution', (object)['round' => format_string($round->name),
+            'open' => userdate((int)$dates->open, get_string('strftimedatetimeshort', 'langconfig'))]),
+            \core\output\notification::NOTIFY_WARNING
+        );
+        echo $OUTPUT->continue_button(new moodle_url('/mod/contribution/view.php', ['id' => $cm->id]));
+        echo $OUTPUT->footer();
+        exit;
+    }
+}
 \mod_contribution\local\features::require_feature('rate', $contribution, $cm, $context, (int)$USER->id, $round);
 
 $task = task::for_rater($contribution, $round, $context, (int)$USER->id);
@@ -86,20 +105,21 @@ if (($raw = data_submitted()) && ($action !== '' || $move !== '')) {
     require_sesskey();
     // The form's arrays are nested (list[card][criterion], feedback[pair][prompt]); form_data checks every key.
     $post = [];
-    foreach (['list', 'value', 'notobserved', 'justification', 'feedback'] as $name) {
+    $names = ['list', 'value', 'notobserved', 'justification', 'feedback', 'answer', 'nominate', 'proposalreason', 'flatreason'];
+    foreach ($names as $name) {
         $post[$name] = form_data::clean_array((array)($raw->$name ?? []));
     }
     if ($move !== '') {
         $post = form_data::apply_move($task, $post, $move);
     }
-    [$values, $notobserved, $texts, $errors] = form_data::from_post($task, $post);
+    [$values, $notobserved, $texts, $errors, $extras] = form_data::from_post($task, $post);
     $submit = $action === 'submit' && $move === '';
     $wassubmitted = $submission && submission::is_submitted((string)$submission->status);
     // A move without scripts saves a draft, except while changing a submission (shown, not saved).
     if (!$errors && ($submit || !$wassubmitted)) {
         try {
             $seconds = optional_param('activeseconds', 0, PARAM_INT);
-            $result = submission::save($task, $values, $notobserved, $texts, $submit, $seconds);
+            $result = submission::save($task, $values, $notobserved, $texts, $submit, $seconds, false, null, $extras);
             $errors = $result->errors;
             if (!$errors && $move === '') {
                 $lowquality = \mod_contribution\local\participation\status::LOWQUALITY;
@@ -126,7 +146,7 @@ if (($raw = data_submitted()) && ($action !== '' || $move !== '')) {
         }
     }
     $submission = submission::get((int)$round->id, (int)$USER->id);
-    $shown = [$values, $notobserved, $texts];
+    $shown = [$values, $notobserved, $texts, $extras];
     $editing = $editing || $wassubmitted;
 }
 

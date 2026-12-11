@@ -19,40 +19,58 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    The integrity flags of the teams the teacher sees (Section 11, M6-D3), the open ones first, with the filters and
-    a page at a time.
+    The integrity flags of the teams the teacher sees (Section 11, M6-D3), as clusters of linked students (SPEC 23.8): each
+    cluster a card with its members, the checks and rounds that link them, its severity, the evidence of who gave whom
+    what against the other raters, and its flags; filters, an order and a page of clusters at a time; checkboxes on the
+    flags and the clusters, "Select every flag that matches the filter", and one decision for the selection; the recent
+    decisions, each with "Undo".
 
     Context variables required for this template:
-    * cmid, actionurl - The page, for the filters' form (sent by GET).
-    * filters - status, roundid, checktype, groupid: each a list of {value, label, selected}.
-    * flags, hasflags - round, team, check, severity, severityclass, found, people (name, url or null), open, state,
-      history ({text}), hashistory, dismissurl, excludeurl, messageurl, matrixurl (each or null), matrixlabel.
-    * opentext, totaltext - How many are open; how many are shown of those the filters find.
-    * paging - The paging bar (HTML), or empty.
+    * cmid, sesskey, actionurl - The page and its forms.
+    * filters - status, roundid, checktype, groupid, severity, minsize, sort: each a list of {value, label, selected}.
+    * filtervalues - [{name, value}]: the filters in force, carried with a decision.
+    * clusters, hasflags - clusterid, id, severity, severityclass, heading, checks, rounds, members ({name, url}),
+      heatmaps ({round, people ({name}), rows ({name, cells ({text, class})})}), flags (flagid, round, team, check,
+      severity, severityclass, found, people (name, url or null), open, state, history ({text}), hashistory, dismissurl,
+      excludeurl, messageurl, matrixurl (each or null), matrixlabel).
+    * kinds - [{value, label}]: the decisions the teacher may make; matchingtext.
+    * opentext, totaltext, paging - How many flags are open; how many clusters are shown; the paging bar (HTML).
+    * decisions - [{text, undourl (or null)}].
 
     Example context (json):
     {
-        "cmid": 5, "actionurl": "https://example.com/mod/contribution/flags.php",
+        "cmid": 5, "sesskey": "abc", "actionurl": "https://example.com/mod/contribution/flags.php",
         "filters": {"status": [{"value": "", "label": "All states", "selected": true}],
             "roundid": [{"value": "", "label": "All rounds", "selected": true}],
             "checktype": [{"value": "", "label": "All checks", "selected": true}],
-            "groupid": [{"value": "", "label": "All teams", "selected": true}]},
-        "flags": [{"round": "Week 2", "team": "Team Red", "check": "Submissions at the same moment",
-            "severity": "Note", "severityclass": "info",
-            "found": "3 raters of Team Red submitted within 40 seconds of each other.",
-            "people": [{"name": "Sam Student", "url": "https://example.com/"}], "open": true, "state": "Open",
-            "history": [{"text": "Terry Teacher wrote to 3 people on 1 December 2026: Please see me after class."}],
-            "hashistory": true,
-            "dismissurl": "https://example.com/", "excludeurl": "https://example.com/", "messageurl": "https://example.com/",
-            "matrixurl": "https://example.com/", "matrixlabel": "See the allocation of Team Red"}],
+            "groupid": [{"value": "", "label": "All teams", "selected": true}],
+            "severity": [{"value": "", "label": "Any severity", "selected": true}],
+            "minsize": [{"value": "", "label": "Any size", "selected": true}],
+            "sort": [{"value": "", "label": "Most severe first", "selected": true}]},
+        "filtervalues": [{"name": "status", "value": "open"}],
+        "clusters": [{"clusterid": 7, "id": "mod_contribution-cluster-7", "severity": "High", "severityclass": "danger",
+            "heading": "3 students, 2 flags, 1 round", "checks": "Favour", "rounds": "Week 2",
+            "members": [{"name": "Sam Student", "url": "https://example.com/"}],
+            "heatmaps": [{"round": "Week 2", "people": [{"name": "Sam"}, {"name": "Sue"}],
+                "rows": [{"name": "Sam", "cells": [{"text": "-", "class": ""}, {"text": "+0.40", "class": "mod_contribution-heat-up"}]}]}],
+            "flags": [{"flagid": 11, "round": "Week 2", "team": "Team Red", "check": "Favour",
+                "severity": "High", "severityclass": "danger",
+                "found": "Sam and Sue rated each other far above how the other raters rated them.",
+                "people": [{"name": "Sam Student", "url": "https://example.com/"}], "open": true, "state": "Open",
+                "history": [], "hashistory": false,
+                "dismissurl": "https://example.com/", "excludeurl": null, "messageurl": "https://example.com/",
+                "matrixurl": null, "matrixlabel": "See the allocation of Team Red"}]}],
         "hasflags": true,
+        "kinds": [{"value": "dismiss", "label": "Dismiss with a note"}],
+        "matchingtext": "Select every flag that matches the filter (2 flags)",
         "opentext": "Open: 1",
-        "totaltext": "Showing 1 of 1",
-        "paging": ""
+        "totaltext": "Showing 1 of 1 clusters",
+        "paging": "",
+        "decisions": [{"text": "Terry Teacher dismissed 2 flags on 1 December 2026.", "undourl": "https://example.com/"}]
     }
 }}
-<div data-region="mod_contribution-flags">
-    <form method="get" action="{{actionurl}}" class="form-inline d-flex flex-wrap align-items-end mb-3" id="mod_contribution-flagfilters">
+<div id="mod_contribution-flags" data-region="mod_contribution-flags">
+    <form method="get" action="{{actionurl}}" class="d-flex flex-wrap align-items-end mb-3" id="mod_contribution-flagfilters">
         <input type="hidden" name="id" value="{{cmid}}">
         <div class="me-2 mb-2">
             <label for="mod_contribution-flagfilter-status" class="d-block">{{#str}}flags_filter_state, mod_contribution{{/str}}</label>
@@ -78,6 +96,24 @@
                 {{#filters.groupid}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/filters.groupid}}
             </select>
         </div>
+        <div class="me-2 mb-2">
+            <label for="mod_contribution-flagfilter-severity" class="d-block">{{#str}}flags_filter_severity, mod_contribution{{/str}}</label>
+            <select name="severity" id="mod_contribution-flagfilter-severity" class="{{selectclass}}">
+                {{#filters.severity}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/filters.severity}}
+            </select>
+        </div>
+        <div class="me-2 mb-2">
+            <label for="mod_contribution-flagfilter-minsize" class="d-block">{{#str}}flags_filter_minsize, mod_contribution{{/str}}</label>
+            <select name="minsize" id="mod_contribution-flagfilter-minsize" class="{{selectclass}}">
+                {{#filters.minsize}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/filters.minsize}}
+            </select>
+        </div>
+        <div class="me-2 mb-2">
+            <label for="mod_contribution-flagfilter-sort" class="d-block">{{#str}}flags_sort, mod_contribution{{/str}}</label>
+            <select name="sort" id="mod_contribution-flagfilter-sort" class="{{selectclass}}">
+                {{#filters.sort}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/filters.sort}}
+            </select>
+        </div>
         <div class="mb-2">
             <button type="submit" class="btn btn-secondary">{{#str}}flags_filter, mod_contribution{{/str}}</button>
         </div>
@@ -87,47 +123,119 @@
         <p>{{#str}}flags_none, mod_contribution{{/str}}</p>
     {{/hasflags}}
     {{#hasflags}}
-        <div class="table-responsive">
-            <table class="generaltable table" id="mod_contribution-flags">
-                <caption class="mod_contribution-sr-only">{{#str}}flags_title, mod_contribution{{/str}}</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">{{#str}}flags_round, mod_contribution{{/str}}</th>
-                        <th scope="col">{{#str}}flags_team, mod_contribution{{/str}}</th>
-                        <th scope="col">{{#str}}flags_check, mod_contribution{{/str}}</th>
-                        <th scope="col">{{#str}}flags_found, mod_contribution{{/str}}</th>
-                        <th scope="col">{{#str}}flags_people, mod_contribution{{/str}}</th>
-                        <th scope="col">{{#str}}flags_state, mod_contribution{{/str}}</th>
-                        <th scope="col">{{#str}}flags_actions, mod_contribution{{/str}}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {{#flags}}
-                        <tr data-flag-open="{{#open}}1{{/open}}{{^open}}0{{/open}}">
-                            <td>{{round}}</td>
-                            <td>{{team}}</td>
-                            <td>{{check}} <span class="badge bg-{{severityclass}} badge-{{severityclass}}">{{severity}}</span></td>
-                            <td>{{found}}</td>
-                            <td>{{#people}}<div>{{#url}}<a href="{{url}}">{{name}}</a>{{/url}}{{^url}}{{name}}{{/url}}</div>{{/people}}</td>
-                            <td>
-                                {{state}}
-                                {{#hashistory}}
-                                    <ul class="list-unstyled small mt-1 mb-0">
-                                        {{#history}}<li>{{text}}</li>{{/history}}
-                                    </ul>
-                                {{/hashistory}}
-                            </td>
-                            <td>
-                                {{#dismissurl}}<a class="btn btn-sm btn-secondary mb-1" href="{{dismissurl}}">{{#str}}flags_dismiss, mod_contribution{{/str}}</a>{{/dismissurl}}
-                                {{#excludeurl}}<a class="btn btn-sm btn-secondary mb-1" href="{{excludeurl}}">{{#str}}flags_exclude, mod_contribution{{/str}}</a>{{/excludeurl}}
-                                {{#messageurl}}<a class="btn btn-sm btn-secondary mb-1" href="{{messageurl}}">{{#str}}flags_message, mod_contribution{{/str}}</a>{{/messageurl}}
-                                {{#matrixurl}}<a class="btn btn-sm btn-link mb-1" href="{{matrixurl}}">{{matrixlabel}}</a>{{/matrixurl}}
-                            </td>
-                        </tr>
-                    {{/flags}}
-                </tbody>
-            </table>
-        </div>
-        {{{paging}}}
+    <form method="post" action="{{actionurl}}" id="mod_contribution-flagdecision">
+        <input type="hidden" name="id" value="{{cmid}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="do" value="decide">
+        {{#filtervalues}}<input type="hidden" name="{{name}}" value="{{value}}">{{/filtervalues}}
+        <fieldset class="card card-body mb-3" data-region="mod_contribution-decisionpanel">
+            <legend class="h6 mb-2">{{#str}}decision_title, mod_contribution{{/str}}</legend>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="matchall" value="1" id="mod_contribution-matchall">
+                <label class="form-check-label" for="mod_contribution-matchall">{{matchingtext}}</label>
+            </div>
+            <div class="d-flex flex-wrap align-items-end">
+                <div class="me-2 mb-2">
+                    <label for="mod_contribution-decisionkind" class="d-block">{{#str}}decision_kind, mod_contribution{{/str}}</label>
+                    <select name="kind" id="mod_contribution-decisionkind" class="{{selectclass}}">
+                        {{#kinds}}<option value="{{value}}">{{label}}</option>{{/kinds}}
+                    </select>
+                </div>
+                <div class="me-2 mb-2">
+                    <label for="mod_contribution-decisionweight" class="d-block">{{#str}}decision_weight, mod_contribution{{/str}}</label>
+                    <input type="number" class="form-control" name="weight" id="mod_contribution-decisionweight" value="0.5" min="0.1" max="0.9" step="0.1">
+                </div>
+                <div class="form-check me-2 mb-2">
+                    <input class="form-check-input" type="checkbox" name="propose" value="1" id="mod_contribution-decisionpropose">
+                    <label class="form-check-label" for="mod_contribution-decisionpropose">{{#str}}decision_propose, mod_contribution{{/str}}</label>
+                </div>
+            </div>
+            <label for="mod_contribution-decisionnote">{{#str}}decision_note, mod_contribution{{/str}}</label>
+            <textarea class="form-control mb-2" rows="2" name="note" id="mod_contribution-decisionnote"></textarea>
+            <div><button type="submit" class="btn btn-primary">{{#str}}decision_go, mod_contribution{{/str}}</button></div>
+        </fieldset>
+        {{#clusters}}
+            <section class="card mb-3" id="{{id}}" data-region="mod_contribution-cluster" aria-labelledby="{{id}}-title">
+                <div class="card-body">
+                    <h3 class="h5 card-title" id="{{id}}-title">
+                        <span class="badge bg-{{severityclass}} badge-{{severityclass}}">{{severity}}</span> {{heading}}
+                    </h3>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="clusters[]" value="{{clusterid}}" id="{{id}}-all" data-action="selectcluster">
+                        <label class="form-check-label" for="{{id}}-all">{{#str}}cluster_select, mod_contribution{{/str}}</label>
+                    </div>
+                    <p class="mb-1 small">{{#str}}cluster_checks, mod_contribution, {{checks}}{{/str}} {{#str}}cluster_rounds, mod_contribution, {{rounds}}{{/str}}</p>
+                    <p class="mb-2">{{#str}}cluster_members, mod_contribution{{/str}}
+                        {{#members}}<span class="me-2">{{#url}}<a href="{{url}}">{{name}}</a>{{/url}}{{^url}}{{name}}{{/url}}</span>{{/members}}
+                    </p>
+                    {{#heatmaps}}
+                        <div class="table-responsive mb-2">
+                            <table class="table table-sm table-bordered mb-0" data-region="mod_contribution-heatmap">
+                                <caption>{{#str}}cluster_heatmap, mod_contribution, {{round}}{{/str}}</caption>
+                                <thead><tr><th scope="col">{{#str}}cluster_heatmap_rater, mod_contribution{{/str}}</th>{{#people}}<th scope="col">{{name}}</th>{{/people}}</tr></thead>
+                                <tbody>
+                                    {{#rows}}<tr><th scope="row">{{name}}</th>{{#cells}}<td class="{{class}}">{{text}}</td>{{/cells}}</tr>{{/rows}}
+                                </tbody>
+                            </table>
+                        </div>
+                    {{/heatmaps}}
+                    <div class="table-responsive">
+                        <table class="generaltable table mod_contribution-flagtable" data-region="mod_contribution-flagtable">
+                            <caption class="mod_contribution-sr-only">{{heading}}</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col"><span class="mod_contribution-sr-only">{{#str}}flags_select, mod_contribution{{/str}}</span></th>
+                                    <th scope="col">{{#str}}flags_round, mod_contribution{{/str}}</th>
+                                    <th scope="col">{{#str}}flags_team, mod_contribution{{/str}}</th>
+                                    <th scope="col">{{#str}}flags_check, mod_contribution{{/str}}</th>
+                                    <th scope="col">{{#str}}flags_found, mod_contribution{{/str}}</th>
+                                    <th scope="col">{{#str}}flags_people, mod_contribution{{/str}}</th>
+                                    <th scope="col">{{#str}}flags_state, mod_contribution{{/str}}</th>
+                                    <th scope="col">{{#str}}flags_actions, mod_contribution{{/str}}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#flags}}
+                                    <tr data-flag-open="{{#open}}1{{/open}}{{^open}}0{{/open}}">
+                                        <td><input type="checkbox" name="flagids[]" value="{{flagid}}" id="mod_contribution-flag-{{flagid}}" aria-label="{{found}}"></td>
+                                        <td>{{round}}</td>
+                                        <td>{{team}}</td>
+                                        <td>{{check}} <span class="badge bg-{{severityclass}} badge-{{severityclass}}">{{severity}}</span></td>
+                                        <td>{{found}}</td>
+                                        <td>{{#people}}<div>{{#url}}<a href="{{url}}">{{name}}</a>{{/url}}{{^url}}{{name}}{{/url}}</div>{{/people}}</td>
+                                        <td>
+                                            {{state}}
+                                            {{#hashistory}}
+                                                <ul class="list-unstyled small mt-1 mb-0">
+                                                    {{#history}}<li>{{text}}</li>{{/history}}
+                                                </ul>
+                                            {{/hashistory}}
+                                        </td>
+                                        <td>
+                                            {{#dismissurl}}<a class="btn btn-sm btn-secondary mb-1" href="{{dismissurl}}">{{#str}}flags_dismiss, mod_contribution{{/str}}</a>{{/dismissurl}}
+                                            {{#excludeurl}}<a class="btn btn-sm btn-secondary mb-1" href="{{excludeurl}}">{{#str}}flags_exclude, mod_contribution{{/str}}</a>{{/excludeurl}}
+                                            {{#messageurl}}<a class="btn btn-sm btn-secondary mb-1" href="{{messageurl}}">{{#str}}flags_message, mod_contribution{{/str}}</a>{{/messageurl}}
+                                            {{#matrixurl}}<a class="btn btn-sm btn-link mb-1" href="{{matrixurl}}">{{matrixlabel}}</a>{{/matrixurl}}
+                                        </td>
+                                    </tr>
+                                {{/flags}}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        {{/clusters}}
+    </form>
+    {{{paging}}}
     {{/hasflags}}
+    {{#decisions.0}}
+        <section class="mt-3" data-region="mod_contribution-decisions" aria-labelledby="mod_contribution-decisions-title">
+            <h3 class="h5" id="mod_contribution-decisions-title">{{#str}}decision_recent, mod_contribution{{/str}}</h3>
+            <ul class="list-unstyled">
+                {{#decisions}}
+                    <li class="border-top py-2">{{text}} {{#undourl}}<a class="btn btn-sm btn-secondary ms-2" href="{{undourl}}">{{#str}}decision_undo, mod_contribution{{/str}}</a>{{/undourl}}</li>
+                {{/decisions}}
+            </ul>
+        </section>
+    {{/decisions.0}}
 </div>

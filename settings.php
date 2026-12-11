@@ -272,6 +272,28 @@ if ($ADMIN->fulltree) {
         PARAM_INT,
         round_settings::LIMITS['welldonemin']
     ));
+    // Release 1.0.3, part B (SPEC 23.1, 23.4): justifications private to teachers, the privacy minimum of the
+    // consolidated feedback, the nominations of within-team rounds; each for new rounds only.
+    $flag(new admin_setting_configcheckbox(
+        'mod_contribution/justifyprivate',
+        new lang_string('justifyprivate', $component),
+        new lang_string('justifyprivate_help', $component),
+        $defaults['justifyprivate']
+    ));
+    $flag($number(
+        'mod_contribution/feedbackmin',
+        new lang_string('feedbackmin', $component),
+        new lang_string('feedbackmin_help', $component),
+        $defaults['feedbackmin'],
+        PARAM_INT,
+        round_settings::LIMITS['feedbackmin']
+    ));
+    $flag(new admin_setting_configcheckbox(
+        'mod_contribution/nominations',
+        new lang_string('nominations', $component),
+        new lang_string('nominations_help', $component),
+        $defaults['nominations']
+    ));
     $flag(new admin_setting_configcheckbox(
         'mod_contribution/allowmutual',
         new lang_string('allowmutual', $component),
@@ -504,6 +526,41 @@ if ($ADMIN->fulltree) {
             $entries::SHOWNAME_ALL => new lang_string('onbehalf_showname_all', $component),
             $entries::SHOWNAME_STAFF => new lang_string('onbehalf_showname_staff', $component),
         ]
+    ));
+
+    // Evidence first (SPEC 23.3): the weight of each of the six questions a new within-team round starts with (0 leaves
+    // it out; the words are language strings), the tolerance of the proposed split, and the class size below which
+    // students do not see the distribution (SPEC 23.10).
+    $settings->add(new admin_setting_heading(
+        'mod_contribution/evidenceheading',
+        new lang_string('settings_evidence', $component),
+        new lang_string('settings_evidence_desc', $component)
+    ));
+    for ($i = 1; $i <= \mod_contribution\local\rating\evidence::DEFAULT_COUNT; $i++) {
+        $settings->add($number(
+            'mod_contribution/evidence_q' . $i,
+            get_string('settings_evidence_q', $component, get_string('evidence_q' . $i, $component)),
+            new lang_string('settings_evidence_q_desc', $component),
+            1,
+            PARAM_FLOAT,
+            [0, 999]
+        ));
+    }
+    $settings->add($number(
+        'mod_contribution/evidence_tolerance',
+        new lang_string('settings_evidence_tolerance', $component),
+        new lang_string('settings_evidence_tolerance_desc', $component),
+        \mod_contribution\local\rating\evidence::TOLERANCE_DEFAULT,
+        PARAM_INT,
+        [0, 100]
+    ));
+    $settings->add($number(
+        'mod_contribution/distribution_min',
+        new lang_string('settings_distribution_min', $component),
+        new lang_string('settings_distribution_min_desc', $component),
+        10,
+        PARAM_INT,
+        [2, 1000]
     ));
 
     // The integrity and collusion checks (Section 11): each on or off, and its thresholds. Flags only (D12).

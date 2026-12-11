@@ -69,6 +69,20 @@ if ($staff) {
 $PAGE->navbar->add(get_string('appeals_title', 'mod_contribution'), $do !== '' ? $url : null);
 $allowed = group_access::allowed_groups($cm, $viewer);
 
+if ($do === 'bulk') {
+    // Several appeals taken into review or rejected with one response (SPEC 23.11): staff who decide appeals; each
+    // appeal checked against its person as on its own.
+    features::require_feature(features::action_feature('appeals.php', $do), $contribution, $cm, $context, $viewer);
+    if (!$staff) {
+        throw new refused('err_feature_capability', null, $url);
+    }
+    \mod_contribution\local\bulk\request::output(
+        \mod_contribution\local\bulk\appeals::from_request($contribution, $cm, $context, $viewer, $allowed),
+        $OUTPUT
+    );
+    exit;
+}
+
 $form = null;
 $heading = get_string('appeals_title', 'mod_contribution');
 $help = 'appeals';
@@ -182,6 +196,10 @@ if ($form) {
     $form->display();
 } else {
     if ($staff) {
+        if (appeals::waiting_count($contribution, $allowed)) {
+            // Several at once (SPEC 23.11).
+            echo \mod_contribution\output\bulk_page::link(new moodle_url($url, ['do' => 'bulk']));
+        }
         echo $OUTPUT->render(new \mod_contribution\output\appeal_queue($contribution, $cm, $context));
     }
     if (has_capability('mod/contribution:appeal', $context, $viewer)) {

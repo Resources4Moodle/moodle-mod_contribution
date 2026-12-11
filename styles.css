@@ -135,3 +135,45 @@
 .mod_contribution-bold {
     font-weight: bold;
 }
+
+/* The rating page's chart of a split against an equal share (SPEC 23.5, C1); the text beside it says the same. */
+.mod_contribution-chart {
+    width: 100%;
+    max-width: 30rem;
+    height: auto;
+}
+
+.mod_contribution-chartbar {
+    fill: #0f6cbf;
+}
+
+.mod_contribution-chartequal {
+    stroke: #1d2125;
+    stroke-width: 2;
+    stroke-dasharray: 4 3;
+}
+
+/* The distribution of factors (SPEC 23.10): bars, the normal curve, the person's own place. */
+.mod_contribution-histbar {
+    fill: #5a7fa6;
+}
+
+.mod_contribution-histcurve {
+    fill: none;
+    stroke: #b52a37;
+    stroke-width: 2;
+}
+
+.mod_contribution-histown {
+    stroke: #1d2125;
+    stroke-width: 3;
+}
+
+/* The evidence heatmap of a cluster (SPEC 23.8): shading as well as the number, never colour alone. */
+.mod_contribution-heat-up {
+    background-color: #f8d7da;
+}
+
+.mod_contribution-heat-down {
+    background-color: #d1e7f0;
+}

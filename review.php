@@ -75,6 +75,28 @@ if ($proposalsview) {
     $PAGE->navbar->add(get_string('review_proposals', 'mod_contribution'));
 }
 
+if ($do === 'team') {
+    // The decisions for one team (SPEC 23.9): everyone's results are needed (feature review, asked above); each change is
+    // checked per person as an override.
+    features::require_feature(features::action_feature('review.php', $do), $contribution, $cm, $context, $viewer);
+    $body = \mod_contribution\local\integrity\team_request::page($contribution, $cm, $context, $viewer, $allowed, $OUTPUT);
+    $PAGE->navbar->add(get_string('teamdecision_title', 'mod_contribution'));
+    echo $OUTPUT->header();
+    echo $OUTPUT->heading(get_string('teamdecision_title', 'mod_contribution'));
+    echo $OUTPUT->render(new \mod_contribution\output\help_panel('teamdecision'));
+    echo $body;
+    echo $OUTPUT->footer();
+    exit;
+}
+if ($do === 'bulk') {
+    // Several results at once (SPEC 23.11): each checked and changed as on the person's page, with its own feature.
+    features::require_feature(features::action_feature('review.php', $do), $contribution, $cm, $context, $viewer);
+    \mod_contribution\local\bulk\request::output(
+        \mod_contribution\local\bulk\review::from_request($contribution, $cm, $context, $viewer, $allowed),
+        $OUTPUT
+    );
+    exit;
+}
 if ($do !== '') {
     // The page's actions and their features: local\features::ACTIONS (the map's entries, audit item #22).
     $feature = features::action_feature('review.php', $do);
@@ -231,6 +253,8 @@ echo $OUTPUT->render(new \mod_contribution\output\help_panel('review'));
 // The list's tabs, buttons and notices: one output class, so its buttons are checked per role (audit item #21).
 $list = new \mod_contribution\output\review_list($contribution, $cm, $context, (int)$flagged);
 echo $OUTPUT->render_from_template('mod_contribution/results_page', $list->export_for_template($OUTPUT));
+// Several results at once (SPEC 23.11).
+echo \mod_contribution\output\bulk_page::link(new moodle_url($url, ['do' => 'bulk']));
 $report = \core_reportbuilder\system_report_factory::create(
     \mod_contribution\reportbuilder\local\systemreports\review::class,
     $context,
@@ -240,4 +264,8 @@ $report = \core_reportbuilder\system_report_factory::create(
     ['flagged' => (int)$flagged]
 );
 echo $report->output();
+// The decisions for one team (SPEC 23.9): the team chooser.
+echo \mod_contribution\output\team_decision_page::chooser($contribution, $cm, $allowed);
+// The distribution of the factors, for the activity and each finished round (SPEC 23.10).
+echo \mod_contribution\output\distribution_section::html($contribution, $context, $OUTPUT, $allowed);
 echo $OUTPUT->footer();

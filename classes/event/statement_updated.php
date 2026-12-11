@@ -89,4 +89,13 @@ class statement_updated extends \core\event\base {
     public static function get_objectid_mapping() {
         return ['db' => 'contribution_statement', 'restore' => \core\event\base::NOT_MAPPED];
     }
+
+    /**
+     * Restore mapping of "other": the event has none.
+     *
+     * @return bool
+     */
+    public static function get_other_mapping() {
+        return false;
+    }
 }

@@ -29,7 +29,8 @@ import {getString} from 'core/str';
 import jQuery from 'jquery';
 
 /**
- * Opens the round form in a dialogue; the page reloads when it is saved.
+ * Opens the round form in a dialogue; the page reloads when it is saved, without the round it was opened for in its
+ * address (editround), so the dialogue does not open again.
  *
  * @param {Number} cmid The course module id.
  * @param {Object} args roundtype for a new round, or roundid.
@@ -43,7 +44,15 @@ const openForm = (cmid, args, title, returnFocus) => {
         modalConfig: {title: title},
         returnFocus: returnFocus,
     });
-    form.addEventListener(form.events.FORM_SUBMITTED, () => window.location.reload());
+    form.addEventListener(form.events.FORM_SUBMITTED, () => {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('editround')) {
+            url.searchParams.delete('editround');
+            window.location.href = url.toString();
+        } else {
+            window.location.reload();
+        }
+    });
     form.show();
 };
 
@@ -98,6 +107,16 @@ export const init = (selector) => {
                 getString('editroundtitle', 'mod_contribution', edit.dataset.roundname), edit);
         }
     });
+
+    // A link from another page (the activity's Settings, its main page) names the round whose dialogue opens at once,
+    // at Basics (SPEC 22.6, 22.7).
+    const openround = parseInt(root.dataset.openround || '0', 10);
+    if (openround > 0) {
+        const edit = root.querySelector('button[data-action="mod_contribution-editround"][data-roundid="' + openround + '"]');
+        if (edit) {
+            openForm(cmid, {roundid: openround}, getString('editroundtitle', 'mod_contribution', edit.dataset.roundname), edit);
+        }
+    }
 
     const rows = root.querySelector('[data-region="mod_contribution-roundrows"]');
     if (rows && rows.querySelector('[data-drag-type="move"]')) {

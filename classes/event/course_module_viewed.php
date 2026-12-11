@@ -43,4 +43,13 @@ class course_module_viewed extends \core\event\course_module_viewed {
     public static function get_objectid_mapping() {
         return ['db' => 'contribution', 'restore' => 'contribution'];
     }
+
+    /**
+     * Restore mapping of "other": the event has none.
+     *
+     * @return bool
+     */
+    public static function get_other_mapping() {
+        return false;
+    }
 }

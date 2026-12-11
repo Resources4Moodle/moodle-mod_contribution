@@ -74,6 +74,17 @@ $PAGE->navbar->add(
 );
 $PAGE->navbar->add(format_string($round->name));
 
+if ($do === 'bulk') {
+    // Several pairs removed at once (SPEC 23.11): each as on its own.
+    $feature = \mod_contribution\local\features::action_feature('allocation.php', $do);
+    \mod_contribution\local\features::require_feature($feature, $contribution, $cm, $context, (int)$USER->id, $round);
+    \mod_contribution\local\bulk\request::output(
+        \mod_contribution\local\bulk\allocation::from_request($contribution, $cm, $context, (int)$USER->id, $allowed),
+        $OUTPUT
+    );
+    exit;
+}
+
 // Remind pending now (Section 9.9) and Add backup raters (Section 9.5), M5: GET asks, the change is a POST.
 if ($do === 'remind' || $do === 'backup') {
     $feature = \mod_contribution\local\features::action_feature('allocation.php', $do);
@@ -245,7 +256,9 @@ if ($canmanage && in_array($round->status, [lifecycle::OPEN, lifecycle::CLOSED],
         $done = get_string('pair_done_' . $data->pairaction, 'mod_contribution');
         redirect($url, $done . new_pairs_notice::sent_message($notified));
     }
-    $forms .= $OUTPUT->heading(get_string('pairs_heading', 'mod_contribution'), 4) . $pairform->render();
+    $forms .= $OUTPUT->heading(get_string('pairs_heading', 'mod_contribution'), 4) . $pairform->render()
+        // Several pairs at once (SPEC 23.11).
+        . \mod_contribution\output\bulk_page::link(new moodle_url($url, ['do' => 'bulk']), 'bulk_link_pairs');
 }
 
 echo $OUTPUT->header();

@@ -54,7 +54,7 @@ class breakdown {
         'nograde', 'formula_error'];
 
     /** @var string[] The lines whose number is a percentage. */
-    const PERCENT_LINES = ['penalty', 'share'];
+    const PERCENT_LINES = ['penalty', 'share', 'penaltyreview'];
 
     /** @var string[] The values of a penalty's line that are percentages. */
     const PERCENT_VALUES = ['value', 'sum', 'cap'];
@@ -100,7 +100,7 @@ class breakdown {
         if ($key === 'final') {
             return self::FINAL;
         }
-        if (in_array($key, self::DEDUCTIONS, true) || $key === 'factorcap') {
+        if (in_array($key, self::DEDUCTIONS, true) || in_array($key, ['factorcap', 'factorcapblend', 'penaltyreview'], true)) {
             return self::PENALTY;
         }
         if (in_array($key, self::NOTES, true)) {
@@ -148,7 +148,7 @@ class breakdown {
         if (in_array($key, self::PERCENT_LINES, true)) {
             return self::percent((float)$value);
         }
-        if ($key === 'ratingsleftout') {
+        if ($key === 'ratingsleftout' || $key === 'ratersweighted') {
             // A count of ratings.
             return (string)(int)$value;
         }
@@ -186,6 +186,11 @@ class breakdown {
                 $out->$field = implode(', ', array_map($name, (array)$value));
             } else if (in_array($field, ['due', 'cutoff'], true)) {
                 $out->$field = userdate((int)$value, $format);
+            } else if ($field === 'n') {
+                // A count (of reviews, RB-11b).
+                $out->$field = (string)(int)$value;
+            } else if ($field === 'weight' && is_numeric($value)) {
+                $out->$field = self::percent((float)$value);
             } else if (is_numeric($value)) {
                 $out->$field = $penalty && in_array($field, self::PERCENT_VALUES, true) ? self::percent((float)$value)
                     : format_float((float)$value, 2);

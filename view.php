@@ -83,6 +83,42 @@ if ($do !== '') {
     features::require_feature($feature, $contribution, $cm, $context, (int)$USER->id, $round);
     $name = format_string($round->name, true, ['context' => $context]);
 
+    if ($do === 'reopen') {
+        // Reopening asks for the new due date and cut-off in the same step, and says who will rate again (SPEC 22.4).
+        $allowed = \mod_contribution\local\group_access::allowed_groups($cm, (int)$USER->id);
+        $formurl = new moodle_url($url, ['do' => 'reopen', 'roundid' => $round->id]);
+        // Who rates again, worked out from the dates it names (F-9): the defaults first, the dates chosen when checked.
+        $reopenform = function (int $due, int $cutoff) use ($formurl, $cm, $contribution, $round, $allowed) {
+            $preview = lifecycle::reopen_preview($round, $due, $cutoff, $allowed);
+            $names = array_map(fn($userid) => fullname(\core_user::get_user($userid)), $preview->again);
+            return new \mod_contribution\form\reopen_form($formurl, ['cmid' => $cm->id, 'contribution' => $contribution,
+                'round' => $round, 'again' => $names, 'missedback' => count($preview->missedback), 'checkdue' => $due,
+                'checkcutoff' => $cutoff]);
+        };
+        $default = time() + HOURSECS;
+        $form = $reopenform($default, $default);
+        if ($form->no_submit_button_pressed()) {
+            $chosen = $form->get_submitted_data();
+            $form = $reopenform((int)($chosen->timedue ?? $default), (int)($chosen->timecutoff ?? $default));
+        }
+        if ($form->is_cancelled()) {
+            redirect($url);
+        }
+        if ($data = $form->get_data()) {
+            try {
+                lifecycle::reopen($contribution, $round, $context, $allowed, (int)$data->timedue, (int)$data->timecutoff);
+            } catch (\mod_contribution\local\refused $e) {
+                redirect($url, $e->getMessage(), null, \core\output\notification::NOTIFY_ERROR);
+            }
+            redirect($url, get_string('done_reopen', 'mod_contribution', $name), null, \core\output\notification::NOTIFY_SUCCESS);
+        }
+        echo $OUTPUT->header();
+        echo $OUTPUT->heading(get_string('confirmtitle_reopen', 'mod_contribution', $name));
+        $form->display();
+        echo $OUTPUT->footer();
+        exit;
+    }
+
     // Copying destroys nothing, and a move that would change an opened round's dependencies or place is refused
     // (audit item #15; a draft's dependency on a round moved below it goes, and the page says how many): a POST does
     // them at once. A GET (the action menu) still asks.
@@ -96,8 +132,13 @@ if ($do !== '') {
             'post',
             $do === 'delete' ? single_button::BUTTON_DANGER : single_button::BUTTON_PRIMARY
         );
+        $question = get_string('confirm_' . $do, 'mod_contribution', $name);
+        if ($do === 'close' && ($own = \mod_contribution\local\round\lifecycle::own_later_cutoffs($round, time()))) {
+            // As quiz, a student's own later cut-off (an override or an extension) still holds after the close (G-2).
+            $question .= ' ' . get_string('confirm_close_own', 'mod_contribution', $own);
+        }
         echo $OUTPUT->confirm(
-            get_string('confirm_' . $do, 'mod_contribution', $name),
+            $question,
             $continue,
             new single_button($url, get_string('cancel'), 'get')
         );
@@ -131,10 +172,6 @@ if ($do !== '') {
                 lifecycle::close($contribution, $round, $context, $allowed);
                 $message = get_string('done_close', 'mod_contribution', $name);
                 break;
-            case 'reopen':
-                lifecycle::reopen($contribution, $round, $context, $allowed);
-                $message = get_string('done_reopen', 'mod_contribution', $name);
-                break;
             case 'delete':
                 round_manager::delete_round($contribution, $round, $allowed);
                 $message = get_string('done_delete', 'mod_contribution', $name);
@@ -154,5 +191,7 @@ if ($removeddeps > 0) {
     echo $OUTPUT->notification(get_string('depsremoved', 'mod_contribution', $removeddeps), 'warning');
 }
 echo $OUTPUT->render(new \mod_contribution\output\help_panel('rounds'));
-echo $OUTPUT->render(new \mod_contribution\output\rounds_page($contribution, $context));
+// A link from the activity's Settings or its main page names the round whose dialogue opens at once (SPEC 22.6).
+$editround = optional_param('editround', 0, PARAM_INT);
+echo $OUTPUT->render(new \mod_contribution\output\rounds_page($contribution, $context, $editround));
 echo $OUTPUT->footer();

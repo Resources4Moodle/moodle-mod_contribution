@@ -28,7 +28,8 @@ use stdClass;
  *
  * The lock comes from core's lock factory for the component (`lock_config::get_lock_factory`), so it
  * holds across web servers and the command line. One factory object serves the whole request, so a
- * second attempt in the same request is refused as it would be from another request.
+ * second attempt in the same request is refused as it would be from another request, except a change run() makes
+ * inside another run() of the same activity: it runs under the lock already held (SPEC 23.8, a decision on a cluster).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -46,7 +47,7 @@ class activity_lock {
      *
      * @return lock_factory
      */
-    protected static function factory(): lock_factory {
+    public static function factory(): lock_factory {
         if (self::$factory === null) {
             self::$factory = lock_config::get_lock_factory('mod_contribution');
         }
@@ -79,11 +80,22 @@ class activity_lock {
      * @throws moodle_exception err_busy when another change holds the lock.
      */
     public static function run(stdClass $contribution, callable $change, int $timeout = self::TIMEOUT) {
+        $id = (int)$contribution->id;
+        if (isset(self::$held[$id])) {
+            // A change made inside another one of the same request (a decision on a cluster writing its overrides, SPEC
+            // 23.8) runs under the lock already held.
+            return $change();
+        }
         $lock = self::acquire($contribution, $timeout);
+        self::$held[$id] = true;
         try {
             return $change();
         } finally {
+            unset(self::$held[$id]);
             $lock->release();
         }
     }
+
+    /** @var bool[] The activities whose lock run() holds now in this request, by id. */
+    protected static $held = [];
 }

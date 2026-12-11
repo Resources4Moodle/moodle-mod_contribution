@@ -57,7 +57,10 @@ class activity_settings {
 
     /** @var float Default minimum contribution factor. */
     const FACTOR_MIN_DEFAULT = 0.85;
-    /** @var float Default maximum contribution factor. */
+    /**
+     * @var float Default maximum contribution factor, and the shipped site default for new activities (SPEC 23.2, the
+     *     owner's A2 as corrected on 10 December 2026, R103-B-04): 1.15 as in 1.0.2, so new activities behave as before.
+     */
     const FACTOR_MAX_DEFAULT = 1.15;
     /** @var float Default total penalty cap, percent of the contribution grade. */
     const PENALTY_CAP_DEFAULT = 30.0;
@@ -86,7 +89,8 @@ class activity_settings {
      *     released grade changes are told (DECISIONS M5.1-02, audit item #2).
      */
     const CALCULATION_FIELDS = ['teamgrouping', 'teamgradesource', 'linkedcmid', 'grade', 'calculator', 'calcformula',
-        'calcconfig', 'missingrater', 'factorcapmin', 'factorcapmax', 'gradefloor', 'totalpenaltycap'];
+        'calcconfig', 'missingrater', 'factorcapmin', 'factorcapmax', 'gradefloor', 'totalpenaltycap', 'reviewweight', 'reviewpool',
+        'reviewmin', 'reviewsdk', 'reviewfloor', 'reviewfloormark'];
 
     /**
      * @var array The activity form's fields that have a site default (QA-01), with their shipped values, as the
@@ -213,9 +217,6 @@ class activity_settings {
      */
     public static function apply_locks(stdClass $data, ?stdClass $stored = null): void {
         foreach (self::locked_values() as $field => $value) {
-            if ($field === 'finalreleasedays') {
-                continue;
-            }
             if ($stored) {
                 if (property_exists($stored, $field)) {
                     $data->$field = $stored->$field;
@@ -354,6 +355,18 @@ class activity_settings {
         // The acknowledgement (12.4 item 5, M7): off unless the teacher asks for it; its completion rule needs it on.
         $data->askack = empty($data->askack) ? 0 : 1;
         $data->completionack = $data->askack ? $data->completionack : 0;
+        // The review weighting (SPEC 23.9) from 0 to 100 per cent, 0 when not given; the students' distribution (23.10)
+        // off unless asked for.
+        $data->reviewweight = max(0.0, min(100.0, (float)($data->reviewweight ?? 0)));
+        $data->showdistribution = empty($data->showdistribution) ? 0 : 1;
+        // The review mark's settings (RB-11b, calculation\review_mark): the shipped values for anything not given.
+        $data->reviewpool = in_array($data->reviewpool ?? '', calculation\review_mark::POOLS, true) ? $data->reviewpool
+            : calculation\review_mark::POOL_TEAM;
+        $review = calculation\review_mark::class;
+        $data->reviewmin = max(1, min($review::MIN_MAX, (int)($data->reviewmin ?? $review::MIN_DEFAULT)));
+        $data->reviewsdk = max(0.0, min($review::K_MAX, (float)($data->reviewsdk ?? $review::K_DEFAULT)));
+        $data->reviewfloor = empty($data->reviewfloor) ? 0 : 1;
+        $data->reviewfloormark = $data->reviewfloor ? max(0.0, (float)($data->reviewfloormark ?? 0)) : 0.0;
     }
 
     /**
@@ -386,10 +399,40 @@ class activity_settings {
             $errors['factorcapmax'] = get_string('err_factorlimits', 'mod_contribution');
         }
 
-        foreach (['gradefloor', 'totalpenaltycap'] as $field) {
+        foreach (['gradefloor', 'totalpenaltycap', 'reviewweight'] as $field) {
             $value = (float)($data[$field] ?? 0);
             if ($value < 0 || $value > 100) {
                 $errors[$field] = get_string('err_percent', 'mod_contribution');
+            }
+        }
+        // The review mark (RB-11b): a minimum of reviews from 1, a weight of the spread from 0 to K_MAX, and with the floor
+        // on, the teacher's floor mark, from 0 to the maximum grade.
+        $review = calculation\review_mark::class;
+        $reviewmin = $data['reviewmin'] ?? $review::MIN_DEFAULT;
+        if (!is_numeric($reviewmin) || (int)$reviewmin != $reviewmin || $reviewmin < 1 || $reviewmin > $review::MIN_MAX) {
+            $errors['reviewmin'] = get_string('err_reviewmin', 'mod_contribution', $review::MIN_MAX);
+        }
+        $reviewsdk = $data['reviewsdk'] ?? $review::K_DEFAULT;
+        if (!is_numeric($reviewsdk) || $reviewsdk < 0 || $reviewsdk > $review::K_MAX) {
+            $errors['reviewsdk'] = get_string('err_reviewsdk', 'mod_contribution', format_float($review::K_MAX, -1));
+        }
+        if (!empty($data['reviewfloor'])) {
+            $grademax = (float)($data['grade'] ?? 100);
+            $floormark = $data['reviewfloormark'] ?? '';
+            if (!is_numeric($floormark) || $floormark < 0 || ($grademax > 0 && $floormark > $grademax)) {
+                $most = format_float(max(0, $grademax), -1);
+                $errors['reviewfloormark'] = get_string('err_reviewfloormark', 'mod_contribution', $most);
+            }
+        }
+        // The class pool compares people of teams of different sizes: only rounds that rate each person on their own
+        // (R103-B-36).
+        if (($data['reviewpool'] ?? '') === $review::POOL_CLASS && $instanceid) {
+            $lists = $review::class_pool_refusals(round\round_manager::get_rounds($instanceid));
+            if ($lists) {
+                $errors['reviewpool'] = get_string('err_reviewpool_class', 'mod_contribution', implode(', ', array_map(
+                    fn($name) => format_string($name),
+                    $lists
+                )));
             }
         }
         $reviewbelow = (float)($data['reviewbelow'] ?? self::REVIEWBELOW_DEFAULT);
@@ -448,10 +491,20 @@ class activity_settings {
             // rounds dates they cannot have (audit item #10).
             $errors['hardreleasedate'] = get_string('err_hardreleasedate_past', 'mod_contribution');
         } else if ($instanceid) {
-            $latest = (int)$DB->get_field_sql(
-                'SELECT MAX(timecutoff) FROM {contribution_round} WHERE contributionid = ? AND enabled = 1',
+            // The latest cut-off of the enabled rounds, as the same form's section "Round dates" sets it (SPEC 22.5), and
+            // of their overrides (22.1: no override's cut-off after the final release date).
+            $latest = 0;
+            foreach ($DB->get_records('contribution_round', ['contributionid' => $instanceid, 'enabled' => 1]) as $round) {
+                $element = round_dates::element('cutoff', (int)$round->id);
+                $latest = max($latest, isset($data[$element]) ? (int)$data[$element] : (int)$round->timecutoff);
+            }
+            $latest = max($latest, (int)$DB->get_field_sql(
+                'SELECT MAX(o.timecutoff)
+                   FROM {contribution_dateoverride} o
+                   JOIN {contribution_round} r ON r.id = o.roundid
+                  WHERE r.contributionid = ? AND r.enabled = 1',
                 [$instanceid]
-            );
+            ));
             if ($latest && (int)$data['hardreleasedate'] < $latest) {
                 $errors['hardreleasedate'] = get_string(
                     'err_hardreleasedate_beforecutoff',

@@ -24,17 +24,21 @@ use mod_contribution\local\round\lifecycle;
  * excusals of every round (reminders to be sent again), the integrity flags, the moderation of the comments and
  * the appeals with their files (M6), with the rounds back before opening (ratings belong to their pairs, results
  * to the ratings, and flags, moderation and appeals to both, so they go together); the contribution statements
- * with their files; the team leads; the primary teams. Rounds, their rules and settings always stay;
- * dates move with the course's start date.
+ * with their files; the team leads; the primary teams; the students' overrides of the rounds' dates and the teams'
+ * (two choices, as quiz's; SPEC 22.8). Rounds, their rules and settings always stay; dates (the kept overrides' too)
+ * move with the course's start date.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class course_reset {
-    /** @var string[] The reset form's choices, in order. */
+    /**
+     * @var string[] The reset form's choices, in order; the two of the overrides of the rounds' dates as quiz's
+     *     (SPEC 22.8, DECISIONS R103-13).
+     */
     const CHOICES = ['reset_contribution_allocations', 'reset_contribution_statements', 'reset_contribution_leads',
-        'reset_contribution_primaryteams'];
+        'reset_contribution_primaryteams', 'reset_contribution_useroverrides', 'reset_contribution_groupoverrides'];
 
     /** @var string[] Date fields of a round that move with the course's start date. */
     const ROUND_DATES = ['timeopen', 'timedue', 'timecutoff', 'timerelease'];
@@ -71,6 +75,9 @@ class course_reset {
                 "submissionid IN (SELECT id FROM {contribution_submission} WHERE $rounds)",
                 $params
             );
+            // The evidence answers and nominations go with the ratings (SPEC 23.13), and the decisions on the flags.
+            rating\evidence::delete_for_submissions($rounds, $params);
+            $DB->delete_records_select('contribution_decision', "contributionid $in", $params);
             $DB->delete_records_select('contribution_submission', $rounds, $params);
             $DB->delete_records_select('contribution_allocation', $rounds, $params);
             $DB->delete_records_select('contribution_snapshot', $rounds, $params);
@@ -105,6 +112,8 @@ class course_reset {
             }
             $DB->set_field_select('contribution_reminder', 'sent', 0, $rounds, $params);
             $DB->set_field_select('contribution_reminder', 'timesent', 0, $rounds, $params);
+            // The notice of an own opening is a reminder too: an override kept tells its people again (G-4).
+            $DB->set_field_select('contribution_dateoverride', 'opennotified', 0, $rounds, $params);
             $DB->set_field_select('contribution_round', 'leadremindersent', 0, "contributionid $in", $params);
             $DB->set_field_select('contribution_round', 'releasedtime', 0, "contributionid $in", $params);
             $DB->set_field_select('contribution_round', 'allocationfrozen', 0, "contributionid $in", $params);
@@ -144,6 +153,17 @@ class course_reset {
             $status[] = ['component' => $component, 'item' => get_string('reset_primaryteams_done', 'mod_contribution'),
                 'error' => false];
         }
+        // The overrides of the rounds' dates (SPEC 22.8): the students' and the teams', each its own choice, as quiz's.
+        $roundids = array_keys($DB->get_records_select('contribution_round', "contributionid $in", $params, '', 'id'));
+        foreach (['user' => 'reset_contribution_useroverrides', 'group' => 'reset_contribution_groupoverrides'] as $which => $key) {
+            if (!empty($data->$key)) {
+                participation\date_overrides::delete_for_rounds($roundids, $which);
+                $status[] = ['component' => $component, 'item' => get_string(
+                    'reset_' . $which . 'overrides_done',
+                    'mod_contribution'
+                ), 'error' => false];
+            }
+        }
 
         if (!empty($data->timeshift)) {
             $shift = (int)$data->timeshift;
@@ -153,11 +173,20 @@ class course_reset {
                     ['shift' => $shift] + $params
                 );
             }
+            // The overrides kept move with the rounds.
+            foreach (participation\date_overrides::FIELDS as $field) {
+                $DB->execute(
+                    "UPDATE {contribution_dateoverride} SET $field = $field + :shift
+                      WHERE roundid IN (SELECT id FROM {contribution_round} WHERE contributionid $in) AND $field > 0",
+                    ['shift' => $shift] + $params
+                );
+            }
             shift_course_mod_dates('contribution', ['hardreleasedate'], $shift, $courseid);
             $status[] = ['component' => $component, 'item' => get_string('reset_datesmoved', 'mod_contribution'), 'error' => false];
         }
 
-        if (!empty($data->reset_contribution_allocations) || !empty($data->timeshift)) {
+        $overrides = !empty($data->reset_contribution_useroverrides) || !empty($data->reset_contribution_groupoverrides);
+        if (!empty($data->reset_contribution_allocations) || !empty($data->timeshift) || $overrides) {
             // A round back before opening is ready or a draft as its settings allow.
             foreach ($DB->get_records_select('contribution_round', "contributionid $in", $params) as $round) {
                 lifecycle::refresh_planned_status($round);

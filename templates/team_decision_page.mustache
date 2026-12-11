@@ -1,0 +1,113 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/team_decision_page
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The decisions for one team (SPEC 23.9): its members with their factors, grades, nominations and flat shares, then one
+    form: the factors from the other teams' reviews, less weight for the flat raters, or a teacher mark for each member.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * cmid, groupid, sesskey, actionurl, team, maxgrade - The page, the team.
+    * members - {userid, name, factor, grade, most, next, flat, markid}.
+    * rathernot - how often the team's raters said they would rather not say: {most, next}.
+    * kinds - {value, label, id, checked}; canchange - whether the viewer may change or propose changes of results.
+
+    Example context (json):
+    {
+        "cmid": 3, "groupid": 9, "sesskey": "abc", "actionurl": "https://example.com/mod/contribution/review.php",
+        "team": "Team Red", "maxgrade": "100", "canchange": true, "rathernot": {"most": 1, "next": 0},
+        "members": [{"userid": 5, "name": "Sam Student", "factor": "1.10", "grade": "66.00", "most": 2, "next": 1,
+            "flat": true, "markid": "tm5"}],
+        "kinds": [{"value": "teamreviews", "label": "Take the team's factors from the other teams' reviews",
+            "id": "tk1", "checked": true}]
+    }
+}}
+<div data-region="mod_contribution-teamdecision">
+    <div class="table-responsive">
+        <table class="generaltable table" data-region="mod_contribution-teammembers">
+            <caption>{{#str}}teamdecision_members, mod_contribution, {{team}}{{/str}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}}teamdecision_name, mod_contribution{{/str}}</th>
+                    <th scope="col">{{#str}}teamdecision_factor, mod_contribution{{/str}}</th>
+                    <th scope="col">{{#str}}teamdecision_grade, mod_contribution{{/str}}</th>
+                    <th scope="col">{{#str}}teamdecision_most, mod_contribution{{/str}}</th>
+                    <th scope="col">{{#str}}teamdecision_next, mod_contribution{{/str}}</th>
+                    <th scope="col">{{#str}}teamdecision_flat, mod_contribution{{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#members}}
+                    <tr>
+                        <th scope="row">{{name}}</th>
+                        <td>{{factor}}</td>
+                        <td>{{grade}}</td>
+                        <td>{{most}}</td>
+                        <td>{{next}}</td>
+                        <td>{{#flat}}{{#str}}yes{{/str}}{{/flat}}{{^flat}}{{#str}}no{{/str}}{{/flat}}</td>
+                    </tr>
+                {{/members}}
+            </tbody>
+        </table>
+    </div>
+    <p data-region="mod_contribution-teamrathernot">{{#rathernot}}{{#str}}teamdecision_rathernot, mod_contribution, {"most": {{most}}, "next": {{next}} }{{/str}}{{/rathernot}}</p>
+    {{#canchange}}
+        <form method="post" action="{{actionurl}}" class="card card-body" data-region="mod_contribution-teamform">
+            <input type="hidden" name="id" value="{{cmid}}">
+            <input type="hidden" name="do" value="team">
+            <input type="hidden" name="groupid" value="{{groupid}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <fieldset class="mb-2">
+                <legend class="h6">{{#str}}decision_kind, mod_contribution{{/str}}</legend>
+                {{#kinds}}
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="kind" value="{{value}}" id="{{id}}"{{#checked}} checked{{/checked}}>
+                        <label class="form-check-label" for="{{id}}">{{label}}</label>
+                    </div>
+                {{/kinds}}
+            </fieldset>
+            <div class="mb-2">
+                <label for="mod_contribution-teamweight">{{#str}}decision_weight, mod_contribution{{/str}}</label>
+                <input type="number" class="form-control" name="weight" id="mod_contribution-teamweight" value="0.5" min="0.1" max="0.9" step="0.1">
+            </div>
+            <fieldset class="mb-2">
+                <legend class="h6">{{#str}}teamdecision_marks, mod_contribution, {{maxgrade}}{{/str}}</legend>
+                {{#members}}
+                    <div class="mb-1">
+                        <label for="{{markid}}">{{name}}</label>
+                        <input type="number" class="form-control" name="marks[{{userid}}]" id="{{markid}}" min="0" max="{{maxgrade}}" step="0.01">
+                    </div>
+                {{/members}}
+            </fieldset>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="propose" value="1" id="mod_contribution-teampropose">
+                <label class="form-check-label" for="mod_contribution-teampropose">{{#str}}decision_propose, mod_contribution{{/str}}</label>
+            </div>
+            <label for="mod_contribution-teamnote">{{#str}}decision_note, mod_contribution{{/str}}</label>
+            <textarea class="form-control mb-2" rows="2" name="note" id="mod_contribution-teamnote"></textarea>
+            <div><button type="submit" class="btn btn-primary">{{#str}}decision_go, mod_contribution{{/str}}</button></div>
+        </form>
+    {{/canchange}}
+</div>

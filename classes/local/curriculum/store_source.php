@@ -37,13 +37,31 @@ class store_source implements term_source {
     /** @var int The longest title kept for an entry, in characters. */
     const TITLE_LENGTH = 80;
 
+    /** @var string The class read: the store's api, or in a unit test a class that answers as it does. */
+    protected $api;
+
+    /**
+     * The source.
+     *
+     * @param string $api The class to read; the store's api unless a unit test gives another.
+     */
+    public function __construct(string $api = self::API) {
+        if ($api !== self::API && (!defined('PHPUNIT_TEST') || !PHPUNIT_TEST)) {
+            // @codeCoverageIgnoreStart
+            // Refuses outside unit tests; PHPUnit cannot reach it.
+            throw new \coding_exception('Only for unit tests');
+            // @codeCoverageIgnoreEnd
+        }
+        $this->api = $api;
+    }
+
     /**
      * Whether the store is installed and offers its api.
      *
      * @return bool
      */
     public function available(): bool {
-        return class_exists(self::API);
+        return class_exists($this->api);
     }
 
     /**
@@ -57,7 +75,7 @@ class store_source implements term_source {
             return null;
         }
         try {
-            $api = self::API;
+            $api = $this->api;
             $revision = $api::course_revision($courseid);
         } catch (\Throwable $e) {
             debugging('The Curriculum Store could not say which record a course follows: ' . $e->getMessage(), DEBUG_DEVELOPER);
@@ -105,7 +123,7 @@ class store_source implements term_source {
         if (!$this->available() || !$revisionid) {
             return [];
         }
-        $api = self::API;
+        $api = $this->api;
         $out = [];
         try {
             foreach ($api::record_frameworks($revisionid, $courseid) ?? [] as $shortname => $framework) {

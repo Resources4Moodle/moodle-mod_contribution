@@ -21,6 +21,7 @@ use mod_contribution\event\round_created;
 use mod_contribution\event\round_deleted;
 use mod_contribution\event\round_updated;
 use mod_contribution\local\participation\policy;
+use mod_contribution\local\rating\evidence;
 use mod_contribution\local\refused;
 use mod_contribution\local\rules\presets;
 use mod_contribution\local\rules\rule;
@@ -42,14 +43,14 @@ use stdClass;
 class round_manager {
     /** @var string[] Fields that cannot change once a round has opened (Section 5.2). */
     const LOCKED_WHEN_OPEN = ['groupingid', 'opentrigger', 'opentriggerref', 'timeopen', 'rankmethod', 'rankconfig',
-        'preset', 'rulesmode'];
+        'preset', 'rulesmode', 'nominations'];
 
     /** @var string[] Fields that only the round's own machinery sets. */
     const SYSTEM_FIELDS = ['id', 'contributionid', 'roundtype', 'status', 'allocationfrozen', 'snapshottime', 'snapshotack',
-        'releasedtime', 'leadremindersent', 'timecreated', 'timemodified'];
+        'releasedtime', 'leadremindersent', 'timecreated', 'timemodified', 'feedbackseed'];
 
     /** @var string[] Data keys that are not round fields. */
-    const RELATED = ['rules', 'criteria', 'dependencies', 'reminders', 'withpresetrules'];
+    const RELATED = ['rules', 'criteria', 'dependencies', 'reminders', 'withpresetrules', 'questions'];
 
     /**
      * The round types, in display order (local\round\type\registry).
@@ -192,6 +193,17 @@ class round_manager {
         ));
         $data['criteria'] = $criteria;
         $errors = round_settings::validate($data, $contribution, $existing);
+        // An activity that compares review marks across the class needs every round used for them to rate each person on
+        // their own (R103-B-36): a cross-team round of another method is left out of the review mark or not saved.
+        $reviewmethod = (string)($data['rankmethod'] ?? '');
+        if (
+            ($contribution->reviewpool ?? '') === \mod_contribution\local\calculation\review_mark::POOL_CLASS
+                && $type->rates_other_teams() && (int)($data['reviewmark'] ?? 1) === 1
+                && (!\mod_contribution\rank\registry::exists($reviewmethod)
+                    || !\mod_contribution\rank\registry::get_method($reviewmethod)->rates_each_alone())
+        ) {
+            $errors['reviewmark'] = get_string('err_reviewpool_round', 'mod_contribution');
+        }
         // A preset the site does not offer for the type is refused, unless the round already uses it (audit item #52).
         $asked = (string)($data['preset'] ?? presets::CUSTOM);
         if (!$locked && ($error = presets::refusal($type, $asked, $existing->preset ?? null))) {
@@ -228,6 +240,8 @@ class round_manager {
                     $errors["criteria[{$i}]"] = get_string('err_critweight', 'mod_contribution');
                 }
             }
+            // The evidence questions (SPEC 23.3), frozen once open as the criteria are.
+            $errors += \mod_contribution\local\rating\evidence::validate((array)($data['questions'] ?? []));
         }
         foreach ((array)($data['dependencies'] ?? []) as $id => $dep) {
             $dep = (array)$dep;
@@ -371,6 +385,11 @@ class round_manager {
         if (isset($data['criteria'])) {
             self::save_criteria($round, $data['criteria']);
         }
+        // The evidence questions (SPEC 23.3): as given, or the site's for a new round of a type that asks them.
+        $questions = $data['questions'] ?? ($typeobj->asks_evidence() ? evidence::default_questions() : []);
+        if ($questions) {
+            evidence::save_questions($round, $questions);
+        }
         if (isset($data['dependencies'])) {
             self::save_dependencies($round, $data['dependencies']);
         }
@@ -464,6 +483,9 @@ class round_manager {
         }
         if (isset($data['criteria']) && !$locked) {
             self::save_criteria($round, $data['criteria']);
+        }
+        if (isset($data['questions']) && !$locked) {
+            evidence::save_questions($round, $data['questions']);
         }
         if (isset($data['dependencies'])) {
             self::save_dependencies($round, $data['dependencies']);
@@ -726,6 +748,9 @@ class round_manager {
             'submissionid IN (SELECT id FROM {contribution_submission} WHERE roundid = :roundid)',
             $params
         );
+        // The evidence answers, the nominations and the questions (SPEC 23.3, 23.4).
+        evidence::delete_for_submissions('roundid = :roundid', $params);
+        evidence::delete_questions((int)$round->id);
         foreach ($DB->get_fieldset_select('contribution_criteria', 'id', 'roundid = :roundid', $params) as $criterionid) {
             self::delete_criterion((int)$criterionid);
         }
@@ -737,8 +762,9 @@ class round_manager {
             $DB->delete_records($table, $params);
         }
         \mod_contribution\local\curriculum\tags::delete((int)$round->id);
-        // Extensions and excusals, with the files of their requests (M5).
+        // Extensions and excusals, with the files of their requests (M5), and the round's overrides (SPEC 22.8).
         \mod_contribution\local\participation\excusals::delete_for_rounds($context, [(int)$round->id]);
+        \mod_contribution\local\participation\date_overrides::delete_for_rounds([(int)$round->id]);
         $both = ['a' => $round->id, 'b' => $round->id];
         $DB->delete_records_select('contribution_round_dep', 'roundid = :a OR dependsonid = :b', $both);
         foreach (
@@ -754,6 +780,8 @@ class round_manager {
         );
         $DB->delete_records('contribution_round', ['id' => $round->id]);
         self::resequence((int)$contribution->id);
+        // The clusters of the flags left, without the round's (G2-22).
+        \mod_contribution\local\integrity\clusters::rebuild($contribution);
         $transaction->allow_commit();
 
         round_deleted::create_from_round($round, $context)->trigger();
@@ -799,6 +827,11 @@ class round_manager {
         $data['reminders'] = array_map(
             fn($r) => ['relativeto' => $r->relativeto, 'offsetsecs' => $r->offsetsecs, 'audience' => $r->audience],
             array_values($DB->get_records('contribution_reminder', ['roundid' => $round->id], 'id'))
+        );
+        // The evidence questions come along (SPEC 23.3), as new rows.
+        $data['questions'] = array_map(
+            fn($q) => ['text' => $q->text, 'anchors' => $q->anchors, 'weight' => $q->weight],
+            array_values(evidence::questions((int)$round->id))
         );
         $deps = [];
         foreach ($DB->get_records('contribution_round_dep', ['roundid' => $round->id]) as $dep) {

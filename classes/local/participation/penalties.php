@@ -69,7 +69,9 @@ class penalties {
             $out->lines[] = ['pen_excused', ['round' => $id]];
             return $out;
         }
-        if (!empty($info->dates->extended)) {
+        // The person's own dates of an override, earlier or later (SPEC 22.3 (b)); the line keeps its key "pen_extended",
+        // which stored breakdowns already hold.
+        if (!empty($info->dates->extended) || !empty($info->dates->overridden) || !empty($info->dates->granted)) {
             $out->lines[] = ['pen_extended', ['round' => $id, 'due' => (int)$info->dates->due,
                 'cutoff' => (int)$info->dates->cutoff]];
         }

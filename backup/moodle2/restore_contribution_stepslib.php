@@ -56,6 +56,9 @@ class restore_contribution_activity_structure_step extends restore_activity_stru
     /** @var int[] Rows of entries made on a student's behalf (old ids), whose void is mapped after the overrides. */
     protected $pendingonbehalf = [];
 
+    /** @var array[] The decisions restored (new id => the old ids of their flags), whose flags are mapped after them. */
+    protected $pendingdecisions = [];
+
     /**
      * Declares the paths to process.
      *
@@ -66,6 +69,7 @@ class restore_contribution_activity_structure_step extends restore_activity_stru
         $paths = [
             new restore_path_element('contribution', '/activity/contribution'),
             new restore_path_element('contribution_round', $round),
+            new restore_path_element('contribution_question', $round . '/questions/question'),
             new restore_path_element('contribution_criterion', $round . '/criteria/criterion'),
             new restore_path_element('contribution_rule', $round . '/rules/rule'),
             new restore_path_element('contribution_dep', $round . '/deps/dep'),
@@ -77,7 +81,17 @@ class restore_contribution_activity_structure_step extends restore_activity_stru
             $paths[] = new restore_path_element('contribution_allocation', $round . '/allocations/allocation');
             $paths[] = new restore_path_element('contribution_submission', $round . '/submissions/submission');
             $paths[] = new restore_path_element('contribution_rating', $round . '/submissions/submission/ratings/rating');
+            $paths[] = new restore_path_element('contribution_answer', $round . '/submissions/submission/answers/answer');
+            $paths[] = new restore_path_element(
+                'contribution_nomination',
+                $round . '/submissions/submission/nominations/nomination'
+            );
             $paths[] = new restore_path_element('contribution_excusal', $round . '/excusals/excusal');
+        }
+        // Overrides of a round's dates (SPEC 22.8): a team's with or without user data, a student's with them (the backup
+        // holds only those it may). After the excusals, whose requests they name.
+        $paths[] = new restore_path_element('contribution_dateoverride', $round . '/dateoverrides/dateoverride');
+        if ($this->get_setting_value('userinfo')) {
             $paths[] = new restore_path_element('contribution_moderation', $round . '/moderations/moderation');
             $paths[] = new restore_path_element('contribution_flag', $round . '/flags/flag');
             $activity = '/activity/contribution';
@@ -86,6 +100,7 @@ class restore_contribution_activity_structure_step extends restore_activity_stru
             $paths[] = new restore_path_element('contribution_statement', $activity . '/statements/statement');
             $paths[] = new restore_path_element('contribution_result', $activity . '/results/result');
             $paths[] = new restore_path_element('contribution_teamgrade', $activity . '/teamgrades/teamgrade');
+            $paths[] = new restore_path_element('contribution_decision', $activity . '/decisions/decision');
             $paths[] = new restore_path_element('contribution_onbehalf', $activity . '/onbehalfs/onbehalf');
             $paths[] = new restore_path_element('contribution_override', $activity . '/overrides/override');
             $paths[] = new restore_path_element('contribution_appeal', $activity . '/appeals/appeal');
@@ -217,6 +232,18 @@ class restore_contribution_activity_structure_step extends restore_activity_stru
         }
         // The lead's extra reminder went in the run the user data belong to; without them it goes again.
         $data->leadremindersent = $this->with_users() ? (int)($data->leadremindersent ?? 0) : 0;
+        // The seed of the shuffled feedback belongs to the release of the run (SPEC 23.1); a backup made before 1.0.3 has
+        // none, and the round fields of part B take the values that keep its behaviour (their defaults).
+        $data->feedbackseed = $this->with_users() ? (int)($data->feedbackseed ?? 0) : 0;
+        // The required network address (SPEC 22.9): a backup made before 1.0.3 has none, as its rounds had; a list this
+        // version cannot read is left out rather than letting nobody in.
+        $subnet = \mod_contribution\local\participation\network::normalise((string)($data->subnet ?? ''));
+        $data->subnet = \mod_contribution\local\participation\network::refusal($subnet) === null ? $subnet : '';
+        if ($subnet !== $data->subnet) {
+            // Said in the restore's log, as for an override's list (G-5): the teacher sets the address again.
+            $this->log('mod_contribution: the network address list "' . $subnet . '" of the round "' . $data->name
+                . '" cannot be read; the round is restored with no restriction', backup::LOG_WARNING);
+        }
         if (!\mod_contribution\rank\registry::exists((string)($data->rankmethod ?? ''))) {
             // A method that is not installed here: the round falls back to the default method.
             $data->rankmethod = \mod_contribution\rank\registry::DEFAULT;
@@ -384,6 +411,18 @@ class restore_contribution_activity_structure_step extends restore_activity_stru
         if (!$data->raterid) {
             return;
         }
+        // The reasons for an equal split, by card: a team's card named by its group (SPEC 23.6).
+        $flat = json_decode((string)($data->flatreason ?? ''), true);
+        if (is_array($flat)) {
+            $mapped = [];
+            foreach ($flat as $card => $text) {
+                if (preg_match('~^g(\d+)$~', (string)$card, $m)) {
+                    $card = 'g' . $this->map_optional('group', (int)$m[1]);
+                }
+                $mapped[$card] = $text;
+            }
+            $data->flatreason = json_encode($mapped, JSON_UNESCAPED_UNICODE);
+        }
         $newid = $DB->insert_record('contribution_submission', $data);
         $this->set_mapping('contribution_submission', $oldid, $newid);
     }
@@ -414,6 +453,82 @@ class restore_contribution_activity_structure_step extends restore_activity_stru
     }
 
     /**
+     * Restores an evidence question of a round (SPEC 23.3): a setting, with or without user data.
+     *
+     * @param array $data The backed-up record.
+     * @return void
+     */
+    protected function process_contribution_question($data) {
+        global $DB;
+        $data = (object)$data;
+        $oldid = $data->id;
+        $data->roundid = $this->get_new_parentid('contribution_round');
+        $newid = $DB->insert_record('contribution_question', $data);
+        $this->set_mapping('contribution_question', $oldid, $newid);
+    }
+
+    /**
+     * Restores a rater's answer to an evidence question about one person (user data): its pair and question mapped.
+     *
+     * @param array $data The backed-up record.
+     * @return void
+     */
+    protected function process_contribution_answer($data) {
+        global $DB;
+        $data = (object)$data;
+        $data->submissionid = (int)$this->get_new_parentid('contribution_submission');
+        $data->allocationid = (int)$this->get_mappingid('contribution_allocation', (int)$data->allocationid);
+        $data->questionid = (int)$this->get_mappingid('contribution_question', (int)$data->questionid);
+        if ($data->submissionid && $data->allocationid && $data->questionid) {
+            $DB->insert_record('contribution_answer', $data);
+        }
+    }
+
+    /**
+     * Restores a rater's nomination (user data): the person named mapped; "I would rather not say" (0) as it is; a
+     * person not restored leaves the nomination out.
+     *
+     * @param array $data The backed-up record.
+     * @return void
+     */
+    protected function process_contribution_nomination($data) {
+        global $DB;
+        $data = (object)$data;
+        $data->submissionid = (int)$this->get_new_parentid('contribution_submission');
+        $named = (int)$data->rateeid;
+        $data->rateeid = $this->user($named);
+        if ($data->submissionid && (!$named || $data->rateeid)) {
+            $DB->insert_record('contribution_nomination', $data);
+        }
+    }
+
+    /**
+     * Restores a decision on a cluster, a selection or a team (user data): its team, teachers and members mapped (a
+     * member not restored leaves it, as privacy deletion does); its flags once they are restored (after_execute()).
+     *
+     * @param array $data The backed-up record.
+     * @return void
+     */
+    protected function process_contribution_decision($data) {
+        global $DB;
+        $data = (object)$data;
+        $oldid = $data->id;
+        $data->contributionid = $this->get_new_parentid('contribution');
+        $data->groupid = $this->map_optional('group', $data->groupid);
+        $data->userid = $this->user($data->userid);
+        $data->undoneby = $this->user($data->undoneby);
+        $data->members = json_encode(array_values(array_filter(array_map(
+            fn($id) => $this->user($id),
+            json_decode((string)$data->members, true) ?: []
+        ))));
+        $flags = array_map('intval', json_decode((string)$data->flags, true) ?: []);
+        $data->flags = '[]';
+        $newid = $DB->insert_record('contribution_decision', $data);
+        $this->set_mapping('contribution_decision', $oldid, $newid);
+        $this->pendingdecisions[$newid] = $flags;
+    }
+
+    /**
      * Restores an extension or excusal of a round (user data), with the file of its request.
      *
      * @param array $data The backed-up record.
@@ -440,6 +555,66 @@ class restore_contribution_activity_structure_step extends restore_activity_stru
         $data->decidedby = $this->user($data->decidedby);
         $newid = $DB->insert_record('contribution_excusal', $data);
         $this->set_mapping('contribution_excusal', $oldid, $newid, true);
+    }
+
+    /**
+     * Restores an override of a round's dates and network address (SPEC 22.8): a team's (with or without user data) or a
+     * student's (with them); the student, the team and who saved it mapped (an override whose student or team is not
+     * restored is left out), its dates moved with the course, its own list of network addresses checked as the round's
+     * (an empty or unreadable list follows the round, with a line in the restore log; F-6).
+     *
+     * @param array $data The backed-up record.
+     * @return void
+     */
+    protected function process_contribution_dateoverride($data) {
+        global $DB;
+        $data = (object)$data;
+        $oldid = $data->id;
+        $data->roundid = $this->get_new_parentid('contribution_round');
+        $data->userid = (int)($data->userid ?? 0);
+        $data->groupid = (int)($data->groupid ?? 0);
+        if ($data->userid) {
+            if (!$this->with_users()) {
+                return;
+            }
+            $data->userid = $this->user($data->userid);
+            $data->groupid = 0;
+        } else {
+            $data->groupid = $this->map_optional('group', $data->groupid);
+        }
+        if (!$data->roundid || (!$data->userid && !$data->groupid)) {
+            return;
+        }
+        foreach (['timeopen', 'timedue', 'timecutoff'] as $field) {
+            $data->$field = empty($data->$field) ? null : $this->apply_date_offset((int)$data->$field);
+        }
+        $network = \mod_contribution\local\participation\network::class;
+        $data->subnetmode = in_array($data->subnetmode ?? null, $network::MODES, true) ? $data->subnetmode : $network::ROUND;
+        $data->subnet = $data->subnetmode === $network::OWN ? $network::normalise((string)($data->subnet ?? '')) : null;
+        if ($data->subnetmode === $network::OWN && (!$network::items((string)$data->subnet) || $network::refusal($data->subnet))) {
+            // An own list that is empty or that core cannot read follows the round, never "no restriction" (F-6).
+            $this->log('mod_contribution: an override\'s own network address list "' . $data->subnet
+                . '" is empty or cannot be read; the override follows the round\'s address', backup::LOG_WARNING);
+            $data->subnetmode = $network::ROUND;
+            $data->subnet = null;
+        }
+        $data->usermodified = $this->with_users() ? $this->user($data->usermodified ?? 0) : 0;
+        if (!$this->with_users()) {
+            // A backup made by an earlier build may carry a team override's reason: it is not restored without user data
+            // (B-7).
+            $data->reason = null;
+        }
+        unset($data->excusalid);
+        // The notice of a later own opening went in the run the user data belong to; without them it goes again.
+        $data->opennotified = $this->with_users() ? (int)($data->opennotified ?? 0) : 0;
+        if (
+            $DB->record_exists('contribution_dateoverride', ['roundid' => $data->roundid, 'userid' => $data->userid,
+                'groupid' => $data->groupid])
+        ) {
+            return;
+        }
+        $newid = $DB->insert_record('contribution_dateoverride', $data);
+        $this->set_mapping('contribution_dateoverride', $oldid, $newid);
     }
 
     /**
@@ -689,6 +864,11 @@ class restore_contribution_activity_structure_step extends restore_activity_stru
         }
         $data->proposedby = $this->user($data->proposedby);
         $data->decidedby = $this->user($data->decidedby);
+        // The decision the row belongs to (SPEC 23.8), restored before it.
+        $data->decisionid = empty($data->decisionid) ? 0 : (int)$this->get_mappingid(
+            'contribution_decision',
+            (int)$data->decisionid
+        );
         $newid = $DB->insert_record('contribution_override', $data);
         $this->set_mapping('contribution_override', $oldid, $newid);
     }
@@ -776,8 +956,12 @@ class restore_contribution_activity_structure_step extends restore_activity_stru
                 }
                 $flag->actions = json_encode($actions);
             }
+            $oldid = (int)$flag->id;
             unset($flag->id);
-            $DB->insert_record('contribution_flag', $flag);
+            // The decisions name their flags; the clusters are worked out again when the flags are next looked at.
+            $flag->clusterid = 0;
+            $flag->clustersize = 0;
+            $this->set_mapping('contribution_flag', $oldid, $DB->insert_record('contribution_flag', $flag));
         }
     }
 
@@ -862,6 +1046,14 @@ class restore_contribution_activity_structure_step extends restore_activity_stru
         $this->add_related_files('mod_contribution', 'intro', null);
         if ($this->with_users()) {
             $this->restore_flags();
+            // The flags each decision named, by their new ids (SPEC 23.8).
+            foreach ($this->pendingdecisions as $decisionid => $flagids) {
+                $mapped = array_values(array_filter(array_map(
+                    fn($id) => (int)$this->get_mappingid('contribution_flag', (int)$id),
+                    $flagids
+                )));
+                $DB->set_field('contribution_decision', 'flags', json_encode($mapped), ['id' => $decisionid]);
+            }
             // The void each entry made on a student's behalf names, by the restored record of changes (SPEC 21.11).
             foreach ($this->pendingonbehalf as $oldid) {
                 $newid = (int)$this->get_mappingid('contribution_onbehalf', $oldid);
@@ -885,6 +1077,8 @@ class restore_contribution_activity_structure_step extends restore_activity_stru
             foreach ($areas as $area => $mapping) {
                 $this->add_related_files('mod_contribution', $area, $mapping);
             }
+            // A backup made before 1.0.3 holds extensions and no overrides: the extensions are restored as rows of
+            // contribution_excusal and read as 1.0.2 read them (DECISIONS R103-22), so nothing is carried over.
         }
     }
 

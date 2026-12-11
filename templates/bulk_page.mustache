@@ -1,0 +1,133 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/bulk_page
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The bulk actions of a page (SPEC 23.11): the filters, the items with their check boxes, every item that matches
+    the filters, and one action with its note and value, confirmed on the next page.
+
+    Context variables required for this template:
+    * filteraction - the page's address without its query
+    * hidden - [{name, value}] the parameters the filters keep
+    * filters, hasfilters - [{name, id, label, options: [{value, label, selected}]}]
+    * found - how many items match, in words
+    * items, hasitems - [{id, label, inputid}]
+    * paging - the paging bar (HTML) or empty
+    * postaction, sesskey - where the action goes
+    * actions, hasactions - [{value, label}]
+    * hasvalue - whether an action takes a value (a factor or a grade)
+    * back - the page's address
+    * page - the page's key
+    * selectclass - the theme's class of a select
+
+    Example context (json):
+    {
+        "filteraction": "https://example.org/mod/contribution/review.php",
+        "hidden": [{"name": "id", "value": "4"}, {"name": "do", "value": "bulk"}],
+        "filters": [{"name": "state", "id": "f-state", "label": "State", "options": [
+            {"value": "", "label": "All", "selected": true},
+            {"value": "calculated", "label": "Calculated, not released", "selected": false}]}],
+        "hasfilters": true,
+        "found": "2 items match the filters.",
+        "items": [{"id": "12", "label": "Ann Lee, Team A: Calculated", "inputid": "i-12"},
+            {"id": "13", "label": "Bo Kim, Team A: Calculated", "inputid": "i-13"}],
+        "hasitems": true,
+        "paging": "",
+        "postaction": "https://example.org/mod/contribution/review.php?id=4&do=bulk",
+        "sesskey": "abc",
+        "actions": [{"value": "reviewed", "label": "Accept as reviewed"}],
+        "hasactions": true,
+        "hasvalue": false,
+        "back": "https://example.org/mod/contribution/review.php?id=4",
+        "page": "review",
+        "selectclass": "form-select"
+    }
+}}
+<div class="mod_contribution-bulk" data-region="mod_contribution-bulk" data-page="{{page}}">
+    {{#hasfilters}}
+    <form method="get" action="{{filteraction}}" class="d-flex flex-wrap align-items-end mb-3" data-region="mod_contribution-bulkfilters">
+        {{#hidden}}<input type="hidden" name="{{name}}" value="{{value}}">{{/hidden}}
+        {{#filters}}
+        <div class="me-3 mb-2">
+            <label for="{{id}}" class="form-label d-block">{{label}}</label>
+            <select name="{{name}}" id="{{id}}" class="{{selectclass}}">
+                {{#options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/options}}
+            </select>
+        </div>
+        {{/filters}}
+        <div class="mb-2">
+            <button type="submit" class="btn btn-secondary">{{#str}}bulk_filter_apply, mod_contribution{{/str}}</button>
+        </div>
+    </form>
+    {{/hasfilters}}
+    <p data-region="mod_contribution-bulkfound">{{found}}</p>
+    {{#hasitems}}
+    <form method="post" action="{{postaction}}" data-region="mod_contribution-bulkform">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <fieldset class="mb-3">
+            <legend class="h6">{{#str}}bulk_items, mod_contribution{{/str}}</legend>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" id="mod_contribution-bulkall-{{page}}" data-action="toggle" data-toggle="master" data-togglegroup="mod_contribution-bulk" data-toggle-selectall="{{#str}}selectall{{/str}}" data-toggle-deselectall="{{#str}}deselectall{{/str}}">
+                <label class="form-check-label" for="mod_contribution-bulkall-{{page}}">{{#str}}bulk_selectpage, mod_contribution{{/str}}</label>
+            </div>
+            <ul class="list-unstyled ms-3">
+                {{#items}}
+                <li class="form-check">
+                    <input class="form-check-input" type="checkbox" name="ids[]" value="{{id}}" id="{{inputid}}" data-toggle="slave" data-togglegroup="mod_contribution-bulk" data-action="toggle">
+                    <label class="form-check-label" for="{{inputid}}">{{label}}</label>
+                </li>
+                {{/items}}
+            </ul>
+            {{{paging}}}
+            <div class="form-check mt-2">
+                <input class="form-check-input" type="checkbox" name="matchall" value="1" id="mod_contribution-bulkmatchall-{{page}}">
+                <label class="form-check-label" for="mod_contribution-bulkmatchall-{{page}}">{{#str}}bulk_matchall, mod_contribution{{/str}}</label>
+            </div>
+        </fieldset>
+        {{#hasactions}}
+        <fieldset class="mb-3">
+            <legend class="h6">{{#str}}bulk_action, mod_contribution{{/str}}</legend>
+            <div class="mb-2">
+                <label for="mod_contribution-bulkaction-{{page}}" class="form-label d-block">{{#str}}bulk_action_choose, mod_contribution{{/str}}</label>
+                <select name="bulkaction" id="mod_contribution-bulkaction-{{page}}" class="{{selectclass}}">
+                    {{#actions}}<option value="{{value}}">{{label}}</option>{{/actions}}
+                </select>
+            </div>
+            <div class="mb-2">
+                <label for="mod_contribution-bulknote-{{page}}" class="form-label d-block">{{#str}}bulk_note, mod_contribution{{/str}}</label>
+                <textarea name="note" id="mod_contribution-bulknote-{{page}}" class="form-control" rows="2" aria-describedby="mod_contribution-bulknotehelp-{{page}}"></textarea>
+                <small id="mod_contribution-bulknotehelp-{{page}}" class="form-text text-muted">{{#str}}bulk_note_help, mod_contribution{{/str}}</small>
+            </div>
+            {{#hasvalue}}
+            <div class="mb-2">
+                <label for="mod_contribution-bulkvalue-{{page}}" class="form-label d-block">{{#str}}bulk_value, mod_contribution{{/str}}</label>
+                <input type="text" name="value" id="mod_contribution-bulkvalue-{{page}}" class="form-control w-auto" size="8" aria-describedby="mod_contribution-bulkvaluehelp-{{page}}">
+                <small id="mod_contribution-bulkvaluehelp-{{page}}" class="form-text text-muted">{{#str}}bulk_value_help, mod_contribution{{/str}}</small>
+            </div>
+            {{/hasvalue}}
+            <button type="submit" class="btn btn-primary">{{#str}}bulk_next, mod_contribution{{/str}}</button>
+            <a href="{{back}}" class="btn btn-secondary ms-2">{{#str}}cancel{{/str}}</a>
+        </fieldset>
+        {{/hasactions}}
+    </form>
+    {{/hasitems}}
+    {{^hasitems}}
+    <a href="{{back}}" class="btn btn-secondary">{{#str}}back{{/str}}</a>
+    {{/hasitems}}
+</div>

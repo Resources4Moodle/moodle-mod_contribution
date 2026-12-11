@@ -57,8 +57,8 @@ class rating extends command {
     public function get_actions(): array {
         return [
             'task' => ['cmid!', 'roundid!'],
-            'draft' => ['cmid!', 'roundid!', 'order', 'ratings', 'comments'],
-            'submit' => ['cmid!', 'roundid!', 'reason!', 'evidence', 'order', 'ratings', 'comments'],
+            'draft' => ['cmid!', 'roundid!', 'order', 'ratings', 'comments', 'extras'],
+            'submit' => ['cmid!', 'roundid!', 'reason!', 'evidence', 'order', 'ratings', 'comments', 'extras'],
         ];
     }
 
@@ -126,9 +126,21 @@ class rating extends command {
         }
         [, , $comments] = form_data::from_rows($task, [], self::json_option($options, 'comments'));
         $texts = $comments + $texts;
+        // The evidence answers, nominations, reasons and confirmations (SPEC 23.3 to 23.5), as the web service takes them:
+        // --extras='{"answers": [...], "nominations": [...], "reasons": [...], "flatreasons": [...]}'.
+        $extras = null;
+        if (($options['extras'] ?? null) !== null) {
+            $given = self::json_option($options, 'extras');
+            $extras = form_data::extras_from_rows(
+                (array)($given['answers'] ?? []),
+                (array)($given['nominations'] ?? []),
+                (array)($given['reasons'] ?? []),
+                (array)($given['flatreasons'] ?? [])
+            );
+        }
         $result = $errors ? (object)['saved' => false, 'submitted' => false, 'errors' => $errors,
             'status' => submission::get((int)$round->id, $studentid)->status ?? submission::NOTSTARTED]
-            : submission::save($task, $values, $notobserved, $texts, true);
+            : submission::save($task, $values, $notobserved, $texts, true, 0, false, null, $extras);
         $row = null;
         if ($result->saved && $result->submitted) {
             $row = entries::record(

@@ -97,18 +97,19 @@ class moderation_received implements renderable, templatable {
                 $intro = $gate['text'];
             } else if ($seen->state === visibility::HIDDEN) {
                 $intro = get_string('moderation_received_hidden', 'mod_contribution');
+            } else if ($seen->state === visibility::TOOFEW) {
+                // The privacy minimum (SPEC 23.1).
+                $intro = get_string('moderation_received_toofew', 'mod_contribution');
             } else {
                 $intro = get_string($seen->visibility === visibility::NAMED ? 'moderation_received_named'
                     : 'moderation_received_anonymous', 'mod_contribution');
             }
-            $groups = array_map(fn($group) => [
-                'label' => $group->prompt === '' ? get_string('moderation_received_justifications', 'mod_contribution')
-                    : $group->label,
-                'items' => array_map(fn($item) => [
-                    'name' => $item->name === null ? '' : get_string('moderation_received_by', 'mod_contribution', $item->name),
-                    'text' => $item->text,
-                ], $group->items),
-            ], $seen->groups);
+            // One list, each comment with what it answers (SPEC 23.1, the owner's A1b).
+            $items = array_map(fn($item) => [
+                'label' => $item->label,
+                'name' => $item->name === null ? '' : get_string('moderation_received_by', 'mod_contribution', $item->name),
+                'text' => $item->text,
+            ], $seen->items);
             $withheld = array_map(
                 fn($notice) => ['note' => get_string('moderation_received_note', 'mod_contribution', $notice->note)],
                 $seen->withheld
@@ -119,9 +120,9 @@ class moderation_received implements renderable, templatable {
                 'shown' => $seen->state === visibility::SHOWN,
                 'intro' => $intro,
                 'rateurl' => $gate['rateurl'] ?? null,
-                'groups' => $groups,
+                'items' => $items,
                 'withheld' => $withheld,
-                'hascomments' => $groups || $withheld,
+                'hascomments' => $items || $withheld,
             ];
         }
         return ['rounds' => $rounds, 'hasrounds' => !empty($rounds)];

@@ -237,11 +237,23 @@ abstract class method_base {
      * @return array Key => value.
      */
     final public function normalise_config(array $config): array {
+        $config = $this->read_older_config($config);
         $out = [];
         foreach ($this->get_settings() as $key => $setting) {
             $out[$key] = array_key_exists($key, $config) ? $this->typed($setting, $config[$key]) : $this->site_default($key)->value;
         }
         return $out;
+    }
+
+    /**
+     * A configuration stored by an earlier release, read in today's settings with the same meaning (a backup or a
+     * template made before a setting was replaced); nothing to do by default.
+     *
+     * @param array $config Key => value, as stored.
+     * @return array Key => value.
+     */
+    protected function read_older_config(array $config): array {
+        return $config;
     }
 
     /**
@@ -618,6 +630,66 @@ abstract class method_base {
             default:
                 return null;
         }
+    }
+
+    /**
+     * The spread of one list: the highest score less the lowest, in points per 100 (SPEC 23.6): for points, the
+     * highest share less the lowest in points of 100; for a scale, the steps apart as a share of the scale; an ordered
+     * list is never level. Null for a list of fewer than two people (one person cannot be differentiated, R103-B-08).
+     *
+     * @param array $config The configuration.
+     * @param array $values Row key => value, the observed rows of one list.
+     * @param int $outof The size of the list (see outof()).
+     * @return float|null
+     */
+    final public function spread(array $config, array $values, int $outof): ?float {
+        if (count($values) < 2) {
+            return null;
+        }
+        $scores = array_map(fn($value) => $this->score_value($config, (float)$value, $outof), $values);
+        return round(100 * (max($scores) - min($scores)), 6);
+    }
+
+    /**
+     * Whether the method rates each person on their own (a scale), so that scores of people in teams of different
+     * sizes can be compared (the review mark's class pool, R103-B-36). No by default: a method that splits points
+     * among a list or orders it scores each person against the others of the list, and its scores depend on the
+     * list's length.
+     *
+     * @return bool
+     */
+    public function rates_each_alone(): bool {
+        return false;
+    }
+
+    /**
+     * The round's near-equal threshold in points per 100 (SPEC 23.6: the confirm step and the check of flat shares), or
+     * null when the method has none of its own (the check then uses the site's).
+     *
+     * @param array $config The configuration.
+     * @return float|null
+     */
+    public function near_equal(array $config): ?float {
+        return null;
+    }
+
+    /**
+     * Whether a submission whose list is level or nearly so asks the rater to confirm it with a line (SPEC 23.5, C3).
+     *
+     * @param array $config The configuration.
+     * @return bool
+     */
+    public function confirms_flat(array $config): bool {
+        return false;
+    }
+
+    /**
+     * Whether the method's values are shares of a total that the evidence answers can propose (SPEC 23.3).
+     *
+     * @return bool
+     */
+    public function proposes(): bool {
+        return false;
     }
 
     /**

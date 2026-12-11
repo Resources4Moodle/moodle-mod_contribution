@@ -25,9 +25,10 @@
 
 /**
  * Defines the backup structure (Section 17.1). Without user data: the activity settings, rounds, criteria, rules,
- * dependencies, reminders and outcome tags. With user data (M7; DECISIONS M1-10, M4.1-09, M5-21, M6-08 ended): also
- * the team leads, primary teams, each round's snapshot, pairs, submissions with their ratings, extensions and
- * excusals with the files of their requests, the moderation of the comments and the integrity flags; the contribution
+ * dependencies, reminders, outcome tags and the teams' overrides of the rounds' dates (SPEC 22.8). With user data (M7;
+ * DECISIONS M1-10, M4.1-09, M5-21, M6-08 ended): also the team leads, primary teams, each round's snapshot, pairs,
+ * submissions with their ratings, extensions and excusals with the files of their requests, the students' overrides,
+ * the moderation of the comments and the integrity flags; the contribution
  * statements with their files; the results, typed team grades, the record of entries made on a student's behalf with
  * the evidence and the disputes' files (SPEC 21.11), the record of changes with its proposals, the appeals with their
  * files, and the acknowledgements. The stored previews are never backed up (DECISIONS M3.1-02).
@@ -50,7 +51,8 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
             'policypreset', 'totalpenaltycap', 'leadsource', 'leadroleid', 'releasemode',
             'hardreleasedate', 'completionsubmitall', 'completionontime', 'completionstatement', 'completionack',
             'reviewbelow', 'appealdays', 'releasenotice', 'showbreakdown', 'positionshow', 'show360', 'askack', 'timecreated',
-            'timemodified',
+            'timemodified', 'reviewweight', 'showdistribution', 'reviewpool', 'reviewmin', 'reviewsdk', 'reviewfloor',
+            'reviewfloormark',
         ]);
 
         $rounds = new backup_nested_element('rounds');
@@ -63,8 +65,20 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
             'gates', 'qualitymode', 'qualitypenalty', 'minraters', 'minraterspct', 'fallback',
             'reliabilityweight', 'leadpolicy', 'allowmutual', 'notifynewpairs', 'askwelldone', 'welldonemin', 'showoutcomes',
             'capfactor', 'capfactorlate', 'commentvisibility', 'status', 'allocationfrozen', 'snapshottime', 'snapshotack',
-            'releasedtime', 'leadremindersent', 'timecreated', 'timemodified',
+            'releasedtime', 'leadremindersent', 'timecreated', 'timemodified', 'subnet', 'justifyprivate', 'feedbackmin',
+            'feedbackseed', 'nominations', 'reviewmark',
         ]);
+
+        // The evidence questions of a round (SPEC 23.3): settings, with and without user data.
+        $questions = new backup_nested_element('questions');
+        $question = new backup_nested_element('question', ['id'], ['sortorder', 'text', 'anchors', 'weight']);
+
+        // Overrides of a round's dates and network address (SPEC 22.8): a team's travel with the activity, a student's
+        // with user data.
+        $dateoverrides = new backup_nested_element('dateoverrides');
+        $dateoverride = new backup_nested_element('dateoverride', ['id'], ['userid', 'groupid', 'timeopen', 'timedue',
+            'timecutoff', 'subnetmode', 'subnet', 'reason', 'opennotified', 'usermodified', 'timecreated',
+            'timemodified']);
 
         $criteria = new backup_nested_element('criteria');
         $criterion = new backup_nested_element('criterion', ['id'], ['name', 'description', 'weight', 'sortorder']);
@@ -99,10 +113,15 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
             'teamalias', 'displayorder', 'optional', 'source']);
         $submissions = new backup_nested_element('submissions');
         $submission = new backup_nested_element('submission', ['id'], ['raterid', 'status', 'timefirstview', 'timestarted',
-            'timesubmitted', 'timemodified', 'secondsactive', 'orderchanged', 'lateminutes', 'qualityflags']);
+            'timesubmitted', 'timemodified', 'secondsactive', 'orderchanged', 'lateminutes', 'qualityflags', 'flatreason']);
+        // A rater's answers to the evidence questions and their nominations (SPEC 23.3, 23.4).
+        $answers = new backup_nested_element('answers');
+        $answer = new backup_nested_element('answer', ['id'], ['allocationid', 'questionid', 'level']);
+        $nominations = new backup_nested_element('nominations');
+        $nomination = new backup_nested_element('nomination', ['id'], ['kind', 'rateeid']);
         $ratings = new backup_nested_element('ratings');
         $rating = new backup_nested_element('rating', ['id'], ['allocationid', 'criterionid', 'value', 'outof', 'notobserved',
-            'justification', 'justificationformat', 'feedback']);
+            'justification', 'justificationformat', 'feedback', 'proposal', 'proposalreason', 'showntext']);
         $excusals = new backup_nested_element('excusals');
         $excusal = new backup_nested_element('excusal', ['id'], ['userid', 'groupid', 'kind', 'newdue', 'newcutoff', 'reason',
             'requestedby', 'status', 'decidedby', 'decisionnote', 'timecreated', 'timedecided', 'timemodified']);
@@ -128,6 +147,11 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
             'state', 'timereleased', 'usermodified', 'pending']);
         $teamgrades = new backup_nested_element('teamgrades');
         $teamgrade = new backup_nested_element('teamgrade', ['id'], ['groupid', 'grade', 'usermodified', 'timemodified']);
+        // The decisions on clusters, selections and teams (SPEC 23.8, 23.9), before the record of changes, whose rows name
+        // them.
+        $decisions = new backup_nested_element('decisions');
+        $decision = new backup_nested_element('decision', ['id'], ['kind', 'groupid', 'members', 'flags', 'params', 'note',
+            'status', 'userid', 'timecreated', 'undoneby', 'timeundone']);
         // Entries made on a student's behalf from the command line (SPEC 21.11), before the record of changes, whose voids
         // name them.
         $onbehalfs = new backup_nested_element('onbehalfs');
@@ -136,7 +160,7 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
             'decisionreason', 'timedecided', 'overrideid']);
         $overrides = new backup_nested_element('overrides');
         $override = new backup_nested_element('override', ['id'], ['roundid', 'userid', 'target', 'targetref', 'oldvalue',
-            'newvalue', 'reason', 'proposedby', 'status', 'decidedby', 'decisionnote', 'timecreated', 'timedecided']);
+            'newvalue', 'reason', 'proposedby', 'status', 'decidedby', 'decisionnote', 'timecreated', 'timedecided', 'decisionid']);
         $appeals = new backup_nested_element('appeals');
         $appeal = new backup_nested_element('appeal', ['id'], ['roundid', 'userid', 'text', 'textformat', 'status', 'response',
             'respondedby', 'timecreated', 'timeresolved', 'groupid', 'overrideid', 'timemodified', 'takenby', 'timetaken']);
@@ -145,6 +169,8 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
 
         $contribution->add_child($rounds);
         $rounds->add_child($round);
+        $round->add_child($questions);
+        $questions->add_child($question);
         $round->add_child($criteria);
         $criteria->add_child($criterion);
         $round->add_child($rules);
@@ -163,8 +189,14 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
         $submissions->add_child($submission);
         $submission->add_child($ratings);
         $ratings->add_child($rating);
+        $submission->add_child($answers);
+        $answers->add_child($answer);
+        $submission->add_child($nominations);
+        $nominations->add_child($nomination);
         $round->add_child($excusals);
         $excusals->add_child($excusal);
+        $round->add_child($dateoverrides);
+        $dateoverrides->add_child($dateoverride);
         $round->add_child($moderations);
         $moderations->add_child($moderation);
         $round->add_child($flags);
@@ -179,6 +211,8 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
         $results->add_child($result);
         $contribution->add_child($teamgrades);
         $teamgrades->add_child($teamgrade);
+        $contribution->add_child($decisions);
+        $decisions->add_child($decision);
         $contribution->add_child($onbehalfs);
         $onbehalfs->add_child($onbehalf);
         $contribution->add_child($overrides);
@@ -191,10 +225,22 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
         $contribution->set_source_table('contribution', ['id' => backup::VAR_ACTIVITYID]);
         $round->set_source_table('contribution_round', ['contributionid' => backup::VAR_PARENTID], 'sortorder ASC, id ASC');
         $criterion->set_source_table('contribution_criteria', ['roundid' => backup::VAR_PARENTID], 'sortorder ASC, id ASC');
+        $question->set_source_table('contribution_question', ['roundid' => backup::VAR_PARENTID], 'sortorder ASC, id ASC');
         $rule->set_source_table('contribution_rule', ['roundid' => backup::VAR_PARENTID], 'sortorder ASC, id ASC');
         $dep->set_source_table('contribution_round_dep', ['roundid' => backup::VAR_PARENTID], 'id ASC');
         $reminder->set_source_table('contribution_reminder', ['roundid' => backup::VAR_PARENTID], 'id ASC');
         $tag->set_source_table('contribution_tag', ['roundid' => backup::VAR_PARENTID], 'criterionid ASC, id ASC');
+        // Without user data only the teams' overrides go, without the teacher's reason (free text that may name a
+        // student) and without who saved them (B-7).
+        $dateoverride->set_source_sql(
+            $userinfo ? 'SELECT * FROM {contribution_dateoverride} WHERE roundid = ? ORDER BY id ASC'
+                : 'SELECT id, userid, groupid, timeopen, timedue, timecutoff, subnetmode, subnet, NULL AS reason, opennotified,
+                          0 AS usermodified, timecreated, timemodified
+                     FROM {contribution_dateoverride}
+                    WHERE roundid = ? AND groupid > 0
+                 ORDER BY id ASC',
+            [backup::VAR_PARENTID]
+        );
 
         if ($userinfo) {
             $byround = ['roundid' => backup::VAR_PARENTID];
@@ -203,6 +249,8 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
             $allocation->set_source_table('contribution_allocation', $byround, 'id ASC');
             $submission->set_source_table('contribution_submission', $byround, 'id ASC');
             $rating->set_source_table('contribution_rating', ['submissionid' => backup::VAR_PARENTID], 'id ASC');
+            $answer->set_source_table('contribution_answer', ['submissionid' => backup::VAR_PARENTID], 'id ASC');
+            $nomination->set_source_table('contribution_nomination', ['submissionid' => backup::VAR_PARENTID], 'id ASC');
             $excusal->set_source_table('contribution_excusal', $byround, 'id ASC');
             $moderation->set_source_table('contribution_moderation', $byround, 'id ASC');
             $flag->set_source_table('contribution_flag', $byround, 'id ASC');
@@ -211,6 +259,7 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
             $statement->set_source_table('contribution_statement', $byactivity, 'id ASC');
             $result->set_source_table('contribution_result', $byactivity, 'id ASC');
             $teamgrade->set_source_table('contribution_teamgrade', $byactivity, 'id ASC');
+            $decision->set_source_table('contribution_decision', $byactivity, 'id ASC');
             $onbehalf->set_source_table('contribution_onbehalf', $byactivity, 'id ASC');
             $override->set_source_table('contribution_override', $byactivity, 'id ASC');
             $appeal->set_source_table('contribution_appeal', $byactivity, 'id ASC');
@@ -230,6 +279,9 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
             $excusal->annotate_ids('user', $field);
         }
         $excusal->annotate_ids('group', 'groupid');
+        $dateoverride->annotate_ids('user', 'userid');
+        $dateoverride->annotate_ids('user', 'usermodified');
+        $dateoverride->annotate_ids('group', 'groupid');
         $moderation->annotate_ids('user', 'usermodified');
         $flag->annotate_ids('user', 'reviewedby');
         $flag->annotate_ids('group', 'groupid');
@@ -258,6 +310,10 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
         }
         $appeal->annotate_ids('group', 'groupid');
         $ack->annotate_ids('user', 'userid');
+        $nomination->annotate_ids('user', 'rateeid');
+        $decision->annotate_ids('user', 'userid');
+        $decision->annotate_ids('user', 'undoneby');
+        $decision->annotate_ids('group', 'groupid');
 
         $contribution->annotate_files('mod_contribution', 'intro', null);
         $statement->annotate_files('mod_contribution', \mod_contribution\local\rating\statement::FILEAREA, 'id');

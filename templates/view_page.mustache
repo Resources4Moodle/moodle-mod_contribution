@@ -43,7 +43,9 @@
       M7), or null.
     * savetemplateurl - The form that saves the activity's setup as a template (Section 17.2, M7), or null.
     * hasrounds - Whether rounds are listed.
-    * rounds - name, chips, next, opens, due, cutoff.
+    * rounds - name, chips, next, opens, due, cutoff (a participant's own), changedatesurl (the round's dialogue on the
+      rounds page, for someone who may edit it, or null), overridesurl and overridescount (the round's overrides when it has
+      some and the viewer reaches them, or null; SPEC 22.7).
 
     Example context (json):
     {
@@ -63,8 +65,10 @@
         "flagsurl": "https://example.com/mod/contribution/flags.php?id=1&status=open", "flagslabel": "Integrity flags (2 open)",
         "setupurl": "https://example.com/mod/contribution/templates.php?id=1", "savetemplateurl": null,
         "resultslabel": "Results",
-        "hasrounds": false,
-        "rounds": []
+        "hasrounds": true,
+        "rounds": [{"name": "Week 4", "chips": [], "next": null, "opens": "25/11/26, 09:00", "due": "2/12/26, 09:00",
+            "cutoff": "3/12/26, 09:00", "changedatesurl": "https://example.com/mod/contribution/view.php?id=1&action=rounds&editround=3",
+            "overridesurl": "https://example.com/mod/contribution/overrides.php?id=1&roundid=3", "overridescount": 2}]
     }
 }}
 <div class="mod_contribution-view" data-region="mod_contribution-view">
@@ -121,6 +125,8 @@
                                 <div>{{#str}}opens, mod_contribution, {{opens}}{{/str}}</div>
                                 <div>{{#str}}duedate, mod_contribution, {{due}}{{/str}}</div>
                                 <div>{{#str}}cutoffdate, mod_contribution, {{cutoff}}{{/str}}</div>
+                                {{#changedatesurl}}<a class="d-inline-block" href="{{changedatesurl}}">{{#str}}rounds_changedates, mod_contribution{{/str}}<span class="mod_contribution-sr-only"> {{name}}</span></a>{{/changedatesurl}}
+                                {{#overridesurl}}<a class="d-inline-block" href="{{overridesurl}}">{{#str}}overrides_count, mod_contribution, {{overridescount}}{{/str}}<span class="mod_contribution-sr-only"> {{name}}</span></a>{{/overridesurl}}
                             </td>
                         </tr>
                     {{/rounds}}

@@ -78,7 +78,10 @@ class tags {
      */
     public static function set_source_for_testing(?term_source $source): void {
         if (!defined('PHPUNIT_TEST') || !PHPUNIT_TEST) {
+            // @codeCoverageIgnoreStart
+            // Refuses outside unit tests; PHPUnit cannot reach it.
             throw new \coding_exception('Only for unit tests');
+            // @codeCoverageIgnoreEnd
         }
         self::$testsource = $source;
     }

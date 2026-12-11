@@ -521,6 +521,15 @@ class templates {
                     array_flip(template_schema::CRITERION_FIELDS)
                 ), $item['criteria']);
             }
+            if (array_key_exists('questions', $item)) {
+                // The evidence questions (SPEC 23.3); a template made before 1.0.3 has none, and the round takes the site's.
+                $data['questions'] = array_map(fn($q) => [
+                    'text' => (string)($q['text'] ?? ''),
+                    'anchors' => is_string($q['anchors'] ?? null) ? (json_decode($q['anchors'], true) ?: [])
+                        : (array)($q['anchors'] ?? []),
+                    'weight' => (float)($q['weight'] ?? 1),
+                ], $item['questions']);
+            }
             $data['reminders'] = array_key_exists('reminders', $item) ? $item['reminders'] : array_map(
                 fn($row) => ['relativeto' => $row[0], 'offsetsecs' => $row[1], 'audience' => $row[2]],
                 \mod_contribution\local\round\round_settings::DEFAULT_REMINDERS

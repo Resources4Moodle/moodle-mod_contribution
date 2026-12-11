@@ -372,6 +372,8 @@ abstract class calculator_base {
         $result->rawgrade = round($rawgrade, 5);
         $result->grade = round($grade, 5);
         $result->lines = $lines;
+        $result->contribution = $result->rawgrade;
+        $result->penaltiesapplied = $penaltiesapplied;
         return $result;
     }
 }

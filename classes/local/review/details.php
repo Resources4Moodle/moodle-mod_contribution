@@ -218,12 +218,10 @@ class details {
                 'roundid = ? AND rateeid = ?',
                 [$roundid, $userid]
             ));
-            if (!$groups) {
-                continue;
-            }
             $setup = engine::round_setup($round);
             $excluded = ($effective ? ($effective->excluded[$roundid] ?? []) : []) + ($voided[(int)$roundid] ?? []);
-            $person = scores::for_lists(
+            // Not rated in this round (no pairs name the person), or the pairs gone meanwhile (another request): nothing.
+            $person = !$groups ? null : scores::for_lists(
                 $round,
                 $setup->type,
                 $setup->method,

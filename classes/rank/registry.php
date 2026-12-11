@@ -141,7 +141,10 @@ class registry {
      */
     public static function add_for_testing(method_base $method): void {
         if (!defined('PHPUNIT_TEST') || !PHPUNIT_TEST) {
+            // @codeCoverageIgnoreStart
+            // Refuses outside unit tests; PHPUnit cannot reach it.
             throw new coding_exception('Ranking methods can be added only in unit tests.');
+            // @codeCoverageIgnoreEnd
         }
         self::$extra[$method->get_type()] = $method;
         self::$methods = null;

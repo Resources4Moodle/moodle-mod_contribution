@@ -57,6 +57,10 @@ class mod_contribution_mod_form extends moodleform_mod {
         $mform->addRule('name', get_string('maximumchars', '', 255), 'maxlength', 255, 'client');
         $this->standard_intro_elements();
 
+        // The rounds' dates and network addresses, right after General (SPEC 22.5, DT-1): on the edit form; the add form
+        // says rounds come after saving.
+        \mod_contribution\local\round_dates::add_to_form($mform, $this->stored_activity(), $this->_cm ?: null);
+
         // Start from a template (Sections 5.1 and 17.2): its settings fill this form, and saving makes its rounds. Only an
         // activity without rounds starts from a template.
         if (!$this->_instance || !$this->has_rounds()) {
@@ -173,6 +177,37 @@ class mod_contribution_mod_form extends moodleform_mod {
         foreach (['factorcapmin', 'factorcapmax', 'gradefloor', 'reviewbelow'] as $field) {
             $mform->addRule($field, null, 'required', null, 'client');
         }
+        // The cross-team review mark (SPEC 23.9, RB-11b): its share of every grade, 0 per cent by default, and how it is
+        // worked out; each setting's help leads to the page "How the marks are calculated".
+        $mform->addElement('float', 'reviewweight', get_string('reviewweight', 'mod_contribution'), ['size' => 6]);
+        $mform->addHelpButton('reviewweight', 'reviewweight', 'mod_contribution');
+        $mform->setDefault('reviewweight', 0);
+        $review = \mod_contribution\local\calculation\review_mark::class;
+        $pools = [];
+        foreach ($review::POOLS as $pool) {
+            $pools[$pool] = get_string('reviewpool_' . $pool, 'mod_contribution');
+        }
+        $mform->addElement('select', 'reviewpool', get_string('reviewpool', 'mod_contribution'), $pools);
+        $mform->addHelpButton('reviewpool', 'reviewpool', 'mod_contribution');
+        $mform->setDefault('reviewpool', $review::POOL_TEAM);
+        $mform->addElement('text', 'reviewmin', get_string('reviewmin', 'mod_contribution'), ['size' => 4]);
+        $mform->setType('reviewmin', PARAM_INT);
+        $mform->addHelpButton('reviewmin', 'reviewmin', 'mod_contribution');
+        $mform->setDefault('reviewmin', $review::MIN_DEFAULT);
+        $mform->addElement('float', 'reviewsdk', get_string('reviewsdk', 'mod_contribution'), ['size' => 6]);
+        $mform->addHelpButton('reviewsdk', 'reviewsdk', 'mod_contribution');
+        $mform->setDefault('reviewsdk', $review::K_DEFAULT);
+        $mform->addElement('advcheckbox', 'reviewfloor', get_string('reviewfloor', 'mod_contribution'));
+        $mform->addHelpButton('reviewfloor', 'reviewfloor', 'mod_contribution');
+        $mform->setDefault('reviewfloor', 0);
+        $mform->addElement('float', 'reviewfloormark', get_string('reviewfloormark', 'mod_contribution'), ['size' => 6]);
+        $mform->addHelpButton('reviewfloormark', 'reviewfloormark', 'mod_contribution');
+        $mform->setDefault('reviewfloormark', 0);
+        $mform->hideIf('reviewfloormark', 'reviewfloor', 'notchecked');
+        if (!empty($this->_cm)) {
+            $howmarks = new moodle_url('/mod/contribution/results.php', ['id' => $this->_cm->id, 'do' => 'howmarks']);
+            $mform->addElement('static', 'howmarks', '', html_writer::link($howmarks, get_string('howmarks', 'mod_contribution')));
+        }
 
         // Participation.
         $mform->addElement('header', 'participationhdr', get_string('participation', 'mod_contribution'));
@@ -223,6 +258,10 @@ class mod_contribution_mod_form extends moodleform_mod {
         $mform->addElement('advcheckbox', 'show360', get_string('show360', 'mod_contribution'));
         $mform->addHelpButton('show360', 'show360', 'mod_contribution');
         $mform->setDefault('show360', 1);
+        // The student's own factor on the class histogram after release (SPEC 23.10): off by default.
+        $mform->addElement('advcheckbox', 'showdistribution', get_string('showdistribution', 'mod_contribution'));
+        $mform->addHelpButton('showdistribution', 'showdistribution', 'mod_contribution');
+        $mform->setDefault('showdistribution', 0);
         // The acknowledgement with an optional action plan (12.4 item 5, M7): off by default.
         $mform->addElement('advcheckbox', 'askack', get_string('askack', 'mod_contribution'));
         $mform->addHelpButton('askack', 'askack', 'mod_contribution');
@@ -242,6 +281,16 @@ class mod_contribution_mod_form extends moodleform_mod {
         // Standard elements.
         $this->standard_coursemodule_elements();
         $this->add_action_buttons();
+    }
+
+    /**
+     * The activity being edited as stored, or null when adding one.
+     *
+     * @return stdClass|null
+     */
+    protected function stored_activity(): ?stdClass {
+        global $DB;
+        return $this->_instance ? ($DB->get_record('contribution', ['id' => $this->_instance]) ?: null) : null;
     }
 
     /**
@@ -302,6 +351,10 @@ class mod_contribution_mod_form extends moodleform_mod {
         foreach (calculators::get_calculators() as $type => $calculator) {
             $stored = ($defaultvalues['calculator'] ?? '') === $type ? ($defaultvalues['calcconfig'] ?? null) : null;
             $defaultvalues += $calculator->config_to_formdata($calculator->decode($stored));
+        }
+        if ($this->_instance) {
+            // The section "Round dates" (SPEC 22.5).
+            $defaultvalues += \mod_contribution\local\round_dates::defaults((int)$this->_instance);
         }
     }
 
@@ -393,11 +446,21 @@ class mod_contribution_mod_form extends moodleform_mod {
      * @return array Errors keyed by element name.
      */
     public function validation($data, $files) {
+        global $USER;
         $errors = parent::validation($data, $files);
         $instanceid = empty($data['instance']) ? 0 : (int)$data['instance'];
         // The values in force: a locked field is not in the submitted data (QA-01).
         $data = $this->values_in_force($data) + $data;
-        return array_merge($errors, activity_settings::validate($data, (int)$this->get_course()->id, $instanceid));
+        $errors = array_merge($errors, activity_settings::validate($data, (int)$this->get_course()->id, $instanceid));
+        $stored = $this->stored_activity();
+        if ($stored && $this->_cm) {
+            // The rounds' changed dates and network addresses, with the round dialogue's checks, against the final release
+            // date this form sets (SPEC 22.5): each error at its field.
+            $stored->hardreleasedate = (int)($data['hardreleasedate'] ?? $stored->hardreleasedate);
+            $changes = \mod_contribution\local\round_dates::changes($stored, $this->_cm, $data, (int)$USER->id);
+            $errors = array_merge($errors, \mod_contribution\local\round_dates::validate($stored, $changes));
+        }
+        return $errors;
     }
 
     /**

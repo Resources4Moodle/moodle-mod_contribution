@@ -543,5 +543,338 @@ function xmldb_contribution_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026120803, 'contribution');
     }
 
+    if ($oldversion < 2026121000) {
+        // Release 1.0.3, order R103 (SPEC 22.2): overrides of a round's dates per student and per team, in a new table that
+        // starts empty. The approved extensions stay rows of contribution_excusal and are read as 1.0.2 read them
+        // (DECISIONS R103-22), so no date and no status changes, and no round, pair, submission, rating or result. The
+        // step uses plain database calls only, never the plugin's classes (F-4). The capability manageoverrides comes
+        // with the version, cloned from manageexcusals (R103-09). The round's required network address (SPEC 22.9)
+        // starts empty (null): no restriction, as every round had.
+        $table = new xmldb_table('contribution_round');
+        $field = new xmldb_field('subnet', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'timemodified');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $table = new xmldb_table('contribution_dateoverride');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+            $table->add_field('roundid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+            $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('groupid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timeopen', XMLDB_TYPE_INTEGER, '10');
+            $table->add_field('timedue', XMLDB_TYPE_INTEGER, '10');
+            $table->add_field('timecutoff', XMLDB_TYPE_INTEGER, '10');
+            $table->add_field('subnetmode', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, 'round');
+            $table->add_field('subnet', XMLDB_TYPE_CHAR, '255');
+            $table->add_field('reason', XMLDB_TYPE_TEXT);
+            $table->add_field('opennotified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('roundid', XMLDB_KEY_FOREIGN, ['roundid'], 'contribution_round', ['id']);
+            $table->add_key('userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+            $table->add_key('groupid', XMLDB_KEY_FOREIGN, ['groupid'], 'groups', ['id']);
+            $table->add_key('usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+            $table->add_index('roundid-userid-groupid', XMLDB_INDEX_UNIQUE, ['roundid', 'userid', 'groupid']);
+            $dbman->create_table($table);
+        }
+        upgrade_mod_savepoint(true, 2026121000, 'contribution');
+    }
+
+    if ($oldversion < 2026121001) {
+        // Release 1.0.3, part B, order R103-B (SPEC 23.13, 23.14): evidence questions, answers, nominations and decisions in
+        // new tables that start empty; new columns whose defaults are today's behaviour (justifications shown as before,
+        // a privacy minimum of 1, no nominations, no review weighting, no distribution for students); and every stored
+        // configuration of the points method written out with the rules of SPEC 23.6, mapped from allowequal exactly
+        // (R103-B-09). Plain database calls only: a later change of a class cannot break this step.
+        $add = function (string $tablename, xmldb_field $field) use ($dbman): void {
+            $table = new xmldb_table($tablename);
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        };
+        $add('contribution', new xmldb_field(
+            'reviewweight',
+            XMLDB_TYPE_NUMBER,
+            '5, 2',
+            null,
+            XMLDB_NOTNULL,
+            null,
+            '0',
+            'timemodified'
+        ));
+        $add('contribution', new xmldb_field(
+            'showdistribution',
+            XMLDB_TYPE_INTEGER,
+            '2',
+            null,
+            XMLDB_NOTNULL,
+            null,
+            '0',
+            'reviewweight'
+        ));
+        $add('contribution_round', new xmldb_field(
+            'justifyprivate',
+            XMLDB_TYPE_INTEGER,
+            '2',
+            null,
+            XMLDB_NOTNULL,
+            null,
+            '0',
+            'subnet'
+        ));
+        $add('contribution_round', new xmldb_field(
+            'feedbackmin',
+            XMLDB_TYPE_INTEGER,
+            '4',
+            null,
+            XMLDB_NOTNULL,
+            null,
+            '1',
+            'justifyprivate'
+        ));
+        $add('contribution_round', new xmldb_field(
+            'feedbackseed',
+            XMLDB_TYPE_INTEGER,
+            '10',
+            null,
+            XMLDB_NOTNULL,
+            null,
+            '0',
+            'feedbackmin'
+        ));
+        $add('contribution_round', new xmldb_field(
+            'nominations',
+            XMLDB_TYPE_INTEGER,
+            '2',
+            null,
+            XMLDB_NOTNULL,
+            null,
+            '0',
+            'feedbackseed'
+        ));
+        $add('contribution_submission', new xmldb_field(
+            'flatreason',
+            XMLDB_TYPE_TEXT,
+            null,
+            null,
+            null,
+            null,
+            null,
+            'qualityflags'
+        ));
+        $add('contribution_rating', new xmldb_field('proposal', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'feedback'));
+        $add('contribution_rating', new xmldb_field(
+            'proposalreason',
+            XMLDB_TYPE_TEXT,
+            null,
+            null,
+            null,
+            null,
+            null,
+            'proposal'
+        ));
+        $add('contribution_flag', new xmldb_field(
+            'clusterid',
+            XMLDB_TYPE_INTEGER,
+            '10',
+            null,
+            XMLDB_NOTNULL,
+            null,
+            '0',
+            'actions'
+        ));
+        $add('contribution_flag', new xmldb_field(
+            'clustersize',
+            XMLDB_TYPE_INTEGER,
+            '10',
+            null,
+            XMLDB_NOTNULL,
+            null,
+            '0',
+            'clusterid'
+        ));
+        $add('contribution_override', new xmldb_field(
+            'decisionid',
+            XMLDB_TYPE_INTEGER,
+            '10',
+            null,
+            XMLDB_NOTNULL,
+            null,
+            '0',
+            'timedecided'
+        ));
+        foreach (['contribution_flag' => 'clusterid', 'contribution_override' => 'decisionid'] as $tablename => $column) {
+            $table = new xmldb_table($tablename);
+            $index = new xmldb_index($column, XMLDB_INDEX_NOTUNIQUE, [$column]);
+            if (!$dbman->index_exists($table, $index)) {
+                $dbman->add_index($table, $index);
+            }
+        }
+
+        $table = new xmldb_table('contribution_question');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+            $table->add_field('roundid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+            $table->add_field('sortorder', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('text', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL);
+            $table->add_field('anchors', XMLDB_TYPE_TEXT);
+            $table->add_field('weight', XMLDB_TYPE_NUMBER, '6, 3', null, XMLDB_NOTNULL, null, '1');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('roundid', XMLDB_KEY_FOREIGN, ['roundid'], 'contribution_round', ['id']);
+            $table->add_index('round-sortorder', XMLDB_INDEX_NOTUNIQUE, ['roundid', 'sortorder']);
+            $dbman->create_table($table);
+        }
+        $table = new xmldb_table('contribution_answer');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+            $table->add_field('submissionid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+            $table->add_field('allocationid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+            $table->add_field('questionid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+            $table->add_field('level', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('submissionid', XMLDB_KEY_FOREIGN, ['submissionid'], 'contribution_submission', ['id']);
+            $table->add_key('allocationid', XMLDB_KEY_FOREIGN, ['allocationid'], 'contribution_allocation', ['id']);
+            $table->add_key('questionid', XMLDB_KEY_FOREIGN, ['questionid'], 'contribution_question', ['id']);
+            $table->add_index('submission-allocation-question', XMLDB_INDEX_UNIQUE, ['submissionid', 'allocationid',
+                'questionid']);
+            $dbman->create_table($table);
+        }
+        $table = new xmldb_table('contribution_nomination');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+            $table->add_field('submissionid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+            $table->add_field('kind', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL);
+            $table->add_field('rateeid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('submissionid', XMLDB_KEY_FOREIGN, ['submissionid'], 'contribution_submission', ['id']);
+            $table->add_index('submission-kind', XMLDB_INDEX_UNIQUE, ['submissionid', 'kind']);
+            $table->add_index('rateeid', XMLDB_INDEX_NOTUNIQUE, ['rateeid']);
+            $dbman->create_table($table);
+        }
+        $table = new xmldb_table('contribution_decision');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+            $table->add_field('contributionid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+            $table->add_field('kind', XMLDB_TYPE_CHAR, '30', null, XMLDB_NOTNULL);
+            $table->add_field('groupid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('members', XMLDB_TYPE_TEXT);
+            $table->add_field('flags', XMLDB_TYPE_TEXT);
+            $table->add_field('params', XMLDB_TYPE_TEXT);
+            $table->add_field('note', XMLDB_TYPE_TEXT);
+            $table->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'applied');
+            $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('undoneby', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timeundone', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('contributionid', XMLDB_KEY_FOREIGN, ['contributionid'], 'contribution', ['id']);
+            $table->add_key('userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+            $dbman->create_table($table);
+        }
+
+        // The points method's rules (SPEC 23.6): each stored configuration keeps its meaning. A configuration without
+        // values took the site's defaults, which are read here as they were stored before this release.
+        $site = get_config('contributionrank_points');
+        $legacy = [
+            'total' => isset($site->total) && is_numeric($site->total) ? (int)$site->total : 100,
+            'mingap' => isset($site->mingap) && is_numeric($site->mingap) ? (int)$site->mingap : 1,
+            'allowequal' => !empty($site->allowequal) ? 1 : 0,
+        ];
+        $rows = $DB->get_recordset('contribution_round', ['rankmethod' => 'points'], 'id', 'id, rankconfig');
+        foreach ($rows as $row) {
+            $config = json_decode((string)$row->rankconfig, true);
+            $config = is_array($config) ? $config : [];
+            if (array_key_exists('equalrule', $config)) {
+                continue;
+            }
+            $config += $legacy;
+            // In the order the method writes its settings.
+            $new = [
+                'total' => (int)$config['total'],
+                'equalrule' => !empty($config['allowequal']) ? 'allowed' : 'noties',
+                'mingap' => (int)$config['mingap'],
+                'minspread' => 0,
+                'nearequal' => 5,
+                'confirmflat' => 0,
+            ];
+            $DB->set_field('contribution_round', 'rankconfig', json_encode($new), ['id' => $row->id]);
+        }
+        $rows->close();
+        // A site that locked "equal points" keeps its locked choice as the new rule; otherwise new rounds take the frozen
+        // default "ties allowed, but not everyone equal".
+        if (!empty($site->allowequal_locked)) {
+            set_config('equalrule', !empty($site->allowequal) ? 'allowed' : 'noties', 'contributionrank_points');
+            set_config('equalrule_locked', 1, 'contributionrank_points');
+        }
+        upgrade_mod_savepoint(true, 2026121001, 'contribution');
+    }
+
+    if ($oldversion < 2026121002) {
+        // Release 1.0.3, part B, amendment RB-11b (SPEC 23.9): the cross-team review mark's settings, each with a default
+        // that changes nothing while the review weight stays at 0 (the default of every activity). Plain database calls.
+        $table = new xmldb_table('contribution');
+        $fields = [
+            new xmldb_field('reviewpool', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, 'team', 'showdistribution'),
+            new xmldb_field('reviewmin', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '3', 'reviewpool'),
+            new xmldb_field('reviewsdk', XMLDB_TYPE_NUMBER, '5, 2', null, XMLDB_NOTNULL, null, '1', 'reviewmin'),
+            new xmldb_field('reviewfloor', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '0', 'reviewsdk'),
+            new xmldb_field('reviewfloormark', XMLDB_TYPE_NUMBER, '10, 5', null, XMLDB_NOTNULL, null, '0', 'reviewfloor'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        upgrade_mod_savepoint(true, 2026121002, 'contribution');
+    }
+
+    if ($oldversion < 2026121003) {
+        // Release 1.0.3, part B, the acceptance reviews' fixes (SPEC 23.15, R103-B-35): each round's switch "Used for the
+        // review mark", on for every round (only cross-team rounds have reviews), which keeps every review mark as it was.
+        $table = new xmldb_table('contribution_round');
+        $field = new xmldb_field('reviewmark', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '1', 'nominations');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        // The favour check measures in shares of an equal share, without the rater's own spread (R103-B-37): its old
+        // threshold goes, and a least difference still at its old default takes the new one.
+        unset_config('integrity_favour_min', 'mod_contribution');
+        if ((string)get_config('mod_contribution', 'integrity_favour_residual') === '0.15') {
+            set_config('integrity_favour_residual', 0.4, 'mod_contribution');
+        }
+        upgrade_mod_savepoint(true, 2026121003, 'contribution');
+    }
+
+    if ($oldversion < 2026121004) {
+        // Release 1.0.3, part B, the second fixes (SPEC 23.1, R103-B-56): the comment texts each person was shown at the
+        // round's last release, kept per rating, so a comment edited or written after the release waits for the next
+        // one while the shown text stays. Rounds released before release 1.0.3 have no stored seed and keep showing the
+        // texts as they are (R103-B-43): nothing to keep for them. A round released since (a development site's) keeps
+        // the texts submitted by its release. Plain database calls.
+        $table = new xmldb_table('contribution_rating');
+        $field = new xmldb_field('showntext', XMLDB_TYPE_TEXT, null, null, null, null, null, 'proposalreason');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $rows = $DB->get_recordset_sql(
+            "SELECT rt.id, rt.justification, rt.feedback
+               FROM {contribution_rating} rt
+               JOIN {contribution_submission} s ON s.id = rt.submissionid
+               JOIN {contribution_round} r ON r.id = s.roundid
+              WHERE r.status = :released AND r.feedbackseed > 0 AND r.releasedtime > 0 AND rt.criterionid = 0
+                    AND s.status IN ('submitted', 'late') AND s.timesubmitted <= r.releasedtime"
+            . " AND rt.showntext IS NULL",
+            ['released' => 'released']
+        );
+        foreach ($rows as $row) {
+            $DB->set_field('contribution_rating', 'showntext', json_encode(['justification' => (string)$row->justification,
+                'feedback' => (string)$row->feedback], JSON_UNESCAPED_UNICODE), ['id' => $row->id]);
+        }
+        $rows->close();
+        upgrade_mod_savepoint(true, 2026121004, 'contribution');
+    }
+
     return true;
 }

@@ -7,7 +7,7 @@ is set by a rule table, and rounds are independent.
 
 ## Status
 
-**Stable: release 1.0.2.** It is tested on Moodle 4.5 with PHP 8.1, and on Moodle 5.2 and 5.3 with PHP 8.4, each
+**Stable: release 1.0.3.** It is tested on Moodle 4.5 with PHP 8.1, and on Moodle 5.2 and 5.3 with PHP 8.4, each
 with PostgreSQL and MySQL; Moodle 5.0 and 5.1 lie within the supported range but were not tested. The main pages pass
 Moodle's automated accessibility checks.
 
@@ -24,8 +24,9 @@ points, order per criterion or a scale per criterion), save drafts and submit, a
 contribution statements. When a round closes, the activity works out each person's grade from the
 ratings and the team grade; teachers review the results and release them, and only released grades
 reach the gradebook. Students who rate late, carelessly or not at all lose part of their own grade, as
-each round's policy says, never harming the people they rate; teachers grant extensions and excusals,
-and students ask for them. Every page has a help panel, and the form fields have help.
+each round's policy says, never harming the people they rate; teachers give a student or a team other dates or another
+network address in a round (overrides) and excuse students, and students ask for more time or to be excused. The
+rounds' dates are in the activity's Settings too. Every page has a help panel, and the form fields have help.
 
 ## Requirements
 
@@ -72,8 +73,8 @@ and students ask for them. Every page has a help panel, and the form fields have
   check), policy presets an administrator can change, give-to-get gates (feedback, results, grade) that
   open at the final release date at the latest, late, missed, quality and dependency penalties with a
   total cap, a factor cap for those who do not rate, Moodle's own grade penalties on 5.0 and
-  later for the late part, a stricter lead policy, a quality check, extensions and excusals with
-  students' requests, reminders, backup raters and dependencies between rounds.
+  later for the late part, a stricter lead policy, a quality check, overrides of a round's dates and network address
+  for a student or a team, excusals, students' requests, reminders, backup raters and dependencies between rounds.
 - **Integrity and review**: six integrity and collusion checks after each round closes, which only
   flag for a teacher and never change a grade; the moderation of comments, in which a teacher
   approves a comment or withholds it with a note and never edits it, and each round says whether the
@@ -87,11 +88,117 @@ and students ask for them. Every page has a help panel, and the form fields have
   submit every round one rates in, none of them late, write a contribution statement, acknowledge the
   released results with an optional action plan; later activities can be restricted on it.
 - **Moodle integration**: each round's opening, due date and cut-off in the calendar and the timeline
-  ("Rate your team" until the student submits), a student's own dates with an extension, the activity's dates
+  ("Rate your team" until the student submits), a student's own dates with an override, the activity's dates
   on the course page and the course's Activities page of Moodle 5; templates of an activity's setup for the course
   or the site, used from the activity form or an activity's page, exported and imported as .json, three shipped;
   backup and restore with or without the run's data (every person, group and round mapped, files with their rows);
   notices; a daily clean-up of old drafts; privacy, course reset and events for all of it.
+
+## Dates, overrides and reopening
+
+**Where the dates are.** Each round has an opening (when it opens on a date; a round may also open after another
+round or at an assignment's due date), a due date (ratings after it are late) and a cut-off (after it the round takes
+no ratings and closes by itself). A teacher who manages rounds changes them in three places:
+
+- the activity's **Settings**, section "Round dates" right after General: every round with its type and state, its
+  dates and its required network address, how many overrides it has, and a link to all its settings. Saving the
+  activity saves the rounds' changed dates with the same checks as the round's own settings; an error in one round
+  shows at its field and nothing is saved until it is put right. On a new activity the section says that rounds come
+  after saving, or from a template;
+- the **Rounds** page: each round's "Edit" button (or its dates) opens its settings, "Overrides (n)" its overrides;
+- the activity's **main page**: "Change dates" beside each round's dates, and "Overrides (n)" for a round that has
+  any.
+
+Once a round has opened, its opening stays, and its due date and cut-off can only move later: to end it sooner, use
+"Close now" on the Rounds page; for one student or team, give them an override. Once it has finished, its dates are
+shown, not changed: to give everyone who has not submitted more time, reopen it with new dates ("Reopen ... with new
+dates" beside its dates); for one student or team, give them an override.
+
+**Overrides**, as in Moodle's quizzes. On the page "Overrides" (in the activity's navigation) a teacher holding
+`mod/contribution:manageoverrides` gives one student, or one team of the round, their own opening, due date and
+cut-off, each earlier or later than the round's, and their own network address; a date left out follows the round.
+A student's own override comes first, date by date; for a date it leaves out, the most lenient of their teams'
+overrides counts (the earliest opening, the latest due date, the latest cut-off); otherwise the round's date. The
+checks are made on the dates the student or team ends up with: the opening before the due date, the cut-off not
+before the due date and not after the activity's final release date. What they change:
+
+- a round that opens on a date opens as a whole at the earliest opening of the round and its overrides; each student
+  rates from their own opening, and until then sees "opens for you on" with their date (also when their opening comes
+  after the round has closed for the others), and is told when it comes;
+- each student's due date and cut-off count everywhere: the rating page, late minutes and the late penalty, missed,
+  the quality check, completion, reminders, the next steps, the status chips, the teachers' pages and the calendar
+  (each student sees their own dates);
+- the round closes at its own cut-off; a student with a later cut-off goes on rating after it and misses the round
+  only when theirs passes; a student with an earlier cut-off misses it when theirs passes, while the round is still
+  open for the others.
+
+A teacher who sees only their own groups gives and changes the overrides of their students and teams only.
+
+**Requests for more time and extensions.** A student asks for more time on the page of extensions and excusals.
+Approving the request (which needs `mod/contribution:manageoverrides` as well) gives the student at least the dates
+approved, on top of any override: it never takes time away and never changes the override; an approval that would
+move none of the student's dates is refused. Revoking it gives back exactly the dates the student had. The Overrides
+page lists the approved requests under each round. The extensions given before 1.0.3 work as they did, so upgrading
+changes nobody's dates. Excusals ("not required to rate") stay on the page of extensions and excusals.
+
+**Required network address.** A round may require that ratings come from certain network addresses (empty by
+default): a comma-separated list of full addresses, partial addresses, ranges and subnets, as in a quiz's "Require
+network address". A rater outside it can open the activity but cannot see the round's rating form, save, submit or
+write a statement while they can rate in a cross-team round that needs one; a plain message names the round, and the
+addresses are never shown on the activity's pages (a student's export of their own data holds their own override). Teachers and the command line are not restricted. An override's network address follows the
+round, lifts the restriction, or gives the student or team their own list; among team overrides no restriction comes
+before a list, and two lists are joined. The address is read the way Moodle reads it (`getremoteaddr()`), so a site
+behind a proxy sets Moodle's own setting for that.
+
+**Reopening a closed round** asks for the new due date and cut-off in the same step (by default now plus one hour),
+names who will be able to rate again (those who have not submitted, "missed" going back to "not submitted" for them;
+"Check who rates again with these dates" works it out for the dates chosen),
+and refuses a cut-off that has passed, since the round would close again within minutes. A student whose own cut-off
+(an override) has passed stays missed. The command line does the same: `lifecycle.php --action=reopen --timedue=...
+--timecutoff=...` (Unix times).
+
+## Honest ratings, clusters and bulk actions
+
+Release 1.0.3 adds what makes ratings say who did what, and lets teachers act on many items at once (SPEC 23).
+
+- **The rating page** says who sees what; it can ask six evidence questions about each team-mate and propose a split of
+  the points from the answers, ask two confidential nominations, show the split as a bar chart, explain with a worked
+  example how points become marks, and ask a line when everyone gets (nearly) the same. The round dialogue's section
+  "Evidence" sets the questions and the nominations; the points method's settings set the rule for equal shares.
+- **The integrity flags** come in clusters of linked students, each with its evidence (a dismissed flag links nobody);
+  one decision acts on a cluster or a selection, each cluster on its own, and is undone as one step from the list of
+  recent decisions, all or nothing, by a teacher who may make its changes directly (under the four-eyes rule, or for a
+  teacher who may only propose, each change is proposed back on the review page; a decision that only proposed is
+  withdrawn by its proposer). Favour is a rater who put a person far above the other raters' view and singled them out
+  (0.4 of an equal share for points, two steps on a scale of five, two places in an order), also between two teams that
+  review each other. A rater is named only when two independent voices back it (identical even splits are one voice, and
+  so are one reviewing team's copies); where the ratings cannot tell who is out of line (a team of three, an order in a
+  team of four, three of five marking someone down) the card gets one note that names nobody. A test matrix of 719 cases
+  proves it (docs/REGISTER-R103B.md).
+- **The review page** offers the decisions for one team (the cross-team review mark decides its grades, less weight
+  for those who split equally, a teacher mark for each member), the nominations and how often a team said "I would
+  rather not say", the distribution of the factors (of their groups' results for a teacher limited to groups), and
+  "Act on several at once". The comments a person reads are those shown at the round's last release: a comment written or
+  edited after it waits for the next release; the review list says how many.
+- **The cross-team review mark** (activity settings under the factor limits; weight 0 by default, so nothing changes
+  until a teacher sets it): with a weight w, each grade before penalties is (1 - w) x the contribution mark (the team
+  grade and the person's factor) + w x the review mark. The review mark takes each reviewer's habit out (each score
+  compared with the reviewer's own mean and spread, put back on the pool's), averages each review's criteria by their
+  weights, takes the mean m and spread s of each person's n reviews (no mark below the activity's minimum, 3 by default),
+  ranks by r = m - k x s / sqrt(n) (k, the weight of disagreement, 1 by default), and scales r to the best of the pool
+  (each team in each round, or the whole class), with an optional floor mark. n counts reviewers; people withdrawn from
+  or excluded from a round neither review nor are reviewed there; a teacher's "less weight" counts; only the cross-team
+  rounds whose switch "Used for the review mark" is on (the default) count, whether or not they count for the factor;
+  the whole class can be compared only when those rounds use the scale. The contribution mark is taken after a factor
+  cap and after a formula's own penalties, and the penalties for not taking part come off every part of the grade once. The page "How the marks are calculated"
+  (on the results page, the review list and under the settings) gives the steps, why each is there, and a complete
+  worked example.
+- **Bulk actions** ("Act on several at once") on the review, extensions and excusals, overrides, moderation, appeals
+  and allocation pages: tick the items or every item that matches the filters, choose the action, confirm; the summary
+  lists what was done and what was not, with the reason.
+- **Site settings** under "Evidence first" (the questions' weights, the tolerance, the smallest class that sees the
+  distribution) and under the integrity checks (each new check's switch and thresholds); new round defaults for private
+  justifications, the privacy minimum and the nominations.
 
 ## Installation
 
@@ -149,7 +256,7 @@ themselves gives the same id to both options.
 | script | what it does |
 |---|---|
 | `rounds.php` | list, show, create, update, copy, move, reorder and delete rounds, or apply a preset |
-| `lifecycle.php` | open, close or reopen a round |
+| `lifecycle.php` | open, close or reopen a round (reopening with the new due date and cut-off) |
 | `allocation.php` | preview who rates whom, answer membership changes, edit single pairs, choose a primary team |
 | `leads.php` | list, set or unset team leads |
 | `teams.php` | create teams (a grouping and its groups) at random, from a list or empty |
@@ -158,7 +265,7 @@ themselves gives the same id to both options.
 | `statement.php` | on a student's behalf: show their contribution statement, or write it for them (see below) |
 | `calculate.php` | calculate results (a dry run, or stored), queue the calculation, type team grades, release |
 | `review.php` | review results, change them, mark them as reviewed, adjudicate and reopen |
-| `participation.php` | statuses, extensions and excusals, reminders, backup raters and cut-offs |
+| `participation.php` | statuses, overrides of a round's dates, excusals and requests, reminders, backup raters and cut-offs |
 | `tags.php` | the outcome tags of a round and the activity's evidence (with the Curriculum Store) |
 | `templates.php` | the templates of an activity's setup: list, save, apply, export, import, rename, delete, share |
 
@@ -226,6 +333,7 @@ button back), never an error page.
 | `mod/contribution:reopenadjudicated` | personal | manager |
 | `mod/contribution:requestexcusal` | | student |
 | `mod/contribution:manageexcusals` | personal | teacher, editingteacher, manager |
+| `mod/contribution:manageoverrides` | personal | editingteacher, manager (on upgrade, every role that holds manageexcusals) |
 | `mod/contribution:moderate` | personal, spam | teacher, editingteacher, manager |
 | `mod/contribution:appeal` | | student |
 
@@ -257,7 +365,8 @@ allocations (who rates whom); submissions, ratings and contribution statements (
 files); the stored preview of rounds that have not opened (who would rate whom,
 made again from the groups when next viewed, so a deletion takes it whole); results and typed team
 grades; the record of changes to results (overrides, review, adjudication) and who last changed
-an outcome tag; extensions and excusals (with the file of a request and who decided) and the
+an outcome tag; extensions and excusals (with the file of a request and who decided), the overrides of a round's
+dates for a student (their dates, network address and note, and who last changed an override) and the
 quality check's reasons about a submission; the integrity flags (the people a flag
 names, what it found, the teacher's dismissal and note, and the history of teachers' actions on it), the
 moderation of comments (who approved or withheld a comment, when, and the note), the appeals (the text,
@@ -283,12 +392,14 @@ whose) and counts the flags they reviewed, the comments they moderated and the a
 decided. Deleting a person takes them out of a flag (its subjects, details, finding key and history) and
 keeps it for the others.
 
-Course reset offers four choices: allocations, ratings, results and appeals (the rounds go back before
+Course reset offers six choices: allocations, ratings, results and appeals (the rounds go back before
 opening, and the results, team grades, the grades they wrote, the record of changes with its proposals,
 extensions and excusals, the integrity flags, the moderation, the appeals with their files and the record of ratings
 entered on a student's behalf with its files go with them), contribution statements (with the record of statements
-entered on a student's behalf), team leads, primary teams. When a group is deleted or someone leaves it, their lead
-flags and primary-team choices for that group go too; the snapshots of rounds already opened stay as history.
+entered on a student's behalf), team leads, primary teams, all student overrides, all team overrides (a course
+reset that moves the course's dates moves the overrides' dates with them). When a group is deleted or someone leaves
+it, their lead flags and primary-team choices for that group go too; the snapshots of rounds already opened stay as
+history.
 
 ## No warranty, no liability
 

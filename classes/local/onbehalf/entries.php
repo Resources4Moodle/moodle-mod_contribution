@@ -701,8 +701,11 @@ class entries {
                     'roundid = ? AND raterid = ?',
                     [$row->roundid, $row->userid]
                 ));
+                // A cross-team round compared across the class moves every team's review marks, as an exclusion does
+                // (A-8, R103-B-46): every team is worked out again.
+                $everyone = \mod_contribution\local\calculation\review_mark::reaches_other_teams($contribution, $round);
                 if ($teams) {
-                    $done = engine::calculate($contribution, true, $actorid, $teams);
+                    $done = engine::calculate($contribution, true, $actorid, $everyone ? null : $teams);
                     $released = $DB->get_fieldset_select(
                         'contribution_result',
                         'userid',
@@ -987,7 +990,8 @@ class entries {
      * @throws refused err_onbehalf_busy when another change holds the lock.
      */
     protected static function locked(string $key, callable $change) {
-        $lock = \core\lock\lock_config::get_lock_factory('mod_contribution')->get_lock($key, 5);
+        // The activity locks' factory, kept for the request: a change of the same entry made meanwhile is refused.
+        $lock = \mod_contribution\local\round\activity_lock::factory()->get_lock($key, 5);
         if (!$lock) {
             throw new refused('err_onbehalf_busy');
         }

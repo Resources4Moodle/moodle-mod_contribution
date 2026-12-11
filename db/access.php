@@ -191,6 +191,19 @@ $capabilities = [
             'manager' => CAP_ALLOW,
         ],
     ],
+    // Adds, changes, copies and deletes the overrides of a round's dates for a student or a team (SPEC 22.1), for the
+    // people and teams of one's groups; approving a student's request for more time makes one too (R103-03). The upgrade
+    // gives it to every role that holds manageexcusals, with the same permission (R103-09).
+    'mod/contribution:manageoverrides' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_MODULE,
+        'archetypes' => [
+            'editingteacher' => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
+        'clonepermissionsfrom' => 'mod/contribution:manageexcusals',
+    ],
     // Moderates the comments raters wrote (approve, or withhold with a note) and reviews the integrity checks'
     // flags (dismiss with a note), for the people of one's groups (Sections 11 and 12.2, M6). It also writes to the
     // people a flag names, in the teacher's own words, hence RISK_SPAM (audit A1-05).

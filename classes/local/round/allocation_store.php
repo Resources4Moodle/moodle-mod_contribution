@@ -48,6 +48,40 @@ class allocation_store {
     /** @var string Pair added by "Add backup raters" (Section 9.5). */
     const SOURCE_BACKUP = 'backup';
 
+    /** @var string|null The failure a unit test asks the next change of pairs to raise, or null. */
+    protected static $failure = null;
+
+    /**
+     * Makes the next change of a round's pairs (saving them as a round opens, making them again, taking a person's
+     * away) fail with the message given, for a unit test of the rollback around it; null for none.
+     *
+     * @param string|null $message The failure's message, or null.
+     * @return void
+     */
+    public static function fail_for_testing(?string $message): void {
+        if (!defined('PHPUNIT_TEST') || !PHPUNIT_TEST) {
+            // @codeCoverageIgnoreStart
+            // Refuses outside unit tests; PHPUnit cannot reach it.
+            throw new \coding_exception('Only for unit tests');
+            // @codeCoverageIgnoreEnd
+        }
+        self::$failure = $message;
+    }
+
+    /**
+     * Raises the failure a unit test asked for, once; nothing otherwise.
+     *
+     * @return void
+     * @throws \moodle_exception The failure asked for.
+     */
+    protected static function failure_asked(): void {
+        if (self::$failure !== null) {
+            $message = self::$failure;
+            self::$failure = null;
+            throw new \moodle_exception('generalexceptionmessage', 'error', '', $message);
+        }
+    }
+
     /**
      * Adds the pairs of backup raters to an open round (Section 9.5, participation\backup_raters): each pair
      * gets the person's alias in the round and goes last in its rater's order; the raters take part as
@@ -101,6 +135,7 @@ class allocation_store {
      */
     public static function save(stdClass $round, allocation $allocation): void {
         global $DB;
+        self::failure_asked();
 
         $pairs = $allocation->get_pairs();
         $rateeids = [];
@@ -442,6 +477,8 @@ class allocation_store {
         if ($DB->record_exists('contribution_rating', ['allocationid' => $pair->id])) {
             throw new refused('err_pair_rated');
         }
+        // Evidence answers a draft gave about the person before any points (SPEC 23.3) go with the pair.
+        $DB->delete_records('contribution_answer', ['allocationid' => $pair->id]);
         $DB->delete_records('contribution_allocation', ['id' => $pair->id]);
         allocation_edited::create_from_round($round, $context, [
             'action' => 'remove', 'raterid' => $raterid, 'rateeid' => $rateeid,
@@ -591,6 +628,7 @@ class allocation_store {
     ): int {
         global $DB;
         $gains = [];
+        self::failure_asked();
         if (!$userids) {
             return 0;
         }
@@ -654,11 +692,20 @@ class allocation_store {
      */
     public static function remove_unrated_pairs_of(stdClass $round, array $userids): void {
         global $DB;
+        self::failure_asked();
         if (!$userids) {
             return;
         }
         [$in1, $p1] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'ra');
         [$in2, $p2] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 're');
+        // Evidence answers about the pairs that go (a draft's, before any points; SPEC 23.3) go with them.
+        $DB->delete_records_select(
+            'contribution_answer',
+            "allocationid IN (SELECT a.id FROM {contribution_allocation} a
+                               WHERE a.roundid = :roundid AND (a.raterid $in1 OR a.rateeid $in2)
+                                     AND NOT EXISTS (SELECT 1 FROM {contribution_rating} rt WHERE rt.allocationid = a.id))",
+            ['roundid' => $round->id] + $p1 + $p2
+        );
         $DB->delete_records_select(
             'contribution_allocation',
             "roundid = :roundid AND (raterid $in1 OR rateeid $in2)

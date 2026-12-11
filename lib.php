@@ -138,7 +138,7 @@ function contribution_has_rounds(int $contributionid): bool {
  * @return bool True on success.
  */
 function contribution_update_instance(stdClass $data, $mform = null): bool {
-    global $DB;
+    global $DB, $USER;
 
     $data->id = $data->instance;
     $data->timemodified = time();
@@ -151,7 +151,29 @@ function contribution_update_instance(stdClass $data, $mform = null): bool {
         // A new final release date: a notice that the results could not be released may come again (M5.1-01).
         $data->releasenotice = 0;
     }
-    $DB->update_record('contribution', $data);
+    // The section "Round dates" (SPEC 22.5): the changed dates of the rounds the person may change, checked first against
+    // the final release date being saved, then written with the activity in one transaction (DECISIONS R103-12).
+    $cm = !empty($data->coursemodule) ? get_coursemodule_from_id('contribution', (int)$data->coursemodule) : null;
+    $changes = [];
+    if ($cm) {
+        $target = clone $old;
+        $target->hardreleasedate = (int)($data->hardreleasedate ?? $old->hardreleasedate);
+        $changes = \mod_contribution\local\round_dates::changes($target, $cm, (array)$data, (int)$USER->id);
+        $errors = \mod_contribution\local\round_dates::validate($target, $changes);
+        if ($errors) {
+            throw new \mod_contribution\local\refused('err_roundinvalid', implode('; ', $errors));
+        }
+    }
+    $transaction = $DB->start_delegated_transaction();
+    try {
+        $DB->update_record('contribution', $data);
+        if ($changes) {
+            \mod_contribution\local\round_dates::apply($DB->get_record('contribution', ['id' => $data->id]), $changes);
+        }
+        $transaction->allow_commit();
+    } catch (\Throwable $e) {
+        $transaction->rollback($e);
+    }
 
     $gradebook = \mod_contribution\local\gradebook::class;
     $oldmax = $gradebook::internal_max($old);
@@ -298,10 +320,14 @@ function contribution_delete_instance($id): bool {
                            WHERE r.contributionid = :contributionid)",
         $params
     );
+    // The evidence answers and nominations of its submissions, and the rounds' questions (SPEC 23.3, 23.4).
+    \mod_contribution\local\rating\evidence::delete_for_submissions("roundid IN ($rounds)", $params);
+    $DB->delete_records_select('contribution_question', "roundid IN ($rounds)", $params);
     $roundtables = [
         'contribution_criteria', 'contribution_rule', 'contribution_round_dep', 'contribution_snapshot',
         'contribution_allocation', 'contribution_submission', 'contribution_excusal', 'contribution_flag',
         'contribution_reminder', 'contribution_preview', 'contribution_preview_team', 'contribution_moderation',
+        'contribution_dateoverride',
     ];
     foreach ($roundtables as $table) {
         $DB->delete_records_select($table, "roundid IN ($rounds)", $params);
@@ -312,7 +338,7 @@ function contribution_delete_instance($id): bool {
     $instancetables = [
         'contribution_leads', 'contribution_primaryteam', 'contribution_statement', 'contribution_result',
         'contribution_teamgrade', 'contribution_override', 'contribution_appeal', 'contribution_ack', 'contribution_tag',
-        'contribution_onbehalf',
+        'contribution_onbehalf', 'contribution_decision',
     ];
     foreach ($instancetables as $table) {
         $DB->delete_records($table, $params);
@@ -522,9 +548,10 @@ function contribution_get_completion_active_rule_descriptions($cm): array {
 
 /**
  * Adds the activity's own pages to its navigation: Rounds (managerounds or viewreports), Results
- * (local\features::can_see_results()), Review (viewreports or managerounds, M51-D15), Extensions and excusals
- * (manageexcusals or requestexcusal, M5), Team leads (manageleads) and Templates (managetemplates, or
- * managesitetemplates in the system context, M7).
+ * (local\features::can_see_results()), Review (viewreports or managerounds, M51-D15), Team grades (managerounds, team grades
+ * typed in the activity: RB-12), Extensions and excusals
+ * (manageexcusals or requestexcusal, M5), Overrides (manageoverrides, SPEC 22.1), Team leads (manageleads) and Templates
+ * (managetemplates, or managesitetemplates in the system context, M7).
  *
  * @param settings_navigation $settingsnav The settings navigation.
  * @param navigation_node $node The activity's node.
@@ -548,9 +575,15 @@ function contribution_extend_settings_navigation(settings_navigation $settingsna
         'rounds' => ['rounds', new moodle_url('/mod/contribution/view.php', ['id' => $cm->id, 'action' => 'rounds'])],
         'results' => ['results', new moodle_url('/mod/contribution/results.php', ['id' => $cm->id])],
         'review' => ['review', new moodle_url('/mod/contribution/review.php', ['id' => $cm->id])],
+        // The team grades typed in the activity, for who types them (RB-12: every place that takes marks has a route).
+        'teamgrades' => ['teamgrades_nav', new moodle_url('/mod/contribution/results.php', ['id' => $cm->id,
+            'do' => 'teamgrades'])],
         // Entries made on a student's behalf from the command line (SPEC 21.8): once there are some to read.
         'onbehalf' => ['onbehalf', new moodle_url('/mod/contribution/onbehalf.php', ['id' => $cm->id])],
         'excusals' => ['excusals', new moodle_url('/mod/contribution/excusals.php', ['id' => $cm->id])],
+        // Overrides of the rounds' dates and network addresses for a student or a team (SPEC 22.1), beside the requests
+        // for more time.
+        'dateoverrides' => ['overrides', new moodle_url('/mod/contribution/overrides.php', ['id' => $cm->id])],
         'leads' => ['leads', new moodle_url('/mod/contribution/leads.php', ['id' => $cm->id])],
         // The templates of the setup (Section 17.2, M7): set once, so after the work of a run.
         'templates' => ['templates', new moodle_url('/mod/contribution/templates.php', ['id' => $cm->id])],
@@ -701,7 +734,11 @@ function contribution_pluginfile($course, $cm, $context, $filearea, $args, $forc
     if (!$file || $file->is_directory()) {
         return false;
     }
+    // @codeCoverageIgnoreStart
+    // Sends the file with its headers and ends the script: a unit test cannot run it (its output has begun), as core's
+    // own tests of file serving stop before it.
     send_stored_file($file, 0, 0, $forcedownload, $options);
+    // @codeCoverageIgnoreEnd
 }
 
 /**

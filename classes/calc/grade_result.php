@@ -41,6 +41,16 @@ class grade_result {
     public $flags = [];
 
     /**
+     * @var float|null The contribution mark the cross-team review mark is blended with (SPEC 23.9, R103-B-31): the grade
+     *     before the penalties for not taking part, after a factor cap (P12); it holds the calculator's own penalties when
+     *     the calculator applied them. Null when the calculator did not finish() it: the grade before penalties is taken.
+     */
+    public $contribution = null;
+
+    /** @var bool Whether the calculator applied the penalties for not taking part itself (finish()). */
+    public $penaltiesapplied = false;
+
+    /**
      * The breakdown as the JSON stored with the result.
      *
      * @return string

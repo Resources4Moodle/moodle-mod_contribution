@@ -248,7 +248,13 @@ class release {
             $from[(int)$round->id] = (string)$round->status;
             $DB->update_record('contribution_round', (object)['id' => $round->id,
                 'status' => $released ? lifecycle::RELEASED : lifecycle::CLOSED,
-                'releasedtime' => $released ? $now : 0, 'timemodified' => $now]);
+                'releasedtime' => $released ? $now : 0, 'timemodified' => $now,
+                // The order of the consolidated feedback, drawn once at the first release (SPEC 23.1, R103-B-02).
+                'feedbackseed' => $released && empty($round->feedbackseed) ? random_int(1, 2147483647)
+                    : (int)($round->feedbackseed ?? 0)]);
+            if ($released) {
+                \mod_contribution\local\moderation\visibility::keep_shown((int)$round->id);
+            }
         }
         $contribution = $DB->get_record('contribution', ['id' => $contribution->id], '*', MUST_EXIST);
         $people = count(engine::calculate($contribution, true, $userid)->people);

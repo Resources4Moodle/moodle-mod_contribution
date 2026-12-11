@@ -83,6 +83,8 @@ class drafts {
             $inparams
         );
         $DB->delete_records_select('contribution_rating', "submissionid $in", $inparams);
+        // The draft's evidence answers and nominations go with it (SPEC 23.3).
+        evidence::delete_for_submissions("id $in", $inparams);
         $transaction->allow_commit();
         return count($ids);
     }

@@ -43,7 +43,8 @@ abstract class result_base_event extends \core\event\base {
             'relateduserid' => (int)$row->userid,
             'other' => ['target' => (string)$row->target, 'roundid' => (int)$row->roundid, 'status' => (string)$row->status],
         ]);
-        $event->add_record_snapshot('contribution_override', $row);
+        // A row built in memory names no decision when it belongs to none: as stored, 0 (SPEC 23.8).
+        $event->add_record_snapshot('contribution_override', (object)((array)$row + ['decisionid' => 0]));
         return $event;
     }
 

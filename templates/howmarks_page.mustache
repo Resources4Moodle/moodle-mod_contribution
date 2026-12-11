@@ -1,0 +1,134 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/howmarks_page
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    How the marks are calculated (SPEC 23.9, RB-11b): the activity's settings of the cross-team review mark, the six
+    steps with why each is there, and the worked example in a team pool and a class pool, with the floor off and on.
+
+    Context variables required for this template:
+    * intro - The page's opening words.
+    * settings - The activity's settings: label, value.
+    * steps - The six steps: number, title, text, why.
+    * example - What the example is.
+    * people - The people of the example: name, team.
+    * reviewers - Each reviewer: name, habit, cells (value: the steps given for the two criteria).
+    * pools - Each pool: title, rows (name, team, m, s, n, r, f, mark, markfloor, contribution, grade, gradefloor).
+    * reading - How to read the tables.
+
+    Example context (json):
+    {
+        "intro": "A person's grade can take a share from the other teams' reviews.",
+        "settings": [{"label": "Weight of the cross-team review mark", "value": "30%"}],
+        "steps": [{"number": 1, "title": "Reviewer habits", "text": "Each reviewer's scores are compared with their own.",
+            "why": "A generous reviewer helps nobody more than a strict one."}],
+        "example": "Six people in two teams of three, reviewed by three people.",
+        "people": [{"name": "A", "team": 1}, {"name": "B", "team": 1}],
+        "reviewers": [{"name": "X", "habit": "generous", "cells": [{"value": "5, 4"}, {"value": "4, 4"}]}],
+        "pools": [{"title": "Team pool", "rows": [{"name": "A", "team": 1, "m": "0.920", "s": "0.021", "n": 3, "r": "0.907",
+            "f": "1.000", "mark": "100.00", "markfloor": "100.00", "contribution": "72.00", "grade": "80.40",
+            "gradefloor": "80.40"}]}],
+        "reading": "m is the mean of the reviews."
+    }
+}}
+<div class="mod_contribution-howmarks" data-region="mod_contribution-howmarks">
+    <p>{{intro}}</p>
+    <h3>{{#str}} howmarks_thisactivity, mod_contribution {{/str}}</h3>
+    <dl class="row">
+        {{#settings}}
+        <dt class="col-sm-5">{{label}}</dt>
+        <dd class="col-sm-7">{{value}}</dd>
+        {{/settings}}
+    </dl>
+    <h3>{{#str}} howmarks_steps, mod_contribution {{/str}}</h3>
+    <ol>
+        {{#steps}}
+        <li>
+            <strong>{{title}}</strong>
+            <p>{{text}}</p>
+            <p class="text-muted">{{why}}</p>
+        </li>
+        {{/steps}}
+    </ol>
+    <h3>{{#str}} howmarks_workedexample, mod_contribution {{/str}}</h3>
+    <p>{{example}}</p>
+    <div class="table-responsive">
+        <table class="table table-sm generaltable" data-region="mod_contribution-howmarks-input">
+            <caption>{{#str}} howmarks_input, mod_contribution {{/str}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}} howmarks_reviewer, mod_contribution {{/str}}</th>
+                    {{#people}}
+                    <th scope="col">{{name}} ({{#str}} howmarks_team, mod_contribution, {{team}} {{/str}})</th>
+                    {{/people}}
+                </tr>
+            </thead>
+            <tbody>
+                {{#reviewers}}
+                <tr>
+                    <th scope="row">{{name}} ({{habit}})</th>
+                    {{#cells}}
+                    <td>{{value}}</td>
+                    {{/cells}}
+                </tr>
+                {{/reviewers}}
+            </tbody>
+        </table>
+    </div>
+    {{#pools}}
+    <div class="table-responsive">
+        <table class="table table-sm generaltable" data-region="mod_contribution-howmarks-pool">
+            <caption>{{title}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}} howmarks_person, mod_contribution {{/str}}</th>
+                    <th scope="col">m</th>
+                    <th scope="col">s</th>
+                    <th scope="col">n</th>
+                    <th scope="col">r</th>
+                    <th scope="col">f</th>
+                    <th scope="col">{{#str}} howmarks_mark, mod_contribution {{/str}}</th>
+                    <th scope="col">{{#str}} howmarks_markfloor, mod_contribution {{/str}}</th>
+                    <th scope="col">{{#str}} howmarks_contribution, mod_contribution {{/str}}</th>
+                    <th scope="col">{{#str}} howmarks_grade, mod_contribution {{/str}}</th>
+                    <th scope="col">{{#str}} howmarks_gradefloor, mod_contribution {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#rows}}
+                <tr>
+                    <th scope="row">{{name}} ({{#str}} howmarks_team, mod_contribution, {{team}} {{/str}})</th>
+                    <td>{{m}}</td>
+                    <td>{{s}}</td>
+                    <td>{{n}}</td>
+                    <td>{{r}}</td>
+                    <td>{{f}}</td>
+                    <td>{{mark}}</td>
+                    <td>{{markfloor}}</td>
+                    <td>{{contribution}}</td>
+                    <td>{{grade}}</td>
+                    <td>{{gradefloor}}</td>
+                </tr>
+                {{/rows}}
+            </tbody>
+        </table>
+    </div>
+    {{/pools}}
+    <p>{{reading}}</p>
+</div>

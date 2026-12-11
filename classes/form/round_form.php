@@ -50,6 +50,7 @@ class round_form extends dynamic_form {
         'basics' => 'add_basics',
         'rules' => 'add_rules',
         'ranking' => 'add_ranking',
+        'evidence' => 'add_evidence',
         'feedback' => 'add_feedback',
         'participation' => 'add_participation',
         'dependencies' => 'add_dependencies',
@@ -297,6 +298,15 @@ class round_form extends dynamic_form {
         $mform->addElement('float', 'weight', get_string('roundweight', 'mod_contribution'), ['size' => 6]);
         $mform->addHelpButton('weight', 'roundweight', 'mod_contribution');
         $mform->hideIf('weight', 'countsforgrade', 'eq', 0);
+        // The cross-team review mark (SPEC 23.9, R103-B-35): whether this round's reviews go into it; "counts for the
+        // grade" governs the round's factor only.
+        if ($this->type->rates_other_teams()) {
+            $mform->addElement('advcheckbox', 'reviewmark', get_string('roundreviewmark', 'mod_contribution'));
+            $mform->addHelpButton('reviewmark', 'roundreviewmark', 'mod_contribution');
+            $mform->setDefault('reviewmark', 1);
+        } else {
+            $this->carry($mform, 'reviewmark', PARAM_INT);
+        }
 
         $groupings = [0 => get_string('groupingfromactivity', 'mod_contribution')];
         foreach (groups_get_all_groupings((int)$this->contribution->course) as $grouping) {
@@ -350,6 +360,24 @@ class round_form extends dynamic_form {
             $mform->freeze('timerelease');
             $mform->addElement('static', 'timereleasenote', '', get_string('timerelease_needsrelease', 'mod_contribution'));
         }
+        // The required network address (SPEC 22.9, DT-11), as quiz's "Require network address".
+        $mform->addElement('text', 'subnet', get_string('subnet', 'mod_contribution'), ['size' => 50]);
+        $mform->setType('subnet', PARAM_TEXT);
+        $mform->addHelpButton('subnet', 'subnet', 'mod_contribution');
+        // The round's overrides (SPEC 22.1): how many, and the way to them.
+        if ($this->round) {
+            global $USER;
+            $context = context_module::instance($this->cm->id);
+            if (\mod_contribution\local\features::can('dateoverrides', $this->contribution, $this->cm, $context, (int)$USER->id)) {
+                $allowed = \mod_contribution\local\group_access::allowed_groups($this->cm, (int)$USER->id);
+                $url = new moodle_url('/mod/contribution/overrides.php', ['id' => $this->cm->id, 'roundid' => $this->round->id]);
+                $count = \mod_contribution\local\participation\date_overrides::count_for_round($this->round, $allowed);
+                $mform->addElement('static', 'overridesnote', get_string('overrides', 'mod_contribution'), \html_writer::link(
+                    $url,
+                    get_string('round_overrides', 'mod_contribution', $count)
+                ));
+            }
+        }
 
         if ($this->is_locked()) {
             foreach (['groupingid', 'opentrigger', 'opentriggerround', 'opentriggercm', 'timeopen'] as $field) {
@@ -359,6 +387,25 @@ class round_form extends dynamic_form {
                 // An open round cannot be switched off, nor a released one (audit items #17 and #3).
                 $mform->freeze('enabled');
             }
+        }
+        if ($this->round && \mod_contribution\local\calculation\engine::finished($this->round)) {
+            // A finished round's dates are shown, not changed (SPEC 22.6, F-2), with the way to more time beside them.
+            $mform->freeze('timedue');
+            $mform->freeze('timecutoff');
+            global $USER;
+            $note = $this->round->status === lifecycle::CLOSED ? get_string('rounddates_finished_closed', 'mod_contribution')
+                : get_string('rounddates_finished_done', 'mod_contribution');
+            $context = context_module::instance($this->cm->id);
+            $features = \mod_contribution\local\features::class;
+            if ($features::can('round_reopen', $this->contribution, $this->cm, $context, (int)$USER->id, $this->round)) {
+                $note .= ' ' . \html_writer::link(new moodle_url('/mod/contribution/view.php', ['id' => $this->cm->id,
+                    'action' => 'rounds', 'do' => 'reopen', 'roundid' => $this->round->id]), get_string(
+                        'rounddates_reopen',
+                        'mod_contribution',
+                        format_string($this->round->name)
+                    ));
+            }
+            $mform->insertElementBefore($mform->createElement('static', 'finisheddates', '', $note), 'timedue');
         }
         $this->type->extend_settings_form($mform);
     }
@@ -755,6 +802,72 @@ class round_form extends dynamic_form {
     }
 
     /**
+     * Evidence first (SPEC 23.3, 23.4): the nominations (rounds rated within the team) and the evidence questions, each
+     * with its text, four anchors and weight; locked once the round has opened, as the criteria are.
+     *
+     * @param \MoodleQuickForm $mform The form.
+     * @return void
+     */
+    protected function add_evidence(\MoodleQuickForm $mform): void {
+        $this->header($mform, 'evidence', false, true);
+        $mform->addElement('static', 'evidencenote', '', get_string('evidence_note', 'mod_contribution'));
+        if ($this->type->rates_own_team() && !$this->type->allows_self()) {
+            $mform->addElement('advcheckbox', 'nominations', get_string('nominations', 'mod_contribution'));
+            $mform->addHelpButton('nominations', 'nominations', 'mod_contribution');
+        } else {
+            $this->carry($mform, 'nominations', PARAM_INT);
+        }
+        $elements = [
+            $mform->createElement('hidden', 'q_id', 0),
+            $mform->createElement('text', 'q_text', get_string('question_text', 'mod_contribution', '{no}'), ['size' => 60]),
+        ];
+        $options = [
+            'q_id' => ['type' => PARAM_INT],
+            'q_text' => ['type' => PARAM_TEXT, 'helpbutton' => ['question_text', 'mod_contribution']],
+        ];
+        foreach (\mod_contribution\local\rating\evidence::LEVELS as $level) {
+            $elements[] = $mform->createElement('text', 'q_a' . $level, get_string(
+                'question_anchor',
+                'mod_contribution',
+                \mod_contribution\local\rating\evidence::level_name($level)
+            ), ['size' => 60]);
+            $options['q_a' . $level] = ['type' => PARAM_TEXT];
+        }
+        $elements[] = $mform->createElement(
+            'float',
+            'q_weight',
+            get_string('question_weight', 'mod_contribution', '{no}'),
+            ['size' => 6]
+        );
+        $elements[] = $mform->createElement('advcheckbox', 'q_remove', get_string('question_remove', 'mod_contribution', '{no}'));
+        $options['q_weight'] = ['default' => 1, 'helpbutton' => ['question_weight', 'mod_contribution']];
+        $count = $this->round ? $this->count_rows('contribution_question')
+            : ($this->type->asks_evidence() ? count(\mod_contribution\local\rating\evidence::default_questions()) : 0);
+        $repeats = $this->repeat_elements(
+            $elements,
+            max(1, $count),
+            $options,
+            'q_repeats',
+            'q_add',
+            1,
+            get_string('question_add', 'mod_contribution'),
+            true
+        );
+        $this->unique_repeat_ids($elements, $repeats);
+        if ($this->is_locked()) {
+            $mform->removeElement('q_add');
+            $mform->freeze('nominations');
+            for ($i = 0; $i < $repeats; $i++) {
+                foreach (['q_text', 'q_a0', 'q_a1', 'q_a2', 'q_a3', 'q_weight', 'q_remove'] as $field) {
+                    if ($mform->elementExists("{$field}[{$i}]")) {
+                        $mform->freeze("{$field}[{$i}]");
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * Feedback: anonymity, aliases, justification, prompts, calibration text.
      *
      * @param \MoodleQuickForm $mform The form.
@@ -775,6 +888,10 @@ class round_form extends dynamic_form {
         $mform->setType('justifymin', PARAM_INT);
         $mform->addHelpButton('justifymin', 'justifymin', 'mod_contribution');
         $mform->hideIf('justifymin', 'justify', 'eq', 'none');
+        // Justifications private to teachers (SPEC 23.1, the owner's A1b): on for new rounds.
+        $mform->addElement('advcheckbox', 'justifyprivate', get_string('justifyprivate', 'mod_contribution'));
+        $mform->addHelpButton('justifyprivate', 'justifyprivate', 'mod_contribution');
+        $mform->hideIf('justifyprivate', 'justify', 'eq', 'none');
 
         $prompts = [];
         foreach (round_settings::PROMPTS as $prompt) {
@@ -783,6 +900,10 @@ class round_form extends dynamic_form {
         }
         $mform->addGroup($prompts, 'promptsgroup', get_string('prompts', 'mod_contribution'), '<br>', false);
         $mform->addHelpButton('promptsgroup', 'prompts', 'mod_contribution');
+        // The privacy minimum of the consolidated feedback (SPEC 23.1): the teacher's decision, 1 to 10.
+        $mform->addElement('text', 'feedbackmin', get_string('feedbackmin', 'mod_contribution'), ['size' => 4]);
+        $mform->setType('feedbackmin', PARAM_INT);
+        $mform->addHelpButton('feedbackmin', 'feedbackmin', 'mod_contribution');
 
         // A second text per person, required when asked (policy option P7).
         $mform->addElement('advcheckbox', 'askwelldone', get_string('askwelldone', 'mod_contribution'));
@@ -1176,6 +1297,8 @@ class round_form extends dynamic_form {
         $check['opentriggerref'] = self::trigger_ref($data);
         $check['rules'] = array_values($rules);
         $check['criteria'] = array_values($criteria);
+        $questions = self::questions_from_formdata($data);
+        $check['questions'] = array_values($questions);
         $check['dependencies'] = self::dependencies_from_formdata($data);
         // The lead policy and the reminders as they would be stored, checked by the round API (audit items #49, #44).
         $lead = [];
@@ -1192,8 +1315,11 @@ class round_form extends dynamic_form {
         }
         $rulerows = array_keys($rules);
         $criterionrows = array_keys($criteria);
+        $questionrows = array_keys($questions);
         foreach (round_manager::validate($this->contribution, $this->type, $check, $this->round) as $key => $message) {
-            if (preg_match('/^rules\[(\d+)\]$/', $key, $m)) {
+            if (preg_match('/^questions\[(\d+)\]$/', $key, $m)) {
+                $errors['q_text[' . $questionrows[(int)$m[1]] . ']'] = $message;
+            } else if (preg_match('/^rules\[(\d+)\]$/', $key, $m)) {
                 $errors['rule_raterset[' . $rulerows[(int)$m[1]] . ']'] = $message;
             } else if (preg_match('/^criteria\[(\d+)\]$/', $key, $m)) {
                 $errors['crit_weight[' . $criterionrows[(int)$m[1]] . ']'] = $message;
@@ -1260,12 +1386,15 @@ class round_form extends dynamic_form {
             $criteria = array_values($DB->get_records('contribution_criteria', ['roundid' => $round->id], 'sortorder, id'));
             $reminders = array_values($DB->get_records('contribution_reminder', ['roundid' => $round->id], 'id'));
             $deps = $DB->get_records('contribution_round_dep', ['roundid' => $round->id]);
+            $questions = array_values(\mod_contribution\local\rating\evidence::questions((int)$round->id));
         } else {
             $values = (array)round_settings::defaults($contribution, $type);
             $values['name'] = $type->get_name();
             $values['varname'] = round_manager::suggest_varname((int)$contribution->id, $type);
             $rules = presets::default_rules($type, (int)$contribution->course);
             $criteria = [];
+            // A new within-team round starts with the site's evidence questions (SPEC 23.3).
+            $questions = $type->asks_evidence() ? \mod_contribution\local\rating\evidence::default_questions() : [];
             $reminders = array_map(
                 fn($r) => (object)['id' => 0, 'relativeto' => $r[0], 'offsetsecs' => $r[1], 'audience' => $r[2]],
                 round_settings::DEFAULT_REMINDERS
@@ -1309,6 +1438,14 @@ class round_form extends dynamic_form {
             $values['crit_name'][$i] = $criterion->name;
             $values['crit_description'][$i] = (string)$criterion->description;
             $values['crit_weight'][$i] = (float)$criterion->weight;
+        }
+        foreach ($questions as $i => $question) {
+            $values['q_id'][$i] = (int)($question->id ?? 0);
+            $values['q_text'][$i] = $question->text;
+            foreach (\mod_contribution\local\rating\evidence::LEVELS as $level) {
+                $values['q_a' . $level][$i] = (string)($question->anchors[$level] ?? '');
+            }
+            $values['q_weight'][$i] = (float)$question->weight;
         }
         foreach ($reminders as $i => $reminder) {
             $values['rem_id'][$i] = (int)$reminder->id;
@@ -1434,6 +1571,28 @@ class round_form extends dynamic_form {
     }
 
     /**
+     * Evidence questions from submitted values (rows marked "Remove" or without a text are left out).
+     *
+     * @param array $data Submitted values.
+     * @return array By row index: {id, text, anchors, weight}.
+     */
+    public static function questions_from_formdata(array $data): array {
+        $out = [];
+        foreach ((array)($data['q_text'] ?? []) as $i => $text) {
+            if (!empty($data['q_remove'][$i]) || trim((string)$text) === '') {
+                continue;
+            }
+            $anchors = [];
+            foreach (\mod_contribution\local\rating\evidence::LEVELS as $level) {
+                $anchors[] = trim((string)($data['q_a' . $level][$i] ?? ''));
+            }
+            $out[$i] = ['id' => (int)($data['q_id'][$i] ?? 0), 'text' => trim((string)$text), 'anchors' => $anchors,
+                'weight' => $data['q_weight'][$i] ?? 1];
+        }
+        return $out;
+    }
+
+    /**
      * The open-trigger reference from the two selects.
      *
      * @param array $data Submitted values.
@@ -1463,7 +1622,7 @@ class round_form extends dynamic_form {
             'reliabilityweight', 'anonymity', 'commentvisibility', 'aliasstyle', 'justify', 'justifymin',
             'showposition', 'latetype', 'latevalue', 'latecap', 'missedtype', 'missedvalue', 'qualitymode', 'qualitypenalty',
             'minraters', 'minraterspct', 'fallback', 'notifynewpairs', 'allowmutual', 'askwelldone', 'welldonemin', 'capfactor',
-            'capfactorlate'];
+            'capfactorlate', 'subnet', 'justifyprivate', 'feedbackmin', 'nominations', 'reviewmark'];
         foreach ($fields as $field) {
             if (array_key_exists($field, $data)) {
                 $out[$field] = $data[$field];
@@ -1506,6 +1665,7 @@ class round_form extends dynamic_form {
         if (!$round || !lifecycle::is_locked($round)) {
             $out['rules'] = array_values(self::rules_from_formdata($data));
             $out['criteria'] = array_values(self::criteria_from_formdata($data));
+            $out['questions'] = array_values(self::questions_from_formdata($data));
         }
         $out['dependencies'] = self::dependencies_from_formdata($data);
         $out['reminders'] = array_values(self::reminders_from_formdata($data));

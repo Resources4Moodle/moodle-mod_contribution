@@ -130,7 +130,48 @@ class form_data {
                 $texts[(int)$allocationid] = $text;
             }
         }
-        return [$values, $notobserved, $texts, $errors];
+        // Evidence first and the moment of rating (SPEC 23.3 to 23.5): answer[pair][question], nominate[kind],
+        // proposalreason[pair], flatreason[card].
+        $extras = new extras(
+            (array)($post['answer'] ?? []),
+            (array)($post['nominate'] ?? []),
+            (array)($post['proposalreason'] ?? []),
+            (array)($post['flatreason'] ?? [])
+        );
+        return [$values, $notobserved, $texts, $errors, $extras];
+    }
+
+    /**
+     * Reads the extras as the web service and the command line send them (SPEC 23.13).
+     *
+     * @param array $answers Items {allocationid, questionid, level}.
+     * @param array $nominations Items {kind, userid} (0 for "I would rather not say").
+     * @param array $reasons Items {allocationid, text}.
+     * @param array $flatreasons Items {card, text}.
+     * @return extras
+     */
+    public static function extras_from_rows(array $answers, array $nominations, array $reasons, array $flatreasons): extras {
+        $byalloc = [];
+        foreach ($answers as $answer) {
+            $answer = (object)$answer;
+            $byalloc[(int)($answer->allocationid ?? 0)][(int)($answer->questionid ?? 0)] = $answer->level ?? null;
+        }
+        $kinds = [];
+        foreach ($nominations as $nomination) {
+            $nomination = (object)$nomination;
+            $kinds[(string)($nomination->kind ?? '')] = $nomination->userid ?? null;
+        }
+        $why = [];
+        foreach ($reasons as $reason) {
+            $reason = (object)$reason;
+            $why[(int)($reason->allocationid ?? 0)] = (string)($reason->text ?? '');
+        }
+        $flat = [];
+        foreach ($flatreasons as $line) {
+            $line = (object)$line;
+            $flat[(string)($line->card ?? '')] = (string)($line->text ?? '');
+        }
+        return new extras($byalloc, $kinds, $why, $flat);
     }
 
     /**

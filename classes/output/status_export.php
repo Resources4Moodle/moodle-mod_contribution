@@ -99,6 +99,10 @@ class status_export {
                 // The round's open integrity flags (Section 11, M6-D3).
                 $url = new moodle_url('/mod/contribution/flags.php', ['id' => $cmid, 'status' => 'open', 'roundid' => $roundid]);
                 break;
+            case 'teamgrades':
+                // The team grades typed in the activity (RB-12: a route to enter marks).
+                $url = new moodle_url('/mod/contribution/results.php', ['id' => $cmid, 'do' => 'teamgrades']);
+                break;
             case 'changes':
                 $url = new moodle_url('/mod/contribution/allocation.php', ['id' => $cmid, 'roundid' => $roundid], 'changes');
                 break;

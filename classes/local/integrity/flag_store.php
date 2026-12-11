@@ -325,6 +325,33 @@ class flag_store {
     }
 
     /**
+     * Records an action of a decision on a flag (SPEC 23.8): its history and, when given, its state. Called under the
+     * activity's lock.
+     *
+     * @param stdClass $flag The flag, as read under the lock.
+     * @param array $entry The action.
+     * @param array $fields Other fields to change.
+     * @return void
+     */
+    public static function record_action(stdClass $flag, array $entry, array $fields = []): void {
+        self::record($flag, $entry, $fields);
+    }
+
+    /**
+     * Sends one teacher's message about flags (a decision's, SPEC 23.8).
+     *
+     * @param stdClass $contribution The activity.
+     * @param \cm_info|stdClass $cm The course module.
+     * @param stdClass $from The teacher.
+     * @param stdClass $to The person.
+     * @param string $text The teacher's words.
+     * @return bool
+     */
+    public static function send_message(stdClass $contribution, $cm, stdClass $from, stdClass $to, string $text): bool {
+        return self::send($contribution, $cm, $from, $to, $text);
+    }
+
+    /**
      * Dismisses an open flag with the teacher's note, under the activity's lock (the flag read again inside it, so a
      * run of the checks storing at the same moment cannot lose the dismissal, integrity-flags-12).
      *
@@ -352,6 +379,8 @@ class flag_store {
                 ['action' => self::ACTION_DISMISS, 'userid' => $actorid, 'time' => $now, 'note' => $note],
                 ['status' => runner::DISMISSED, 'note' => $note, 'reviewedby' => $actorid, 'timereviewed' => $now]
             );
+            // A dismissed flag no longer links its students (G2-22).
+            clusters::rebuild($contribution);
         });
     }
 
@@ -538,16 +567,32 @@ class flag_store {
         $entry = ['action' => $propose ? self::ACTION_PROPOSE : self::ACTION_EXCLUDE, 'userid' => $actorid, 'time' => time(),
             'note' => $reason, 'rater' => $raterid, 'count' => $propose ? $done->proposed : $done->applied,
             'people' => $done->people];
-        activity_lock::run($contribution, function () use ($contribution, $allowed, $flagid, $entry): void {
-            $flag = self::get($contribution, $allowed, $flagid);
-            if (!$flag) {
-                return;
-            }
-            $fields = $flag->status === runner::OPEN ? ['status' => runner::ACTIONED, 'note' => $entry['note'],
-                'reviewedby' => $entry['userid'], 'timereviewed' => $entry['time']] : [];
-            self::record($flag, $entry, $fields);
-        }, engine::LOCKWAIT);
+        activity_lock::run(
+            $contribution,
+            fn() => self::record_exclusion($contribution, $allowed, $flagid, $entry),
+            engine::LOCKWAIT
+        );
         return $done;
+    }
+
+    /**
+     * Writes a rater's exclusion into the flag's record, under the activity's lock: the flag read again (another
+     * request may have deleted it meanwhile, and then there is nothing to write), acted on when it was still open.
+     *
+     * @param stdClass $contribution The activity.
+     * @param int[]|null $allowed The teacher's groups, or null.
+     * @param int $flagid The flag.
+     * @param array $entry The record's entry.
+     * @return void
+     */
+    protected static function record_exclusion(stdClass $contribution, ?array $allowed, int $flagid, array $entry): void {
+        $flag = self::get($contribution, $allowed, $flagid);
+        if (!$flag) {
+            return;
+        }
+        $fields = $flag->status === runner::OPEN ? ['status' => runner::ACTIONED, 'note' => $entry['note'],
+            'reviewedby' => $entry['userid'], 'timereviewed' => $entry['time']] : [];
+        self::record($flag, $entry, $fields);
     }
 
     /**
@@ -694,6 +739,13 @@ class flag_store {
         if (in_array($action, [self::ACTION_DISMISS, self::ACTION_MESSAGE], true)) {
             return get_string('flags_history_' . $action, 'mod_contribution', $a);
         }
+        if ($action === decisions::ACTION || $action === 'undo') {
+            // A decision on a cluster or a selection (SPEC 23.8), or its undoing.
+            $a->kind = in_array($entry['kind'] ?? '', decisions::KINDS, true)
+                ? get_string('decision_kind_' . $entry['kind'], 'mod_contribution') : '';
+            $a->decision = (int)($entry['decision'] ?? 0);
+            return get_string('flags_history_' . $action, 'mod_contribution', $a);
+        }
         return s($action);
     }
 
@@ -765,6 +817,9 @@ class flag_store {
                     $a->inteam = format_float((float)$details['inteam'], 2);
                     $a->crossteam = format_float((float)$details['crossteam'], 2);
                     $key .= '_person';
+                } else if (!empty($details['flatinside'])) {
+                    $a->value = format_float((float)($details['outside'] ?? 0), 2);
+                    $key .= '_flat';
                 } else {
                     $a->value = format_float((float)($details['rho'] ?? 0), 2);
                     $key .= '_team';
@@ -785,9 +840,73 @@ class flag_store {
                 $key .= $named ? '_named' : '';
                 break;
             default:
-                return s($flag->checktype);
+                return self::describe_new($flag, $details, $a, $named, $nameof, $team($card));
         }
         return get_string($key, 'mod_contribution', $a);
+    }
+
+    /**
+     * What a flag of the checks of release 1.0.3 part B says (SPEC 23.7): flat shares, favour, blocs, scapegoats,
+     * evidence against points, patterns across rounds; a rater unnamed in a round anonymous to everyone.
+     *
+     * @param stdClass $flag The flag.
+     * @param array $details Its details.
+     * @param stdClass $a The words so far: team.
+     * @param bool $named Whether raters may be named.
+     * @param callable $nameof Names of people: fn(int[]): string.
+     * @param string $card The team rated's name.
+     * @return string
+     */
+    protected static function describe_new(
+        stdClass $flag,
+        array $details,
+        stdClass $a,
+        bool $named,
+        callable $nameof,
+        string $card
+    ): string {
+        $a->card = $card;
+        $a->names = $named ? $nameof(self::raters($flag)) : get_string(
+            'flag_unnamed',
+            'mod_contribution',
+            count(self::raters($flag))
+        );
+        $a->person = isset($details['person']) ? $nameof([$details['person']]) : '';
+        if (!empty($details['cannottell']) && in_array($flag->checktype, ['favour', 'blocs', 'scapegoat'], true)) {
+            // A note that the ratings cannot tell who is out of line (R103-B-51): it names nobody.
+            return get_string('flag_' . $flag->checktype . '_cannottell' . ($named ? '' : '_anon'), 'mod_contribution', $a);
+        }
+        switch ($flag->checktype) {
+            case 'flatshares':
+                $key = isset($details['rater']) ? 'flag_flatshares_rater' : 'flag_flatshares_team';
+                $a->value = format_float((float)($details['spread'] ?? 0), 1);
+                $a->count = (int)($details['count'] ?? 0);
+                $a->of = (int)($details['of'] ?? 0);
+                break;
+            case 'favour':
+                $key = !empty($details['mutual']) ? 'flag_favour_mutual' : 'flag_favour';
+                $a->value = format_float((float)($details['residual'] ?? 0), 2);
+                break;
+            case 'blocs':
+                $key = 'flag_blocs';
+                $a->count = count($details['raters'] ?? []);
+                break;
+            case 'scapegoat':
+                $key = 'flag_scapegoat';
+                $a->count = count($details['raters'] ?? []);
+                break;
+            case 'evidence':
+                $key = 'flag_evidence_' . ($details['kind'] ?? 'proposal');
+                $a->count = (int)($details['count'] ?? count($details['deviations'] ?? []));
+                break;
+            case 'patterns':
+                $key = 'flag_patterns_' . ($details['kind'] ?? 'flat');
+                $a->count = count($details['rounds'] ?? []);
+                break;
+            default:
+                return s($flag->checktype);
+        }
+        return get_string($key . ($named ? '' : '_anon'), 'mod_contribution', $a);
     }
 
     /**

@@ -154,6 +154,11 @@ class gradebook {
                 $out->$key = implode(', ', array_map($name, (array)$value));
             } else if (in_array($key, ['due', 'cutoff'], true)) {
                 $out->$key = userdate((int)$value, $format);
+            } else if ($key === 'n') {
+                // A count (of reviews, RB-11b).
+                $out->$key = (string)(int)$value;
+            } else if ($key === 'weight' && is_numeric($value)) {
+                $out->$key = format_float((float)$value, -1);
             } else if (is_numeric($value)) {
                 $out->$key = format_float((float)$value, 2);
             } else {

@@ -47,10 +47,20 @@ class page_guard {
     /**
      * Takes over the page's uncaught exceptions; called by each page right after config.php and lib.php.
      *
+     * @param bool|null $web Whether this is a web page; by default worked out (not the command line, an AJAX or web
+     *     service request, or a unit test). Given only by a unit test.
      * @return void
      */
-    public static function start(): void {
-        if (CLI_SCRIPT || AJAX_SCRIPT || (defined('WS_SERVER') && WS_SERVER) || (defined('PHPUNIT_TEST') && PHPUNIT_TEST)) {
+    public static function start(?bool $web = null): void {
+        if ($web !== null && (!defined('PHPUNIT_TEST') || !PHPUNIT_TEST)) {
+            // @codeCoverageIgnoreStart
+            // Refuses outside unit tests; PHPUnit cannot reach it.
+            throw new \coding_exception('Only for unit tests');
+            // @codeCoverageIgnoreEnd
+        }
+        $service = defined('WS_SERVER') && WS_SERVER;
+        $web = $web ?? !(CLI_SCRIPT || AJAX_SCRIPT || $service || (defined('PHPUNIT_TEST') && PHPUNIT_TEST));
+        if (!$web) {
             return;
         }
         $previous = set_exception_handler([self::class, 'handle']);

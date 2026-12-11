@@ -107,7 +107,8 @@ class pairs extends round_report {
         $name = $this->round ? format_string($this->round->name, true, ['context' => $this->get_context()]) : '';
         // Downloads need mod/contribution:exportresults, as every other download (DECISIONS M5.1-14, audit item #14).
         $this->set_downloadable(
-            \mod_contribution\local\features::can_export_results($this->get_context(), (int)$USER->id),
+            // Outside an activity's page there is no activity to export from.
+            $this->cm !== null && \mod_contribution\local\features::can_export_results($this->get_context(), (int)$USER->id),
             get_string('pairs_download', 'mod_contribution', $name)
         );
     }

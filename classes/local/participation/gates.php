@@ -274,10 +274,8 @@ class gates {
         $grades = \grade_grade::fetch_users_grades($item, $userids, false);
         $infos = $now < $release ? self::infos_for($contribution, $userids, $now) : [];
         $changed = 0;
+        // Only grades that exist come back (fetch_users_grades() without the missing ones).
         foreach ($grades as $userid => $grade) {
-            if (empty($grade->id)) {
-                continue;
-            }
             $closed = $now < $release
                 && !empty(self::closed_for($contribution, (int)$userid, $now, $infos)->activity[self::GRADE]);
             $ours = (int)$grade->hidden === $release;

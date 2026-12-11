@@ -69,6 +69,10 @@ class task {
     public $policy;
     /** @var stdClass The rater's own dates in the round (participation\dates): due, cutoff, extended, excused. */
     public $dates;
+    /** @var stdClass[] The round's evidence questions, by id (SPEC 23.3): asked about everyone rated but oneself. */
+    public $questions = [];
+    /** @var bool Whether the round asks for the two confidential nominations (SPEC 23.4). */
+    public $nominations = false;
 
     /**
      * The task of one rater in one round.
@@ -93,6 +97,9 @@ class task {
         $task->policy = self::base_policy($round);
         // The rater's own due date and cut-off: the round's, or an extension's (Section 9.1).
         $task->dates = \mod_contribution\local\participation\dates::for_user($round, $raterid);
+        // Evidence first (SPEC 23.3, 23.4): the round's questions and whether it asks for the nominations.
+        $task->questions = evidence::questions((int)$round->id);
+        $task->nominations = evidence::nominations_on($round);
 
         [$insql, $params] = $DB->get_in_or_equal([snapshot::ACTIVE, snapshot::LATEJOIN], SQL_PARAMS_NAMED);
         $params += ['roundid' => $round->id, 'userid' => $raterid];
@@ -390,7 +397,58 @@ class task {
                 'feedback' => $feedback];
         }
         $refusal = submission::refusal($this, $submission, $now);
+        // Evidence first and the moment of rating (SPEC 23.3 to 23.5), as the rating page has them.
+        $extras = submission::load_extras($this, $submission);
+        $questions = [];
+        foreach ($this->questions as $question) {
+            $levels = [];
+            foreach (evidence::LEVELS as $level) {
+                $levels[] = ['level' => $level, 'label' => evidence::level_name($level),
+                    'anchor' => format_string($question->anchors[$level], true, ['context' => $this->context])];
+            }
+            $questions[] = ['id' => $question->id, 'text' => format_string($question->text, true, ['context' => $this->context]),
+                'weight' => $question->weight, 'levels' => $levels];
+        }
+        $answers = [];
+        foreach ($extras->answers as $allocationid => $levels) {
+            foreach ($levels as $questionid => $level) {
+                $answers[] = ['allocationid' => $allocationid, 'questionid' => $questionid, 'level' => $level];
+            }
+        }
+        $skip = array_flip(array_map('intval', $notobserved));
+        $proposal = [];
+        foreach ($this->cards as $card) {
+            foreach (split::proposal($this, $card, $extras->answers, $skip) as $allocationid => $points) {
+                $proposal[] = ['allocationid' => $allocationid, 'points' => $points];
+            }
+        }
+        $nominees = [];
+        foreach (($this->nominations ? evidence::nominees($this) : []) as $userid => $label) {
+            $nominees[] = ['userid' => $userid, 'label' => $label];
+        }
+        $nominated = [];
+        foreach ($extras->nominations as $kind => $userid) {
+            $nominated[] = ['kind' => $kind, 'userid' => $userid];
+        }
+        $reasons = [];
+        foreach ($extras->reasons as $allocationid => $text) {
+            $reasons[] = ['allocationid' => $allocationid, 'text' => $text];
+        }
+        $flat = [];
+        foreach ($extras->flatreasons as $card => $text) {
+            $flat[] = ['card' => (string)$card, 'text' => $text];
+        }
         return [
+            'whoseeswhat' => visibility_text::lines($this->round, !empty($this->questions)),
+            'questions' => $questions,
+            'answers' => $answers,
+            'proposal' => $proposal,
+            'tolerance' => $this->method->proposes() ? evidence::tolerance((int)($this->config['total'] ?? 100)) : 0.0,
+            'reasons' => $reasons,
+            'flatreasons' => $flat,
+            'nominations' => $this->nominations,
+            'nominees' => $nominees,
+            'nominated' => $nominated,
             'roundid' => (int)$this->round->id,
             'name' => format_string($this->round->name, true, ['context' => $this->context]),
             'roundstatus' => (string)$this->round->status,

@@ -55,4 +55,13 @@ class inteam extends round_base {
     public function get_variable_name(): string {
         return 'a';
     }
+
+    /**
+     * A new within-team round starts with the site's evidence questions and the nominations (SPEC 23.3, 23.4).
+     *
+     * @return bool
+     */
+    public function asks_evidence(): bool {
+        return true;
+    }
 }

@@ -23,11 +23,13 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * A teacher grants an extension or an excusal in one round (Section 9.8): to people and to whole teams,
- * several at once, with a reason. People are chosen in a type-to-search box (D22) once the round has opened
- * (its snapshot holds them); teams at any time.
+ * A teacher grants an excusal in one round (Section 9.8): to people and to whole teams, several at once, with a reason.
+ * People are chosen in a type-to-search box (D22) once the round has opened (its snapshot holds them); teams at any time.
+ * Other dates are overrides since 1.0.3 (SPEC 22.2, DECISIONS R103-04): the form gives the excusal only and points to
+ * the Overrides page.
  *
- * Custom data: cmid, roundid, opened (whether the round has opened).
+ * Custom data: cmid, roundid, opened (whether the round has opened), overridesurl (the Overrides page for the round, or
+ * null when the teacher does not reach it).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -50,11 +52,13 @@ class excusal_form extends \moodleform {
         $mform->addElement('hidden', 'do', 'grant');
         $mform->setType('do', PARAM_ALPHA);
 
-        $mform->addElement('select', 'kind', get_string('excusal_kind', 'mod_contribution'), [
-            excusals::EXTENSION => get_string('excusal_kind_' . excusals::EXTENSION, 'mod_contribution'),
-            excusals::EXCUSED => get_string('excusal_kind_' . excusals::EXCUSED, 'mod_contribution'),
-        ]);
-        $mform->addHelpButton('kind', 'excusal_kind', 'mod_contribution');
+        $mform->addElement('hidden', 'kind', excusals::EXCUSED);
+        $mform->setType('kind', PARAM_ALPHA);
+        $overrides = $this->_customdata['overridesurl'] ?? null;
+        // The link's address escaped for the attribute (its "&" as "&amp;").
+        $mform->addElement('static', 'otherdates', '', $overrides
+            ? get_string('excusal_otherdates_link', 'mod_contribution', s((string)$overrides))
+            : get_string('excusal_otherdates', 'mod_contribution'));
 
         $search = ['ajax' => 'mod_contribution/form_search', 'data-cmid' => $cmid, 'data-roundid' => $roundid,
             'multiple' => true];
@@ -83,18 +87,6 @@ class excusal_form extends \moodleform {
         $mform->setType('groupids', PARAM_INT);
         $mform->addHelpButton('groupids', 'excusal_teams', 'mod_contribution');
 
-        $mform->addElement('date_time_selector', 'newdue', get_string('excusal_newdue', 'mod_contribution'), ['optional' => true]);
-        $mform->addHelpButton('newdue', 'excusal_newdue', 'mod_contribution');
-        $mform->hideIf('newdue', 'kind', 'eq', excusals::EXCUSED);
-        $mform->addElement(
-            'date_time_selector',
-            'newcutoff',
-            get_string('excusal_newcutoff', 'mod_contribution'),
-            ['optional' => true]
-        );
-        $mform->addHelpButton('newcutoff', 'excusal_newcutoff', 'mod_contribution');
-        $mform->hideIf('newcutoff', 'kind', 'eq', excusals::EXCUSED);
-
         $mform->addElement('textarea', 'reason', get_string('excusal_reason', 'mod_contribution'), ['rows' => 3, 'cols' => 60]);
         $mform->setType('reason', PARAM_TEXT);
         $mform->addRule('reason', null, 'required', null, 'client');
@@ -103,7 +95,7 @@ class excusal_form extends \moodleform {
     }
 
     /**
-     * Checks that someone is named and an extension has a date.
+     * Checks that someone is named and a reason given; the kind is an excusal (other dates are overrides).
      *
      * @param array $data Submitted values.
      * @param array $files Submitted files.
@@ -114,8 +106,8 @@ class excusal_form extends \moodleform {
         if (empty($data['userids']) && empty($data['groupids'])) {
             $errors['groupids'] = get_string('err_excusal_noone', 'mod_contribution');
         }
-        if (($data['kind'] ?? '') === excusals::EXTENSION && empty($data['newdue']) && empty($data['newcutoff'])) {
-            $errors['newdue'] = get_string('err_excusal_nodate', 'mod_contribution');
+        if (($data['kind'] ?? excusals::EXCUSED) !== excusals::EXCUSED) {
+            $errors['groupids'] = get_string('err_excusal_extension_override', 'mod_contribution');
         }
         if (trim((string)($data['reason'] ?? '')) === '') {
             $errors['reason'] = get_string('required');

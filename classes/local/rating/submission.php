@@ -113,6 +113,7 @@ class submission {
      * @return string|null An error string identifier.
      */
     public static function refusal(task $task, ?stdClass $submission, int $now): ?string {
+        global $USER;
         $round = $task->round;
         $dates = $task->dates ?? \mod_contribution\local\participation\dates::for_user($round, $task->raterid);
         // A round still open whose cut-off has passed for the rater says so (rating_open() is false then too).
@@ -124,13 +125,19 @@ class submission {
         }
         // Open, or finished while the rater's own extended cut-off is still to come (Section 6.2).
         if (!\mod_contribution\local\participation\dates::rating_open($round, $dates, $now)) {
-            return 'err_rate_notopen';
+            return \mod_contribution\local\participation\dates::opens_later($round, $dates, $now) ? 'err_rate_opensown'
+                : 'err_rate_notopen';
         }
         if ($task->is_empty()) {
             return 'err_rate_notrater';
         }
-        if ($now > (int)$dates->cutoff) {
-            return 'err_rate_cutoff';
+        // The round's required network address, for the rater saving from where they are (SPEC 22.9): the command line,
+        // acting on a student's behalf under SPEC 21, is never restricted.
+        if (
+            $task->raterid === (int)($USER->id ?? 0)
+                && !\mod_contribution\local\participation\network::allows_dates($dates)
+        ) {
+            return 'err_rate_network';
         }
         $stored = $submission ? (string)$submission->status : '';
         if ($stored === \mod_contribution\local\participation\status::LOWQUALITY) {
@@ -195,6 +202,31 @@ class submission {
     }
 
     /**
+     * What a submission holds besides values, marks and texts (SPEC 23.3 to 23.5): the answers, the nominations, the
+     * reasons for points that differ from the proposal and the lines confirming a level split.
+     *
+     * @param task $task The task.
+     * @param stdClass|null $submission The submission.
+     * @return extras
+     */
+    public static function load_extras(task $task, ?stdClass $submission): extras {
+        global $DB;
+        if (!$submission) {
+            return new extras();
+        }
+        [$answers, $nominations] = evidence::load((int)$submission->id);
+        $reasons = $DB->get_records_select_menu(
+            'contribution_rating',
+            'submissionid = :s AND criterionid = 0 AND proposalreason IS NOT NULL',
+            ['s' => $submission->id],
+            '',
+            'allocationid, proposalreason'
+        );
+        $flat = json_decode((string)($submission->flatreason ?? ''), true);
+        return new extras($answers, $nominations, $reasons, is_array($flat) ? $flat : []);
+    }
+
+    /**
      * Saves a rater's ratings as a draft, or submits them.
      *
      * @param task $task The rater's task.
@@ -205,6 +237,8 @@ class submission {
      * @param int $activeseconds Seconds of activity on the page since its last save.
      * @param bool $auto True for the page's automatic draft saves (no event).
      * @param int|null $now The time.
+     * @param extras|null $extras The evidence answers, nominations and reasons (SPEC 23.3 to 23.5); null keeps what is
+     *     stored (a caller that does not send them).
      * @return stdClass {saved (bool), submitted (bool), status, errors (from ranking_validator), submission, quality (the
      *     quality check on a submission: {codes, failed, status}, or null)}
      * @throws refused When the rater cannot save now (round not open, cut-off passed, nothing to rate,
@@ -218,7 +252,8 @@ class submission {
         bool $submit,
         int $activeseconds = 0,
         bool $auto = false,
-        ?int $now = null
+        ?int $now = null,
+        ?extras $extras = null
     ): stdClass {
         global $DB;
         $now = $now ?? time();
@@ -233,9 +268,10 @@ class submission {
         }
         $out = (object)['saved' => false, 'submitted' => false, 'status' => $submission->status ?? self::NOTSTARTED,
             'errors' => [], 'submission' => $submission, 'quality' => null];
+        $extras = $extras ?? self::load_extras($task, $submission);
 
-        $draftcheck = ranking_validator::check($task, $values, $notobserved, $texts, false);
-        $errors = $submit ? ranking_validator::check($task, $values, $notobserved, $texts, true) : $draftcheck;
+        $draftcheck = ranking_validator::check($task, $values, $notobserved, $texts, false, $extras);
+        $errors = $submit ? ranking_validator::check($task, $values, $notobserved, $texts, true, $extras) : $draftcheck;
         if ($errors) {
             $out->errors = $errors;
             if (!$submit || $wassubmitted || $draftcheck) {
@@ -254,7 +290,8 @@ class submission {
             $submission = $DB->get_record('contribution_submission', ['id' => $submission->id]);
         }
         $skip = array_flip(array_map('intval', $notobserved));
-        self::store_ratings($task, (int)$submission->id, $values, $skip, $texts);
+        self::store_ratings($task, (int)$submission->id, $values, $skip, $texts, $extras);
+        evidence::store((int)$submission->id, $task, $extras);
 
         $last = max((int)$submission->timemodified, (int)$submission->timefirstview);
         $allowed = max(0, min(self::MAXACTIVE, $now - $last + MINSECS));
@@ -264,6 +301,8 @@ class submission {
             'timestarted' => (int)$submission->timestarted ?: $now,
             'secondsactive' => (int)$submission->secondsactive + max(0, min($activeseconds, $allowed)),
             'orderchanged' => $task->method->order_changed($task->cards, self::without($values, $task, $skip)) ? 1 : 0,
+            // The lines confirming a level split (SPEC 23.5, C3), for the cards that have one.
+            'flatreason' => $extras->flatreasons ? json_encode($extras->flatreasons, JSON_UNESCAPED_UNICODE) : null,
         ];
         if ($submit) {
             // Lateness counts from the first submission, unless this one is itself after the due date; the due
@@ -339,9 +378,17 @@ class submission {
      * @param array $values criterionid => [row key => value].
      * @param array $skip allocation id => true for the rows marked "couldn't observe".
      * @param array $texts allocationid => {justification, feedback}.
+     * @param extras $extras The answers (for the proposal stored with each rating) and the reasons (SPEC 23.3).
      * @return void
      */
-    protected static function store_ratings(task $task, int $submissionid, array $values, array $skip, array $texts): void {
+    protected static function store_ratings(
+        task $task,
+        int $submissionid,
+        array $values,
+        array $skip,
+        array $texts,
+        extras $extras
+    ): void {
         global $DB;
         $values = self::without($values, $task, $skip);
         $wanted = [];
@@ -372,6 +419,12 @@ class submission {
                     ];
                 }
             }
+            // The split the answers propose, kept with each rating, and the rater's reason where they gave one (SPEC 23.3).
+            foreach (split::proposal($task, $card, $extras->answers, $skip) as $allocationid => $points) {
+                $key = $allocationid . ':0';
+                $wanted[$key] = ['proposal' => $points, 'proposalreason' => $extras->reasons[$allocationid] ?? null]
+                    + ($wanted[$key] ?? ['value' => null, 'outof' => 0]);
+            }
         }
         $existing = [];
         foreach ($DB->get_records('contribution_rating', ['submissionid' => $submissionid]) as $rating) {
@@ -387,6 +440,8 @@ class submission {
                 'justification' => null,
                 'justificationformat' => FORMAT_PLAIN,
                 'feedback' => null,
+                'proposal' => null,
+                'proposalreason' => null,
             ]);
             if (isset($existing[$key])) {
                 $record->id = $existing[$key]->id;

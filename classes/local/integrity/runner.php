@@ -135,6 +135,10 @@ class runner {
                 array_push($found, ...$check->run($round, $teams));
             }
         }
+        // Checks that compare across the round or across rounds, once everything else is found (SPEC 23.7).
+        foreach ($checks as $check) {
+            array_push($found, ...$check->after($round, $found));
+        }
         return $found;
     }
 
@@ -230,6 +234,7 @@ class runner {
             foreach ($result->byrater ?? [] as $raterid => $score) {
                 if ($score !== null) {
                     $teams[$groupid]->scores[(int)$raterid][(int)$userid] = (float)$score;
+                    $teams[$groupid]->levels[(int)$raterid][(int)$userid] = (float)($result->levels[$raterid] ?? $score);
                 }
             }
         }
@@ -421,6 +426,8 @@ class runner {
                 }
             }
         }
+        // The clusters of linked students follow every change of the flags (SPEC 23.8).
+        clusters::rebuild((object)['id' => (int)$round->contributionid]);
         $transaction->allow_commit();
         return $count;
     }

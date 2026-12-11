@@ -51,7 +51,8 @@ class template_schema {
     /** @var string[] The activity's settings a template carries (Section 5.1), apart from the named ones. */
     const ACTIVITY_FIELDS = ['grade', 'teamgradesource', 'calculator', 'calcformula', 'calcconfig', 'missingrater',
         'factorcapmin', 'factorcapmax', 'gradefloor', 'reviewbelow', 'policypreset', 'totalpenaltycap', 'leadsource',
-        'releasemode', 'appealdays', 'showbreakdown', 'positionshow', 'show360', 'askack'];
+        'releasemode', 'appealdays', 'showbreakdown', 'positionshow', 'show360', 'askack', 'reviewweight', 'showdistribution',
+        'reviewpool', 'reviewmin', 'reviewsdk', 'reviewfloor', 'reviewfloormark'];
 
     /** @var string[] A round's settings a template carries (Section 5.2), apart from its type and the named ones. */
     const ROUND_FIELDS = ['name', 'varname', 'enabled', 'countsforgrade', 'weight', 'preset', 'rulesmode', 'rankmethod',
@@ -59,7 +60,7 @@ class template_schema {
         'showposition', 'calibration', 'calibrationformat', 'editafter', 'latetype', 'latevalue', 'latecap', 'missedtype',
         'missedvalue', 'gates', 'qualitymode', 'qualitypenalty', 'minraters', 'minraterspct', 'fallback', 'reliabilityweight',
         'leadpolicy', 'allowmutual', 'notifynewpairs', 'askwelldone', 'welldonemin', 'showoutcomes', 'capfactor',
-        'capfactorlate', 'commentvisibility'];
+        'capfactorlate', 'commentvisibility', 'subnet', 'justifyprivate', 'feedbackmin', 'nominations', 'reviewmark'];
 
     /** @var string[] A criterion's fields. */
     const CRITERION_FIELDS = ['name', 'description', 'weight'];
@@ -72,6 +73,9 @@ class template_schema {
 
     /** @var string[] A reminder's fields. */
     const REMINDER_FIELDS = ['relativeto', 'offsetsecs', 'audience'];
+
+    /** @var string[] An evidence question's fields (SPEC 23.3): its anchors as the JSON list they are stored as. */
+    const QUESTION_FIELDS = ['text', 'anchors', 'weight'];
 
     /**
      * Makes a template's data from an activity's setup.
@@ -148,6 +152,10 @@ class template_schema {
             $item['reminders'] = [];
             foreach ($DB->get_records('contribution_reminder', ['roundid' => $round->id], 'id') as $reminder) {
                 $item['reminders'][] = array_intersect_key((array)$reminder, array_flip(self::REMINDER_FIELDS));
+            }
+            $item['questions'] = [];
+            foreach ($DB->get_records('contribution_question', ['roundid' => $round->id], 'sortorder, id') as $question) {
+                $item['questions'][] = array_intersect_key((array)$question, array_flip(self::QUESTION_FIELDS));
             }
             $rounds[] = $item;
         }
@@ -235,7 +243,7 @@ class template_schema {
                 throw new refused('err_template_rankmethod', s((string)$round['rankmethod']));
             }
             foreach ($round as $field => $value) {
-                $lists = ['criteria', 'rules', 'dependencies', 'reminders'];
+                $lists = ['criteria', 'rules', 'dependencies', 'reminders', 'questions'];
                 $named = ['type', 'grouping', 'opensafter'];
                 if (in_array($field, $lists, true)) {
                     self::validate_list($value, $where . '.' . $field, $field, $i);
@@ -273,6 +281,7 @@ class template_schema {
             'rules' => array_merge(self::RULE_FIELDS, ['raterparam', 'rateeparam']),
             'dependencies' => array_merge(self::DEP_FIELDS, ['after']),
             'reminders' => self::REMINDER_FIELDS,
+            'questions' => self::QUESTION_FIELDS,
         ][$kind];
         foreach ($list as $j => $item) {
             if (!is_array($item)) {

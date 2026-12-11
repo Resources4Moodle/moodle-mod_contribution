@@ -70,6 +70,83 @@ abstract class check_base {
     }
 
     /**
+     * Flags worked out once the round's cards have all been read: a check that compares across the round (the usual
+     * agreement of the round's raters) or across rounds (patterns) gives them here (SPEC 23.7). None by default.
+     *
+     * @param stdClass $round The round.
+     * @param stdClass[] $found The flags the run's checks found in the round so far.
+     * @return stdClass[] Flags.
+     */
+    public function after(stdClass $round, array $found): array {
+        return [];
+    }
+
+    /**
+     * Whether a round's lists are orders (ranked by place) rather than values, for within().
+     *
+     * @param stdClass $round The round.
+     * @return bool
+     */
+    public static function ranks(stdClass $round): bool {
+        return (string)($round->rankmethod ?? '') === 'order';
+    }
+
+    /**
+     * One rater's scores of a set of people as if the list had held that set alone, so two raters can be compared over
+     * the people both rated (each rater's own list leaves them out, which shifts every relative score: a team that
+     * agreed one order would otherwise look as if each favoured the person below themselves). An order is scored again
+     * by its places within the set (ties share the mean of their places), as the calculation scores a list of that
+     * length; values (points, steps) are taken over their mean within the set. 1 is an average contribution either way.
+     *
+     * @param array $scores person => relative score, of the people of the set.
+     * @param bool $ranks Whether the round ranks people by their order.
+     * @return array person => score within the set.
+     */
+    public static function within(array $scores, bool $ranks): array {
+        $count = count($scores);
+        if (!$count) {
+            return [];
+        }
+        if (!$ranks) {
+            $mean = array_sum($scores) / $count;
+            return $mean > 0 ? array_map(fn($value) => $value / $mean, $scores) : array_map(fn() => 1.0, $scores);
+        }
+        arsort($scores);
+        $keys = array_keys($scores);
+        $values = array_values($scores);
+        $out = [];
+        $mean = ($count + 1) / 2;
+        for ($i = 0; $i < $count;) {
+            $j = $i;
+            while ($j + 1 < $count && abs($values[$j + 1] - $values[$i]) < 0.000001) {
+                $j++;
+            }
+            // Places i+1 to j+1 (from the top) share the mean of their Borda scores count - place + 1.
+            $score = $count - ($i + $j) / 2;
+            for ($k = $i; $k <= $j; $k++) {
+                $out[$keys[$k]] = $score / $mean;
+            }
+            $i = $j + 1;
+        }
+        return $out;
+    }
+
+    /**
+     * The spread of one rater's list on a card in points per 100 (SPEC 23.6): the highest relative score less the
+     * lowest, over the number of people in the list (for points exactly the highest share less the lowest in points of
+     * 100). Null for a list of fewer than two people.
+     *
+     * @param array $given person => relative score.
+     * @return float|null
+     */
+    public static function spread_of(array $given): ?float {
+        if (count($given) < 2) {
+            return null;
+        }
+        return round(100 * (max($given) - min($given)) / count($given), 6);
+    }
+
+    /**
      * Whether a round is rated across teams, where a card's raters come from other teams.
      *
      * @param stdClass $round The round.
@@ -96,6 +173,18 @@ abstract class check_base {
         $details['key'] = $key;
         return (object)['checktype' => $this->get_name(), 'severity' => $severity, 'subjects' => $subjects,
             'groupid' => $groupid, 'details' => $details, 'key' => $key];
+    }
+
+    /**
+     * A note that a card's ratings cannot tell who is out of line (R103-B-51): "info", filed under the card (the team
+     * rated), naming nobody, one per check and card.
+     *
+     * @param int $card The card.
+     * @return stdClass
+     */
+    public function cannot_tell(int $card): stdClass {
+        $identity = ['card' => $card, 'cannottell' => 1];
+        return $this->flag(self::INFO, [], $card, $identity, $identity);
     }
 
     /**

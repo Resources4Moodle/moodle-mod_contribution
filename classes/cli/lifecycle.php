@@ -45,7 +45,9 @@ class lifecycle extends command {
         return [
             'open' => ['cmid!', 'roundid!'],
             'close' => ['cmid!', 'roundid!'],
-            'reopen' => ['cmid!', 'roundid!'],
+            // Reopening asks for the new due date and cut-off (SPEC 22.4); without them the stored ones are kept, and a
+            // cut-off that has passed is refused.
+            'reopen' => ['cmid!', 'roundid!', 'timedue', 'timecutoff'],
         ];
     }
 
@@ -70,7 +72,13 @@ class lifecycle extends command {
         [$contribution, $context, $cm] = $this->load_activity($options);
         $this->require_any($context, ['mod/contribution:managerounds']);
         $round = $this->load_round($contribution, $options);
-        $round = rounds_lifecycle::$action($contribution, $round, $context, $this->allowed($cm));
+        if ($action === 'reopen') {
+            $due = ($options['timedue'] ?? null) !== null ? (int)$options['timedue'] : null;
+            $cutoff = ($options['timecutoff'] ?? null) !== null ? (int)$options['timecutoff'] : null;
+            $round = rounds_lifecycle::reopen($contribution, $round, $context, $this->allowed($cm), $due, $cutoff);
+        } else {
+            $round = rounds_lifecycle::$action($contribution, $round, $context, $this->allowed($cm));
+        }
         return rounds::summary($round);
     }
 }

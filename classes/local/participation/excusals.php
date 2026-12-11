@@ -29,16 +29,20 @@ use moodle_url;
 use stdClass;
 
 /**
- * Extensions and excusals (Section 9.8): the one path for the page, the command line and the tests.
+ * Extensions and excusals (Section 9.8 as SPEC 22.2 changed it): the one path for the page, the command line and the
+ * tests.
  *
- * A teacher (mod/contribution:manageexcusals) grants an extension (a new due date, a new cut-off or both,
- * never earlier than the round's and never after the final release date) or an excusal, to people or to
- * whole teams, several at once, with a reason. A student (mod/contribution:requestexcusal) asks for one,
- * with a reason and an optional file; the request waits in the teachers' list until it is approved or
- * rejected. An approved one can be revoked. Every change is a row's status (requested, approved,
- * rejected, revoked), logged with an event and told to the student (message provider "excusal"); a new
- * request is told to the teachers. A change in a round that has finished queues the recalculation of the
- * people concerned (task recalculate_user), so penalties and gates follow.
+ * A teacher (mod/contribution:manageexcusals) grants an excusal to people or to whole teams, several at once, with a
+ * reason; other dates are overrides since 1.0.3 (date_overrides, DECISIONS R103-04), so a grant of the kind "extension"
+ * is refused. A student (mod/contribution:requestexcusal) asks for more time (an extension: a new due date, never
+ * earlier than the round's and never after the final release date) or to be excused, with a reason and an optional
+ * file; the request waits in the teachers' list until it is approved or rejected. An approved request for more time
+ * gives the student "at least" its dates on top of their overrides (participation\dates, R103-22; approving it needs
+ * mod/contribution:manageoverrides too, R103-03): never earlier than what the student has, never touching an override,
+ * refused when it would move nothing (R103-23); revoking it gives back exactly what the student had. Every change is a
+ * row's status (requested, approved, rejected, revoked), logged with an event
+ * and told to the student (message provider "excusal"); a new request is told to the teachers. A change in a round that
+ * has finished queues the recalculation of the people concerned (task recalculate_user), so penalties and gates follow.
  *
  * A teacher limited to their own groups (separate groups, without moodle/site:accessallgroups) grants and
  * decides for the people and teams of their groups only.
@@ -176,6 +180,10 @@ class excusals {
     ): array {
         global $DB;
         $now = $now ?? time();
+        if ($kind === self::EXTENSION) {
+            // Extensions are overrides from 1.0.3 (SPEC 22.2, DECISIONS R103-04): one store of dates, one way in.
+            throw new refused('err_excusal_extension_override');
+        }
         $userids = array_values(array_unique(array_filter(array_map('intval', $userids))));
         $groupids = array_values(array_unique(array_filter(array_map('intval', $groupids))));
         if (!$userids && !$groupids) {
@@ -332,15 +340,37 @@ class excusals {
         }
         self::check_row_targets($contribution, $round, $row, $allowed);
         $note = self::check_text($note, !$approve);
+        $context = round_manager::get_context($contribution);
+        if ($approve && $row->kind === self::EXTENSION && !has_capability('mod/contribution:manageoverrides', $context, $actorid)) {
+            // Approving a request for more time gives other dates, as an override does (SPEC 22.2, DECISIONS R103-03).
+            throw new refused('err_excusal_needsoverrides');
+        }
         $update = (object)['id' => $row->id, 'status' => $approve ? self::APPROVED : self::REJECTED, 'decidedby' => $actorid,
             'decisionnote' => $note === '' ? null : $note, 'timedecided' => $now, 'timemodified' => $now];
-        if ($approve && $row->kind === self::EXTENSION && ($newdue !== null || $newcutoff !== null)) {
+        $before = null;
+        if ($approve && $row->kind === self::EXTENSION) {
             // A date not given stays as asked; a cut-off asked for before the new due date moves with it.
             $newdue = $newdue ?? (int)$row->newdue;
             $newcutoff = $newcutoff ?? max((int)$row->newcutoff, (int)$newdue);
             [$due, $cutoff] = self::check_dates($contribution, $round, $row->kind, (int)$newdue, (int)$newcutoff);
+            // Never earlier than the extension that decides for the student now (F-1, DECISIONS R103-23): the approval
+            // decides from now on (the one decided last), so it keeps what that one gave and only adds to it.
+            $before = dates::for_user($round, (int)$row->userid);
+            $previous = self::deciding_extension($round, (int)$row->userid);
+            if ($previous) {
+                $due = max((int)$due, (int)$previous->newdue);
+                $cutoff = max((int)$cutoff, (int)$previous->newcutoff, (int)$due);
+            }
             $update->newdue = $due ?: null;
             $update->newcutoff = $cutoff ?: null;
+            // An approval that would move none of the student's dates is refused, never made silently (F-1): worked out
+            // before anything is written, with this row deciding as it would once approved.
+            $after = dates::with_decision($round, (int)$row->userid, (object)(['newdue' => $update->newdue,
+                'newcutoff' => $update->newcutoff] + (array)$row));
+            if ((int)$after->due <= (int)$before->due && (int)$after->cutoff <= (int)$before->cutoff) {
+                throw new refused('err_excusal_nochange', (object)['due' => userdate((int)$before->due),
+                    'cutoff' => userdate((int)$before->cutoff)]);
+            }
         }
         $DB->update_record('contribution_excusal', $update);
         $row = $DB->get_record('contribution_excusal', ['id' => $row->id], '*', MUST_EXIST);
@@ -350,6 +380,21 @@ class excusals {
             self::after_change($contribution, $round, [$row]);
         }
         return $row;
+    }
+
+    /**
+     * The approved extension that decides a student's dates now (dates: the latest approved row naming them, else their
+     * team's), or null when none does (none, or an excusal decides).
+     *
+     * @param stdClass $round The round.
+     * @param int $userid The student.
+     * @return stdClass|null
+     */
+    protected static function deciding_extension(stdClass $round, int $userid): ?stdClass {
+        global $DB;
+        $id = (int)dates::for_user($round, $userid)->excusalid;
+        $row = $id ? $DB->get_record('contribution_excusal', ['id' => $id]) : null;
+        return $row && $row->kind === self::EXTENSION ? $row : null;
     }
 
     /**
@@ -379,10 +424,29 @@ class excusals {
             throw new refused('err_excusal_notapproved');
         }
         self::check_row_targets($contribution, $round, $row, $allowed);
+        if ($row->kind === self::EXTENSION && !empty($row->userid)) {
+            // A later extension of the student took this one's dates in when it was approved (F-1, R103-23): revoking
+            // this one alone would leave its time with the student. The later one is revoked first (G-3, R103-B-17).
+            // A later one whose own dates are both later took nothing in, and does not hold the revocation back.
+            $later = $DB->record_exists_select(
+                'contribution_excusal',
+                'roundid = :roundid AND userid = :userid AND kind = :kind AND status = :status AND id <> :id
+                    AND (timedecided > :decided OR (timedecided = :decided2 AND id > :id2))
+                    AND (COALESCE(newdue, 0) <= :due OR COALESCE(newcutoff, 0) <= :cutoff)',
+                ['roundid' => $round->id, 'userid' => $row->userid, 'kind' => self::EXTENSION, 'status' => self::APPROVED,
+                    'id' => $row->id, 'decided' => (int)$row->timedecided, 'decided2' => (int)$row->timedecided,
+                    'id2' => $row->id, 'due' => (int)$row->newdue, 'cutoff' => (int)$row->newcutoff]
+            );
+            if ($later) {
+                throw new refused('err_excusal_revoke_folded');
+            }
+        }
         $note = self::check_text($note);
         $DB->update_record('contribution_excusal', (object)['id' => $row->id, 'status' => self::REVOKED,
             'decidedby' => $actorid, 'decisionnote' => $note, 'timedecided' => $now, 'timemodified' => $now]);
         $row = $DB->get_record('contribution_excusal', ['id' => $row->id], '*', MUST_EXIST);
+        // The student's dates are again exactly what they were before the approval: the row no longer decides, and no
+        // override was touched by it (F-1, DECISIONS R103-22).
         excusal_decided::create_from_row($row, round_manager::get_context($contribution), false)->trigger();
         self::notify_decision($contribution, $round, $row);
         self::after_change($contribution, $round, [$row]);

@@ -85,9 +85,10 @@ class scores {
      * @param string $missingrater MISSING_LEAVEOUT or MISSING_EQUAL.
      * @param int[]|null $only The people to return; null for everyone rated in the lists.
      * @param array $excluded Ratings left out: rateeid => [raterid => true].
+     * @param array $weights Ratings given less weight (SPEC 23.8): rateeid => [raterid => weight]; the others weigh 1.
      * @return stdClass[] userid => {userid, groupid, rawscore, factor, nraters, normscore, fallbackused,
      *     excluded, self, flags, criteria: [criterionid => {rawscore, nraters, normscore}], byrater: [raterid =>
-     *     relative score, the weighted mean over criteria, ratings left out included], leftout (int)}
+     *     relative score, the weighted mean over criteria, ratings left out included], leftout (int), weighted (int)}
      */
     public static function for_lists(
         stdClass $round,
@@ -98,7 +99,8 @@ class scores {
         array $listgroups,
         string $missingrater,
         ?array $only = null,
-        array $excluded = []
+        array $excluded = [],
+        array $weights = []
     ): array {
         global $DB;
         $listgroups = array_values(array_unique(array_map('intval', $listgroups)));
@@ -204,7 +206,8 @@ class scores {
                         continue;
                     }
                     foreach ($values as $rateeid => $score) {
-                        $rel[$rateeid][$criterionid][$raterid] = ['rel' => $score / $mean, 'norm' => $norms[$rateeid] ?? null];
+                        $rel[$rateeid][$criterionid][$raterid] = ['rel' => $score / $mean, 'norm' => $norms[$rateeid] ?? null,
+                            'abs' => $score];
                     }
                 }
             }
@@ -262,16 +265,24 @@ class scores {
             }
             $person = (object)['userid' => $userid, 'groupid' => $pair->groupid, 'rawscore' => null, 'factor' => null,
                 'nraters' => 0, 'normscore' => null, 'fallbackused' => null, 'excluded' => false, 'self' => null,
-                'flags' => [], 'criteria' => [], 'byrater' => [], 'leftout' => 0];
-            // Each rater's view of the person, ratings left out included (the review page shows them all).
+                'flags' => [], 'criteria' => [], 'byrater' => [], 'levels' => [], 'leftout' => 0, 'weighted' => 0];
+            // Each rater's view of the person, ratings left out included (the review page shows them all); and the
+            // method's own score of it, from 0 to 1 (the checks' flat lists, SPEC 23.6).
             $perrater = [];
+            $levels = [];
             foreach ($criteria as $criterionid => $weight) {
                 foreach ($rel[$userid][$criterionid] ?? [] as $raterid => $value) {
                     $perrater[$raterid][$criterionid] = $value['rel'];
+                    if (isset($value['abs'])) {
+                        $levels[$raterid][$criterionid] = $value['abs'];
+                    }
                 }
             }
             foreach ($perrater as $raterid => $values) {
                 $person->byrater[$raterid] = self::weighted($values, $criteria);
+            }
+            foreach ($levels as $raterid => $values) {
+                $person->levels[$raterid] = self::weighted($values, $criteria);
             }
             $leftout = $excluded[$userid] ?? [];
             $person->leftout = count(array_intersect_key($perrater, $leftout));
@@ -281,11 +292,16 @@ class scores {
             $raters = [];
             $fs = [];
             $ns = [];
+            // Ratings given less weight (SPEC 23.8): the mean over raters is weighted; without any, the plain mean.
+            $lighter = array_intersect_key($weights[$userid] ?? [], $perrater);
+            $person->weighted = count(array_diff_key($lighter, $leftout));
             foreach ($criteria as $criterionid => $weight) {
                 $given = array_diff_key($rel[$userid][$criterionid] ?? [], $leftout);
-                $norms = array_filter(array_column($given, 'norm'), fn($n) => $n !== null);
-                $f = $given ? array_sum(array_column($given, 'rel')) / count($given) : null;
-                $n = $norms ? array_sum($norms) / count($norms) : null;
+                $f = self::weighted_mean(array_map(fn($g) => $g['rel'], $given), $lighter);
+                $n = self::weighted_mean(
+                    array_filter(array_map(fn($g) => $g['norm'], $given), fn($v) => $v !== null),
+                    $lighter
+                );
                 if ($criterionid) {
                     $person->criteria[$criterionid] = (object)['rawscore' => $f, 'nraters' => count($given), 'normscore' => $n];
                 }
@@ -337,6 +353,31 @@ class scores {
             $out[$userid] = $person;
         }
         return $out;
+    }
+
+    /**
+     * The mean of the raters' values, each rater weighing 1 unless given less weight (SPEC 23.8); null without values.
+     * With every weight 1 it is exactly the plain mean.
+     *
+     * @param float[] $values raterid => value
+     * @param float[] $weights raterid => weight, for the raters given less weight
+     * @return float|null
+     */
+    public static function weighted_mean(array $values, array $weights): ?float {
+        if (!$values) {
+            return null;
+        }
+        if (!$weights) {
+            return array_sum($values) / count($values);
+        }
+        $sum = 0.0;
+        $total = 0.0;
+        foreach ($values as $raterid => $value) {
+            $weight = (float)($weights[$raterid] ?? 1.0);
+            $sum += $weight * $value;
+            $total += $weight;
+        }
+        return $sum / $total;
     }
 
     /**

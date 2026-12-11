@@ -56,6 +56,15 @@ class identities_viewed extends \core\event\base {
     }
 
     /**
+     * Restore mapping of the object: the event has none (the person seen is its related user).
+     *
+     * @return string
+     */
+    public static function get_objectid_mapping() {
+        return \core\event\base::NOT_MAPPED;
+    }
+
+    /**
      * The event's name.
      *
      * @return string

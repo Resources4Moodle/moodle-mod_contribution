@@ -184,9 +184,24 @@ abstract class round_base {
      * @return array Field => value.
      */
     public function get_type_defaults(): array {
-        return [
+        $defaults = [
             'countsforgrade' => $this->is_feedback_only_default() ? 0 : 1,
             'preset' => \mod_contribution\local\rules\presets::default_for($this),
         ];
+        if (!$this->asks_evidence()) {
+            // The two nominations are about team-mates (SPEC 23.4): other types start without them.
+            $defaults['nominations'] = 0;
+        }
+        return $defaults;
+    }
+
+    /**
+     * Whether a new round of this type starts with the site's evidence questions and the nominations (SPEC 23.3,
+     * 23.4, DECISIONS R103-B-05): the questions are about team-mates, so only the within-team round does.
+     *
+     * @return bool
+     */
+    public function asks_evidence(): bool {
+        return false;
     }
 }

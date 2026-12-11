@@ -46,8 +46,15 @@ class team_matrix {
     public $texts = [];
     /** @var int[] rater => the rater's own team in the round (from its snapshot), when known. */
     public $ratergroups = [];
+    /**
+     * @var array[] rater => [person rated => the method's own score, from 0 to 1] (a share of the total for points, a
+     *     step of the scale over its steps): how level a list is (SPEC 23.6) and at what level.
+     */
+    public $levels = [];
     /** @var array|null [sums, counts] of every rater's scores, once worked out (large cards only). */
     protected $totals = null;
+    /** @var array The card's analysis (agreement::card()), by unit, once worked out: the checks share it. */
+    public $analysis = [];
 
     /**
      * Sets the team up.
@@ -100,6 +107,39 @@ class team_matrix {
      */
     public function given(int $raterid): array {
         return array_diff_key($this->scores[$raterid] ?? [], [$raterid => 0]);
+    }
+
+    /**
+     * The spread of a rater's list in points per 100 as the ranking method measures it (method_base::spread(), SPEC 23.6:
+     * the highest of the method's scores less the lowest), their own score left out; from the relative scores when the
+     * method's scores are not known (check_base::spread_of()). Null for a list of fewer than two people.
+     *
+     * @param int $raterid The rater.
+     * @return float|null
+     */
+    public function spread(int $raterid): ?float {
+        if (!isset($this->levels[$raterid])) {
+            return check_base::spread_of($this->given($raterid));
+        }
+        $levels = array_diff_key($this->levels[$raterid], [$raterid => 0]);
+        return count($levels) < 2 ? null : round(100 * (max($levels) - min($levels)), 6);
+    }
+
+    /**
+     * Whether a rater's list puts everyone level at a level of its own: the method's score shared by the people of the
+     * list, rounded, or null when the list is not level or the scores are not known (the identical check, G2-14).
+     *
+     * @param int $raterid The rater.
+     * @param int[] $people The people compared.
+     * @return string|null
+     */
+    public function level_of(int $raterid, array $people): ?string {
+        $levels = array_intersect_key($this->levels[$raterid] ?? [], array_flip($people));
+        if (!$levels) {
+            return null;
+        }
+        $values = array_unique(array_map(fn($v) => (string)round($v, 6), $levels));
+        return count($values) === 1 ? reset($values) : null;
     }
 
     /**

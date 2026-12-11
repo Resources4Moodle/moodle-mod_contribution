@@ -49,13 +49,13 @@ class features {
         'override', 'moderation', 'moderate', 'flags', 'appeals', 'appeal_make', 'appeal_decide', 'onbehalf',
         'onbehalf_dispute', 'onbehalf_decide', 'override_decide',
         'mark_reviewed', 'adjudicate', 'reopen_adjudicated', 'tags', 'excusals', 'excusal_grant', 'excusal_decide',
-        'excusal_request', 'remind_pending', 'backup_raters',
+        'excusal_request', 'dateoverrides', 'dateoverride_edit', 'remind_pending', 'backup_raters',
     ];
 
     /** @var string[] The features that act on one round, and need it. */
     const ROUND_FEATURES = ['round_edit', 'round_copy', 'round_move', 'round_open', 'round_close', 'round_reopen',
         'round_delete', 'allocation', 'allocation_edit', 'rate', 'results_comments', 'release', 'unrelease', 'tags',
-        'excusal_grant', 'remind_pending', 'backup_raters'];
+        'excusal_grant', 'dateoverride_edit', 'remind_pending', 'backup_raters'];
 
     /** @var string[] The features that act on one person's result, and need the person (M4.1). */
     const PERSON_FEATURES = ['review_person', 'override', 'reopen_adjudicated', 'override_decide', 'appeal_decide',
@@ -123,6 +123,9 @@ class features {
         'excusal_grant' => ['mod/contribution:manageexcusals'],
         'excusal_decide' => ['mod/contribution:manageexcusals'],
         'excusal_request' => ['mod/contribution:requestexcusal'],
+        // Overrides of a round's dates and network address (SPEC 22.1, 22.8).
+        'dateoverrides' => ['mod/contribution:manageoverrides'],
+        'dateoverride_edit' => ['mod/contribution:manageoverrides'],
         'remind_pending' => ['mod/contribution:managerounds', 'mod/contribution:viewreports'],
         'backup_raters' => ['mod/contribution:managerounds'],
     ];
@@ -137,21 +140,28 @@ class features {
         'review.php' => ['factor' => 'override', 'grade' => 'override', 'exclude' => 'override', 'include' => 'override',
             'removefactor' => 'override', 'removegrade' => 'override', 'reviewed' => 'mark_reviewed',
             'adjudicate' => 'adjudicate', 'reopen' => 'reopen_adjudicated', 'withdraw' => 'override',
-            'approveproposal' => 'override_decide', 'rejectproposal' => 'override_decide'],
-        'moderation.php' => ['approve' => 'moderate', 'withhold' => 'moderate', 'approveall' => 'moderate'],
+            'approveproposal' => 'override_decide', 'rejectproposal' => 'override_decide', 'team' => 'review',
+            'bulk' => 'review'],
+        'moderation.php' => ['approve' => 'moderate', 'withhold' => 'moderate', 'approveall' => 'moderate', 'bulk' => 'moderate'],
         // Leaving a rater out of a flag is the review's override of each rating, checked per person (Section 11, 13.3).
-        'flags.php' => ['dismiss' => 'flags', 'message' => 'flags', 'exclude' => 'override'],
-        'appeals.php' => ['appeal' => 'appeal_make', 'take' => 'appeal_decide', 'decide' => 'appeal_decide'],
+        'flags.php' => ['dismiss' => 'flags', 'message' => 'flags', 'exclude' => 'override', 'decide' => 'flags',
+            'undo' => 'flags'],
+        'appeals.php' => ['appeal' => 'appeal_make', 'take' => 'appeal_decide', 'decide' => 'appeal_decide', 'bulk' => 'appeals'],
         // A dispute of an entry made on the student's behalf, the decision on it, and the void proposed (SPEC 21.10).
         'onbehalf.php' => ['dispute' => 'onbehalf_dispute', 'keep' => 'onbehalf_decide', 'void' => 'onbehalf_decide',
             'approvevoid' => 'onbehalf_decide', 'rejectvoid' => 'onbehalf_decide', 'withdrawvoid' => 'onbehalf_decide'],
         'allocation.php' => ['remind' => 'remind_pending', 'backup' => 'backup_raters', 'keep' => 'allocation_edit',
-            'reallocate' => 'allocation_edit', 'exclude' => 'allocation_edit'],
-        'excusals.php' => ['grant' => 'excusal_grant', 'decide' => 'excusal_decide', 'request' => 'excusal_request'],
+            'reallocate' => 'allocation_edit', 'exclude' => 'allocation_edit', 'bulk' => 'allocation_edit'],
+        'excusals.php' => ['grant' => 'excusal_grant', 'decide' => 'excusal_decide', 'request' => 'excusal_request',
+            'bulk' => 'excusal_decide'],
+        // Overrides of a round's dates (SPEC 22.1): add one for a student or a team, change, copy or delete one.
+        'overrides.php' => ['add' => 'dateoverride_edit', 'edit' => 'dateoverride_edit', 'copy' => 'dateoverride_edit',
+            'delete' => 'dateoverride_edit', 'bulk' => 'dateoverrides'],
         // A release or withdrawal of a round's tab is release or unrelease; of the activity's tab, release_final or
         // unrelease_final.
         'results.php' => ['recalculate' => 'recalculate', 'release' => 'release', 'unrelease' => 'unrelease',
-            'teamgrades' => 'teamgrades', 'comments' => 'results_comments', 'acknowledge' => 'acknowledge'],
+            'teamgrades' => 'teamgrades', 'comments' => 'results_comments', 'acknowledge' => 'acknowledge',
+            'howmarks' => 'results'],
         'tags.php' => ['remap' => 'tags'],
         // Renaming, deleting, sharing, exporting and importing a template are the page's; the class checks the template's
         // level (a course's: managetemplates; the site's: managesitetemplates in the system context, Section 17.2).
@@ -296,6 +306,11 @@ class features {
                 if (!participation\dates::rating_open($round, $dates)) {
                     return 'err_feature_state';
                 }
+                // The round's required network address (SPEC 22.9), for the person asking from where they are: another
+                // person's address is not known here (a notice sent to them, a teacher's page).
+                if (self::is_asking($userid) && !participation\network::allows_dates($dates)) {
+                    return 'err_rate_network';
+                }
                 // A dependency may block the person from the round (Section 6.4), unless they submitted before it did,
                 // or are excused in it: an excused person is not asked, and may still rate (audit item #57).
                 $stored = (string)$DB->get_field('contribution_submission', 'status', ['roundid' => $round->id,
@@ -311,7 +326,12 @@ class features {
                 if (!$has('mod/contribution:writestatement')) {
                     return 'err_feature_capability';
                 }
-                return rating\statement::in_use($contribution) ? null : 'err_feature_state';
+                if (!rating\statement::in_use($contribution)) {
+                    return 'err_feature_state';
+                }
+                // The network address of the cross-team rounds that read the statement (SPEC 22.9, DECISIONS R103-16).
+                return !self::is_asking($userid) || participation\network::statement_allows($contribution, $userid)
+                    ? null : 'err_statement_network';
             case 'results':
                 if (self::can_see_all_results($context, $userid)) {
                     return null;
@@ -479,6 +499,11 @@ class features {
                     return 'err_feature_capability';
                 }
                 return self::request_rounds($contribution, $userid) ? null : 'err_excusal_request_none';
+            case 'dateoverrides':
+            case 'dateoverride_edit':
+                // Overrides of a round's dates and network address (SPEC 22.1): in a round of any state (R103-11); a
+                // teacher limited to their own groups sees and changes those of their students and teams only.
+                return $has('mod/contribution:manageoverrides') ? null : 'err_feature_capability';
             case 'remind_pending':
                 if (!$manage && !$has('mod/contribution:viewreports')) {
                     return 'err_feature_capability';
@@ -494,6 +519,8 @@ class features {
                 }
                 return participation\backup_raters::refusal($round) === null ? null : 'err_feature_state';
             case 'reopen_adjudicated':
+            default:
+                // Every feature of ALL has its case above; ALL was checked first, so this is the last of them.
                 if (!$has('mod/contribution:reopenadjudicated') || !self::can_see_all_results($context, $userid)) {
                     return 'err_feature_capability';
                 }
@@ -503,7 +530,6 @@ class features {
                 }
                 return self::subject_refusal($contribution, $cm, $userid, $subjectid);
         }
-        return null;
     }
 
     /**
@@ -726,6 +752,17 @@ class features {
             return true;
         }
         return participation\dates::group_of($round, $userid) !== null;
+    }
+
+    /**
+     * Whether a person is the one asking now (the current user), whose network address is known (SPEC 22.9).
+     *
+     * @param int $userid The person.
+     * @return bool
+     */
+    protected static function is_asking(int $userid): bool {
+        global $USER;
+        return $userid === (int)($USER->id ?? 0);
     }
 
     /**

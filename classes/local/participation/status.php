@@ -154,6 +154,9 @@ class status {
             // the person stays not required, never missed (audit item #18).
             return self::NOTREQUIRED;
         }
+        // In a finished round only a person whose own cut-off is later than the round's (an override, an extension) and
+        // still to come may yet submit. A finished round's dates cannot move any more (SPEC 22.5, F-2), so the round's
+        // own cut-off has passed and nobody with a cut-off still to come is missed.
         $stillopen = !$finished || (!empty($dates->extended) && $now <= (int)$dates->cutoff);
         if ($now > (int)$dates->cutoff || !$stillopen) {
             return self::MISSED;

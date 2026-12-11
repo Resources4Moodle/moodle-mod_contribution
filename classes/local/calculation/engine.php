@@ -229,6 +229,27 @@ class engine {
         $voided = \mod_contribution\local\onbehalf\entries::voided_raters($contribution);
 
         $people = self::people($contribution, $finished, $context);
+        // The cross-team review mark (SPEC 23.9, RB-11b), worked out once for the whole activity (a class pool compares
+        // people of every team) when the activity weighs it or a teacher decided it for some people.
+        $reviewsettings = review_mark::settings($contribution, $max);
+        $reviewmarks = [];
+        if ($reviewsettings->weight > 0 || array_filter($effective, fn($p) => !empty($p->reviewfactor))) {
+            $excluded = [];
+            $weights = [];
+            foreach (array_keys($setup) as $roundid) {
+                $excluded[$roundid] = \mod_contribution\local\onbehalf\entries::with_voided(
+                    overrides::excluded_in($effective, (int)$roundid),
+                    $voided[(int)$roundid] ?? [],
+                    array_keys($people)
+                );
+                $weights[$roundid] = overrides::weights_in($effective, (int)$roundid);
+            }
+            $reviewmarks = review_mark::marks(
+                review_mark::reviews($setup, $ingrade, $excluded, $weights),
+                $reviewsettings,
+                $max
+            );
+        }
         $teams = [];
         foreach ($people as $userid => $groupid) {
             $teams[$groupid][] = $userid;
@@ -256,7 +277,9 @@ class engine {
                 $missing,
                 array_intersect_key($effective, array_flip($userids)),
                 $corelate,
-                $voided
+                $voided,
+                $reviewsettings,
+                array_intersect_key($reviewmarks, array_flip($userids))
             );
             foreach ($results->summaries as $userid => $summary) {
                 $out->people[$userid] = $summary;
@@ -318,6 +341,8 @@ class engine {
      * @param bool $corelate Whether Moodle's core grade penalties take the late part (Section 9.4).
      * @param array $voided The raters whose entry made on their behalf was voided, by round (SPEC 21.10:
      *     local\onbehalf\entries::voided_raters()): their ratings in that round are left out.
+     * @param stdClass|null $reviewsettings The review mark's settings (review_mark::settings()), or null for none.
+     * @param stdClass[] $reviewmarks The team's people's review marks (review_mark::marks()).
      * @return stdClass {rows: stdClass[] (for result_store), summaries: userid => stdClass}
      */
     protected static function team(
@@ -333,7 +358,9 @@ class engine {
         string $missing,
         array $effective = [],
         bool $corelate = false,
-        array $voided = []
+        array $voided = [],
+        ?stdClass $reviewsettings = null,
+        array $reviewmarks = []
     ): stdClass {
         $rows = [];
         $byround = [];
@@ -367,7 +394,9 @@ class engine {
                     overrides::excluded_in($effective, (int)$roundid),
                     $voided[(int)$roundid] ?? [],
                     $userids
-                )
+                ),
+                // Ratings a teacher's decision gave less weight (SPEC 23.8).
+                overrides::weights_in($effective, (int)$roundid)
             ) : [];
             // Whether and when each person did their part as a rater (formula variables done_X, late_X, pen_X),
             // from their effective status (Section 9.1).
@@ -447,9 +476,9 @@ class engine {
                 $person->rawfactor = 1.0;
                 $person->flags[] = self::FLAG_NOROUND;
             }
+            $own = $effective[$userid] ?? null;
             $person->workedout = $person->rawfactor;
             $person->factor = max($context->factormin, min($context->factormax, $person->rawfactor));
-            $own = $effective[$userid] ?? null;
             if ($own && $own->factor !== null) {
                 // An adjusted factor (M4.1) replaces F, within the limits; the calculator sees it as the factor
                 // before and after the limits, and the worked-out factor stays in rawscore.
@@ -497,6 +526,17 @@ class engine {
         foreach ($context->people as $userid => $person) {
             $grade = $grades[$userid] ?? null;
             $own = $effective[$userid] ?? null;
+            if ($grade && $reviewsettings && isset($reviewmarks[$userid])) {
+                // The cross-team review mark blended in (SPEC 23.9, RB-11b), before the teachers' overrides act on it.
+                review_mark::blend(
+                    $grade,
+                    $person,
+                    review_mark::share($reviewsettings, $own),
+                    $reviewmarks[$userid],
+                    $max,
+                    (float)$context->floorpct
+                );
+            }
             if ($own && $grade) {
                 $grade = self::apply_overrides($grade, $own, $person, $max);
             }
@@ -679,11 +719,17 @@ class engine {
             $first[] = ['factoradjusted', (float)$person->factor];
         }
         $leftout = 0;
+        $weighted = 0;
         foreach ($person->rounds as $round) {
             $leftout += (int)($round->leftout ?? 0);
+            $weighted += (int)($round->weighted ?? 0);
         }
         if ($leftout) {
             $first[] = ['ratingsleftout', $leftout];
+        }
+        if ($weighted) {
+            // Ratings a teacher's decision gave less weight (SPEC 23.8).
+            $first[] = ['ratersweighted', $weighted];
         }
         $lines = array_merge($first, $grade->lines);
         if ($own->grade !== null) {
@@ -691,7 +737,8 @@ class engine {
             // A set grade replaces the grade and every penalty in it (the lines of penalties go with them).
             $lines = array_values(array_filter(
                 $lines,
-                fn($line) => !in_array($line[0], ['beforepenalties', 'penalty', 'floor', 'final', 'nograde', 'factorcap'], true)
+                fn($line) => !in_array($line[0], ['beforepenalties', 'penalty', 'floor', 'final', 'nograde', 'factorcap',
+                    'factorcapblend', 'penaltyreview'], true)
                     && !str_starts_with((string)$line[0], 'pen_')
             ));
             $lines[] = ['gradeset', $set];

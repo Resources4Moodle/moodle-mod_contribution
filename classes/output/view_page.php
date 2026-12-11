@@ -83,28 +83,37 @@ class view_page implements renderable, templatable {
         $status = status::activity($this->contribution, $this->context, (int)$USER->id);
         $rounds = [];
         $format = get_string('strftimedatetimeshort', 'langconfig');
+        // Each button shows exactly when its page opens for the viewer (local\features, D29).
+        $cm = get_fast_modinfo($this->contribution->course)->get_cm($cmid);
+        $can = fn(string $feature) => features::can($feature, $this->contribution, $cm, $this->context, (int)$USER->id);
+        $overrides = $staff && $can('dateoverrides');
+        $allowed = $overrides ? \mod_contribution\local\group_access::allowed_groups($cm, (int)$USER->id) : null;
         foreach (round_manager::get_rounds((int)$this->contribution->id) as $round) {
             $visible = !empty($round->enabled) && $round->status !== lifecycle::DRAFT;
             if (!$staff && !$visible) {
                 continue;
             }
             $roundstatus = $status->rounds[(int)$round->id];
-            // A participant sees their own dates: an extension moves them (Section 9.1, M5).
+            // A participant sees their own dates: an override moves them, earlier or later (SPEC 22.3, 22.7).
             $dates = $staff ? null : \mod_contribution\local\participation\dates::for_user($round, (int)$USER->id);
+            $open = $dates && (int)$dates->open ? (int)$dates->open : ($round->opentrigger === 'date' ? (int)$round->timeopen : 0);
+            // The links "Change dates" and "Overrides (n)" for someone who may edit the round (SPEC 22.7).
+            $canedit = $staff && features::can('round_edit', $this->contribution, $cm, $this->context, (int)$USER->id, $round);
+            $count = $overrides ? \mod_contribution\local\participation\date_overrides::count_for_round($round, $allowed) : 0;
             $rounds[] = [
                 'name' => format_string($round->name, true, ['context' => $this->context]),
                 'chips' => status_export::chips($roundstatus->chips),
                 'next' => status_export::next($roundstatus->next, $cmid),
-                'opens' => $round->opentrigger === 'date' ? userdate((int)$round->timeopen, $format)
-                    : get_string('opens_trigger', 'mod_contribution'),
+                'opens' => $open ? userdate($open, $format) : get_string('opens_trigger', 'mod_contribution'),
                 'due' => userdate($dates ? (int)$dates->due : (int)$round->timedue, $format),
                 'cutoff' => userdate($dates ? (int)$dates->cutoff : (int)$round->timecutoff, $format),
+                'changedatesurl' => $canedit ? (new moodle_url('/mod/contribution/view.php', ['id' => $cmid, 'action' => 'rounds',
+                    'editround' => $round->id]))->out(false) : null,
+                'overridesurl' => $count ? (new moodle_url('/mod/contribution/overrides.php', ['id' => $cmid,
+                    'roundid' => $round->id]))->out(false) : null,
+                'overridescount' => $count,
             ];
         }
-
-        // Each button shows exactly when its page opens for the viewer (local\features, D29).
-        $cm = get_fast_modinfo($this->contribution->course)->get_cm($cmid);
-        $can = fn(string $feature) => features::can($feature, $this->contribution, $cm, $this->context, (int)$USER->id);
         $flagsopen = $this->flags_open($can, $cm);
         return [
             'notices' => $notices,

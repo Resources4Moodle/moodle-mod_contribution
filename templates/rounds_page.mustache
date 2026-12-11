@@ -26,7 +26,8 @@
     * none
 
     Data attributes required for JS:
-    * data-region="mod_contribution-rounds" with data-cmid: the page, for mod_contribution/rounds.
+    * data-region="mod_contribution-rounds" with data-cmid and data-openround: the page, for mod_contribution/rounds; the
+      dialogue of the round named by data-openround (0: none) opens at once (SPEC 22.6).
     * data-action="mod_contribution-addround": opens the round form for the type chosen in #mod_contribution-roundtype.
     * data-action="mod_contribution-editround" with data-roundid and data-roundname: opens the round form for a round.
     * data-region="mod_contribution-roundrows": the rows that can be dragged; each row has data-roundid.
@@ -34,17 +35,20 @@
 
     Context variables required for this template:
     * cmid - The course module id.
+    * openround - The round whose dialogue opens at once, or 0.
     * canmanage - Whether the user can manage rounds.
     * hasrounds - Whether there are rounds.
     * types - Round types: value, name, description.
     * leadsurl - The team leads page, or null.
     * chips, next - The activity's status chips and next step (mod_contribution/chips, mod_contribution/next_step).
     * rounds - The rounds: id, name, typename, varname, enabled, countsforgrade, opens, due, cutoff, raters (text or
-      null), locked, chips, next, actionmenu (HTML of a core action menu).
+      null), locked, chips, next, actionmenu (HTML of a core action menu), canedit and editurl (the "Edit" button, and the dates as a
+      link to the dialogue), overridesurl (or null) and overridescount ("Overrides (n)").
 
     Example context (json):
     {
         "cmid": 12,
+        "openround": 0,
         "canmanage": true,
         "hasrounds": true,
         "types": [{"value": "inteam", "name": "Within team", "description": "Members rank their own team."}],
@@ -58,11 +62,12 @@
             "raters": null, "locked": false,
             "chips": [{"key": "state", "value": "scheduled", "label": "Ready", "badgeclass": "bg-info text-white"}],
             "next": {"key": "open", "text": "Open the round", "hasbutton": true, "url": "https://example.com/", "editroundid": 0},
-            "actionmenu": ""
+            "actionmenu": "", "canedit": true, "editurl": "https://example.com/mod/contribution/view.php?id=12&action=rounds&editround=3",
+            "overridesurl": "https://example.com/mod/contribution/overrides.php?id=12&roundid=3", "overridescount": 2
         }]
     }
 }}
-<div class="mod_contribution-rounds" data-region="mod_contribution-rounds" data-cmid="{{cmid}}">
+<div class="mod_contribution-rounds" data-region="mod_contribution-rounds" data-cmid="{{cmid}}" data-openround="{{openround}}">
     <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
         <div class="mb-2">
             {{> mod_contribution/chips }}
@@ -115,9 +120,11 @@
                         {{^countsforgrade}}<div class="small">{{#str}}feedbackonly, mod_contribution{{/str}}</div>{{/countsforgrade}}
                     </td>
                     <td class="small">
+                        {{#canedit}}<a href="{{editurl}}" class="mod_contribution-rounddates" data-action="mod_contribution-editround" data-roundid="{{id}}" data-roundname="{{name}}" title="{{#str}}rounds_changedates, mod_contribution{{/str}}">{{/canedit}}
                         <div>{{#str}}opens, mod_contribution, {{opens}}{{/str}}</div>
                         <div>{{#str}}duedate, mod_contribution, {{due}}{{/str}}</div>
                         <div>{{#str}}cutoffdate, mod_contribution, {{cutoff}}{{/str}}</div>
+                        {{#canedit}}</a>{{/canedit}}
                         {{#raters}}<div>{{.}}</div>{{/raters}}
                     </td>
                     <td>
@@ -125,7 +132,11 @@
                         {{#locked}}<span class="small text-muted">{{#pix}}t/locked, core{{/pix}}{{#str}}roundlockedshort, mod_contribution{{/str}}</span>{{/locked}}
                     </td>
                     <td class="small">{{#next}}{{> mod_contribution/next_button }}{{/next}}</td>
-                    <td>{{{actionmenu}}}</td>
+                    <td class="text-nowrap">
+                        {{#canedit}}<button type="button" class="btn btn-secondary btn-sm mb-1" data-action="mod_contribution-editround" data-roundid="{{id}}" data-roundname="{{name}}">{{#str}}edit{{/str}}<span class="mod_contribution-sr-only"> {{name}}</span></button>{{/canedit}}
+                        {{#overridesurl}}<a class="btn btn-secondary btn-sm mb-1" href="{{overridesurl}}">{{#str}}overrides_count, mod_contribution, {{overridescount}}{{/str}}<span class="mod_contribution-sr-only"> {{name}}</span></a>{{/overridesurl}}
+                        {{{actionmenu}}}
+                    </td>
                 </tr>
             {{/rounds}}
             </tbody>
