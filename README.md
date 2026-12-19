@@ -7,9 +7,10 @@ is set by a rule table, and rounds are independent.
 
 ## Status
 
-**Stable: release 1.0.3.** It is tested on Moodle 4.5 with PHP 8.1, and on Moodle 5.2 and 5.3 with PHP 8.4, each
+**Stable: release 1.0.4.** It is tested on Moodle 4.5 with PHP 8.1, and on Moodle 5.2 and 5.3 with PHP 8.4, each
 with PostgreSQL and MySQL; Moodle 5.0 and 5.1 lie within the supported range but were not tested. The main pages pass
-Moodle's automated accessibility checks.
+Moodle's automated accessibility checks. Release 1.0.4 fixes dragging with the mouse or a finger: reordering rounds on
+the rounds page, and ranking people on the rating page.
 
 Not yet in this release (planned for a later version): web services for the Moodle app (the app opens the activity in
 its browser), teacher reports, and a full accessibility review beyond the automated checks.

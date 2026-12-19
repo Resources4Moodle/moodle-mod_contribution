@@ -57,16 +57,29 @@ const openForm = (cmid, args, title, returnFocus) => {
 };
 
 /**
+ * Puts a dragged row back where the drag started, after the server refused the new order: the table then shows the
+ * order that is stored.
+ *
+ * @param {Object} info The drag as core/sortable_list describes it (element, sourceList, sourceNextElement: jQuery).
+ */
+const putBack = (info) => {
+    const next = info.sourceNextElement && info.sourceNextElement.length ? info.sourceNextElement[0] : null;
+    info.sourceList[0].insertBefore(info.element[0], next);
+};
+
+/**
  * Saves a new order of the rounds, then reloads the page; the page then says how many dependencies of rounds
  * not yet opened the new order removed. A new order that would move rounds that have opened is refused by the
- * server, which says why.
+ * server, which says why: the row goes back to its place and the reason shows under a plain title.
  *
  * @param {Number} cmid The course module id.
  * @param {HTMLElement} rows The table body.
+ * @param {Object} info The drag as core/sortable_list describes it.
+ * @returns {Promise}
  */
-const saveOrder = (cmid, rows) => {
+const saveOrder = (cmid, rows, info) => {
     const roundids = [...rows.querySelectorAll('tr[data-roundid]')].map((row) => parseInt(row.dataset.roundid, 10));
-    fetchMany([{methodname: 'mod_contribution_reorder_rounds', args: {cmid: cmid, roundids: roundids}}])[0]
+    return fetchMany([{methodname: 'mod_contribution_reorder_rounds', args: {cmid: cmid, roundids: roundids}}])[0]
         .then((result) => {
             const url = new URL(window.location.href);
             url.searchParams.delete('removeddeps');
@@ -76,7 +89,14 @@ const saveOrder = (cmid, rows) => {
             window.location.href = url.toString();
             return result;
         })
-        .catch(Notification.exception);
+        .catch(async(error) => {
+            putBack(info);
+            if (error && error.errorcode && error.message) {
+                // A refusal: its message says why; its code is no title for a person.
+                return Notification.alert(await getString('error', 'core'), error.message);
+            }
+            return Notification.exception(error);
+        });
 };
 
 /**
@@ -121,9 +141,12 @@ export const init = (selector) => {
     const rows = root.querySelector('[data-region="mod_contribution-roundrows"]');
     if (rows && rows.querySelector('[data-drag-type="move"]')) {
         new SortableList(rows, {moveHandlerSelector: '[data-drag-type="move"]'});
-        jQuery(rows).on(SortableList.EVENTS.DROP, (event, info) => {
-            if (info.positionChanged) {
-                saveOrder(cmid, rows);
+        // The order is read when the drag has ended, not when the row is dropped: until then the table still holds
+        // core's copy of the dragged row, so the round would be sent twice and refused (F5 of 1.0.3). DRAGEND comes
+        // after the copy is removed, for a drag with the mouse or a finger and for the move dialogue alike.
+        jQuery(rows).on(SortableList.EVENTS.DRAGEND, (event, info) => {
+            if (info && info.dropped && info.positionChanged) {
+                saveOrder(cmid, rows, info);
             }
         });
     }

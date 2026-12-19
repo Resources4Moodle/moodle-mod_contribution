@@ -832,8 +832,11 @@ export const init = (selector) => {
     root.querySelectorAll('[data-region="mod_contribution-ranklist"]').forEach((list) => {
         if (list.querySelector('[data-drag-type="move"]')) {
             new SortableList(list, {moveHandlerSelector: '[data-drag-type="move"]'});
-            jQuery(list).on(SortableList.EVENTS.DROP, (event, info) => {
-                if (info.positionChanged) {
+            // Renumbered when the drag has ended, not when the row is dropped: until then the list still holds core's
+            // copy of the dragged row, and the hidden order would name that person twice, so the next Submit would be
+            // refused (F6 of 1.0.3). DRAGEND comes after the copy is removed.
+            jQuery(list).on(SortableList.EVENTS.DRAGEND, (event, info) => {
+                if (info && info.dropped && info.positionChanged) {
                     changed(state);
                     renumber(state, list);
                     refresh(state);
