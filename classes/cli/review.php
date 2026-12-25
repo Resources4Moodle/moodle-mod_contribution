@@ -24,12 +24,10 @@ use mod_contribution\local\review\flags;
 use mod_contribution\local\review\overrides;
 
 /**
- * Review of the results from the command line (cli/review.php, M4.1): the flagged results, one person's
- * result with the ratings received and the record, and every change of the review page (adjust the
- * factor, set the grade, leave a rating out or count it again, take an override away, mark as reviewed,
- * adjudicate, reopen), each with --reason where the page asks for one. The user named by --asuser needs
- * what the page needs (local\features), and a teacher limited to their own groups acts only on the people
- * of their teams.
+ * Review of the results from the command line (cli/review.php): the flagged results, one person's result with the
+ * ratings received and the record, and every change of the review page (adjust the factor, set the grade, leave a
+ * rating out or count it again, take an override away, mark as reviewed, adjudicate, reopen), each with --reason where
+ * the page asks for one.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -66,7 +64,7 @@ class review extends command {
     }
 
     /**
-     * The capabilities the operator must hold for an action (SPEC 21.3): those the action asks of --asuser.
+     * The capabilities the operator must hold for an action: those the action asks of --asuser.
      *
      * @param string $action The action.
      * @return string[]
@@ -130,7 +128,7 @@ class review extends command {
                     $actor,
                     $allowed
                 );
-                return self::row($row);
+                return self::row($row, $contribution);
             case 'remove':
                 $target = (string)$options['target'];
                 if (!in_array($target, [overrides::FACTOR, overrides::GRADE], true)) {
@@ -148,20 +146,23 @@ class review extends command {
     }
 
     /**
-     * A row of the record in plain values.
+     * A row of the record in plain values; without the rater in a round hidden from the teachers too, as on the page.
      *
      * @param \stdClass $row The row.
+     * @param \stdClass|null $contribution The activity, for a row that can name a rater.
      * @return array
      */
-    protected static function row(\stdClass $row): array {
+    protected static function row(\stdClass $row, ?\stdClass $contribution = null): array {
+        $round = $contribution && $row->targetref !== null && (int)$row->roundid
+            ? \mod_contribution\local\round\round_manager::get_round((int)$contribution->id, (int)$row->roundid) : null;
+        $named = $row->targetref !== null && !($round && \mod_contribution\local\review\itemised::hidden($round));
         return ['id' => (int)$row->id, 'userid' => (int)$row->userid, 'target' => (string)$row->target,
-            'roundid' => (int)$row->roundid, 'raterid' => $row->targetref === null ? null : (int)$row->targetref,
+            'roundid' => (int)$row->roundid, 'raterid' => $named ? (int)$row->targetref : null,
             'before' => $row->oldvalue, 'after' => $row->newvalue, 'status' => (string)$row->status];
     }
 
     /**
-     * The activity's results with their review flags and overrides: only those flagged or overridden, or
-     * everyone's.
+     * The activity's results with their review flags and overrides: only those flagged or overridden, or everyone's.
      *
      * @param \stdClass $contribution The activity.
      * @param bool $flaggedonly True for the flagged and overridden only.
@@ -202,19 +203,29 @@ class review extends command {
         $rounds = [];
         foreach (details::for_person($contribution, $userid) as $roundid => $detail) {
             $ratings = [];
-            // In a round anonymous to everyone the rater's id is left out, as on the page (audit item #11).
+            // In a round anonymous to everyone the rater's id is left out, as on the page.
             $anonymous = $detail->round->anonymity === 'anon_all';
             foreach ($detail->ratings as $rating) {
                 $ratings[] = ['raterid' => $anonymous ? null : $rating->raterid, 'rater' => $rating->label,
-                    'relative' => $number($rating->rel), 'excluded' => $rating->excluded];
+                    'relative' => $number($rating->rel), 'excluded' => $rating->excluded]
+                    // What the rater wrote when asked why, as on the page.
+                    + ($rating->lines ? ['wrote' => $rating->lines] : []);
             }
             $rounds[] = ['roundid' => $roundid, 'round' => format_string($detail->round->name),
                 'factor' => $number($detail->factor),
-                'raters' => (int)$detail->nraters, 'ratings' => $ratings];
+                'raters' => (int)$detail->nraters, 'realraters' => (int)$detail->nreal, 'ratings' => $ratings]
+                + ($detail->lines ? ['wrote' => $detail->lines] : [])
+                // Hidden from the teachers too: no rating one by one, and what was written once two are in.
+                + ($detail->apart ? ['onlyresult' => details::only_result($detail)] : [])
+                + ($detail->waits !== null ? ['waits' => $detail->waits] : []);
+        }
+        $waits = \mod_contribution\local\review\itemised::reader($open = details::still_open($contribution, $userid));
+        foreach ($open as $roundid => $round) {
+            $rounds[] = ['roundid' => $roundid, 'round' => format_string($round->name), 'waits' => $waits($roundid, $userid)];
         }
         $record = [];
         foreach (overrides::history($contribution, $userid) as $row) {
-            $record[] = self::row($row) + ['reason' => (string)$row->reason, 'by' => (int)$row->decidedby,
+            $record[] = self::row($row, $contribution) + ['reason' => (string)$row->reason, 'by' => (int)$row->decidedby,
                 'time' => userdate($row->timecreated)];
         }
         $overridden = flags::gradebook_overrides($contribution, [$userid]);

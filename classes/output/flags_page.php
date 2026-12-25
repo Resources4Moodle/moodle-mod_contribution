@@ -19,12 +19,15 @@ namespace mod_contribution\output;
 use context_module;
 use mod_contribution\local\features;
 use mod_contribution\local\group_access;
+use mod_contribution\local\integrity\card_findings;
 use mod_contribution\local\integrity\check_base;
 use mod_contribution\local\integrity\checks;
 use mod_contribution\local\integrity\clusters;
 use mod_contribution\local\integrity\decisions;
 use mod_contribution\local\integrity\flag_store;
 use mod_contribution\local\integrity\runner;
+use mod_contribution\local\review\itemised;
+use mod_contribution\local\review\lines;
 use mod_contribution\local\round\round_manager;
 use moodle_url;
 use renderable;
@@ -33,16 +36,12 @@ use stdClass;
 use templatable;
 
 /**
- * The integrity flags page (flags.php; Section 11, M6-D3), rendered with mod_contribution/flags_page: the flags of the
- * teams the teacher sees, the open ones first, filtered by state, round, check and team and read a page at a time
- * (integrity-flags-4); each with its round and team, the check and its weight, what it found in plain words, the
- * people it concerns (linked to their review page when the teacher reaches it), its state and the history of what
- * teachers did, and the actions: "Dismiss", "Leave a rater out", "Write to the people" and "See the team's
- * allocation" (the team's matrix of who rates whom; the ratings heatmap of Section 11 is M8's, with the teacher reports).
- * A flag never changes a grade and never blocks a release.
- *
- * Every name, team and review link of a page is read at once: one query for the names, one for the teams, one for the
- * people's results.
+ * The integrity flags page (flags.php), rendered with mod_contribution/flags_page: the flags of the teams the teacher
+ * sees, the open ones first, filtered by state, round, check and team and read a page at a time (integrity-flags-4);
+ * each with its round and team, the check and its weight, what it found in plain words, the people it concerns (linked
+ * to their review page when the teacher reaches it), its state and the history of what teachers did, and the actions:
+ * "Dismiss", "Leave a rater out", "Write to the people" and "See the team's allocation" (the team's matrix of who rates
+ * whom, with the teacher reports).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -59,6 +58,8 @@ class flags_page implements renderable, templatable {
     protected $filters;
     /** @var int The page, from 0. */
     protected $page;
+    /** @var lines[] What raters wrote when asked why, by round (read_lines()). */
+    protected $lines = [];
 
     /**
      * Sets up the page.
@@ -91,9 +92,9 @@ class flags_page implements renderable, templatable {
         return [
             'status' => in_array($status, runner::STATES, true) ? $status : '',
             'roundid' => max(0, (int)($filters['roundid'] ?? 0)),
-            'checktype' => in_array($check, checks::NAMES, true) ? $check : '',
+            'checktype' => in_array($check, [...checks::NAMES, card_findings::CARD], true) ? $check : '',
             'groupid' => max(0, (int)($filters['groupid'] ?? 0)),
-            // The clusters' own filters and order (SPEC 23.8).
+            // The clusters' own filters and order.
             'severity' => in_array($severity, [check_base::INFO, check_base::WARN, check_base::HIGH], true) ? $severity : '',
             'minsize' => max(0, min(1000, (int)($filters['minsize'] ?? 0))),
             'sort' => in_array($sort, clusters::SORTS, true) && $sort !== clusters::SORTS[0] ? $sort : '',
@@ -143,6 +144,9 @@ class flags_page implements renderable, templatable {
         foreach (checks::NAMES as $name) {
             $checknames[$name] = get_string('settings_integrity_' . $name, 'mod_contribution');
         }
+        if (array_filter($rounds, [itemised::class, 'guards'])) {
+            $checknames[card_findings::CARD] = get_string('flags_check_card', 'mod_contribution');
+        }
         $teams = array_map(
             fn($name) => format_string($name, true, ['context' => $this->context]),
             flag_store::teams($this->contribution, $allowed)
@@ -175,16 +179,16 @@ class flags_page implements renderable, templatable {
      * Exports the data the template needs.
      *
      * @param renderer_base $output The renderer.
-     * @return array {cmid, actionurl, filters, flags: [{round, team, check, severity, severityclass, found, people:
-     *     [{name, url}], open, state, history: [{text}], hashistory, dismissurl, excludeurl, messageurl, matrixurl}],
-     *     hasflags, opentext, totaltext, paging}
+     * @return array {cmid, actionurl, filters, flags: [{round, team, check, severity, severityclass, found, lines,
+     *     people: [{name, url}], open, state, history: [{text}], hashistory, dismissurl, excludeurl, messageurl,
+     *     matrixurl}], hasflags, opentext, totaltext, paging}
      */
     public function export_for_template(renderer_base $output): array {
         global $USER, $DB;
         $viewer = (int)$USER->id;
         $rounds = round_manager::get_rounds((int)$this->contribution->id);
         $allowed = group_access::allowed_groups($this->cm, $viewer);
-        // Clusters of linked students, 50 to a page, counted, filtered and sorted in SQL (SPEC 23.8).
+        // Clusters of linked students, 50 to a page, counted, filtered and sorted in SQL.
         clusters::ensure($this->contribution);
         $total = clusters::count($this->contribution, $allowed, $this->filters);
         $page = clusters::page(
@@ -207,7 +211,13 @@ class flags_page implements renderable, templatable {
         foreach ($flags as $flag) {
             $details = json_decode((string)$flag->details, true) ?: [];
             $subjects = json_decode((string)$flag->subjects, true) ?: [];
-            $userids = array_merge($userids, $subjects, flag_store::people($flag), flag_store::raters($flag));
+            $userids = array_merge(
+                $userids,
+                $subjects,
+                flag_store::people($flag),
+                flag_store::raters($flag),
+                lines::people_of($flag)
+            );
             $userids[] = (int)$flag->reviewedby;
             foreach (flag_store::history($flag) as $entry) {
                 $userids[] = (int)($entry['userid'] ?? 0);
@@ -224,7 +234,8 @@ class flags_page implements renderable, templatable {
                 $people[$userid] = $userid;
             }
         }
-        // The review link of a person: the feature review_person (everyone's results, a result, in the viewer's groups).
+        // The review link of a person: the feature review_person (everyone's results, a result, in the viewer's
+        // groups).
         $reachable = [];
         if ($people && features::can_see_all_results($this->context, $viewer)) {
             [$in, $params] = $DB->get_in_or_equal(array_values($people), SQL_PARAMS_NAMED);
@@ -239,6 +250,7 @@ class flags_page implements renderable, templatable {
                 $reachable[(int)$userid] = $allowed === null || in_array((int)$groupid, array_map('intval', $allowed), true);
             }
         }
+        $this->read_lines($flags, $rounds);
         $matrix = [];
         $clusters = [];
         $candecide = decisions::can_change($this->context, $viewer);
@@ -250,10 +262,11 @@ class flags_page implements renderable, templatable {
             foreach ($clusterflags as $flag) {
                 $round = $rounds[(int)$flag->roundid];
                 $rows[] = $this->export_flag($flag, $round, $names, $teams, $reachable, $allowed, $matrix);
-                $checknames[$flag->checktype] = get_string('settings_integrity_' . $flag->checktype, 'mod_contribution');
+                $checknames[$flag->checktype] = flag_store::check_name($flag);
                 $roundnames[(int)$round->id] = format_string($round->name, true, ['context' => $this->context]);
             }
-            $members = clusters::members($clusterflags);
+            // The raters of a round hidden from the teachers too stay unnamed.
+            $members = flag_store::named($clusterflags, $rounds);
             $clusters[] = [
                 'clusterid' => $summary->clusterid,
                 'id' => 'mod_contribution-cluster-' . $summary->clusterid,
@@ -262,8 +275,12 @@ class flags_page implements renderable, templatable {
                     'mod_contribution'
                 ),
                 'severityclass' => [3 => 'danger', 2 => 'warning', 1 => 'info'][$summary->severity],
-                'heading' => get_string('cluster_heading', 'mod_contribution', (object)['size' => $summary->size,
-                    'flags' => $summary->flags, 'rounds' => $summary->rounds]),
+                // A flag of a round hidden from the teachers too says how many people it names, not how many it is
+                // about.
+                'heading' => $summary->size || !$clusterflags || !itemised::guards($rounds[(int)reset($clusterflags)->roundid])
+                    ? get_string('cluster_heading', 'mod_contribution', (object)['size' => $summary->size,
+                        'flags' => $summary->flags, 'rounds' => $summary->rounds])
+                    : get_string('cluster_heading_unnamed', 'mod_contribution', $summary->flags),
                 'checks' => implode(', ', $checknames),
                 'rounds' => implode(', ', $roundnames),
                 'members' => array_map(fn($userid) => ['name' => $names[$userid] ?? '-', 'url' => !empty($reachable[$userid])
@@ -278,6 +295,9 @@ class flags_page implements renderable, templatable {
             $paging = $output->render(new \paging_bar($total, $this->page, clusters::PERPAGE, $this->url()));
         }
         $matching = count(clusters::matching_flags($this->contribution, $allowed, $this->filters));
+        // A decision that changes results is not made on the flags of a round hidden from the teachers too.
+        $changes = $candecide && (!$flags || array_filter($flags, fn($flag) => !itemised::guards($rounds[(int)$flag->roundid])));
+        $notes = flag_store::note_count($this->contribution, $allowed);
         return [
             'cmid' => (int)$this->cm->id,
             'sesskey' => sesskey(),
@@ -290,14 +310,17 @@ class flags_page implements renderable, templatable {
                 array_filter($this->filters)
             )),
             'clusters' => $clusters,
+            'waits' => itemised::notices($rounds, 'flags_waits', $this->context, true),
             'hasflags' => !empty($clusters),
             'kinds' => array_values(array_map(
                 fn($kind) => ['value' => $kind,
                 'label' => get_string('decision_kind_' . $kind, 'mod_contribution')],
-                array_filter(decisions::KINDS, fn($kind) => $candecide || !in_array($kind, decisions::CHANGES, true))
+                array_filter(decisions::KINDS, fn($kind) => $changes || !in_array($kind, decisions::CHANGES, true))
             )),
+            'weighs' => $changes || !$candecide,
             'matchingtext' => get_string('flags_selectmatching', 'mod_contribution', $matching),
-            'opentext' => get_string('flags_opencount', 'mod_contribution', flag_store::open_count($this->contribution, $allowed)),
+            'opentext' => get_string('flags_opencount', 'mod_contribution', flag_store::open_count($this->contribution, $allowed))
+                . ($notes ? ' ' . get_string('flags_notescount', 'mod_contribution', $notes) : ''),
             'totaltext' => get_string('clusters_shown', 'mod_contribution', (object)['shown' => count($clusters),
                 'total' => $total]),
             'paging' => $paging,
@@ -305,9 +328,27 @@ class flags_page implements renderable, templatable {
         ];
     }
 
+
     /**
-     * The evidence of a cluster (SPEC 23.8): per round of its flags, a table of who gave whom what against the other
-     * raters, among the members; none for a cluster larger than clusters::HEATMAP_MAX or a round anonymous to everyone.
+     * Reads what the raters of the page's flags wrote when asked why, a round's cards at once.
+     *
+     * @param stdClass[] $flags The flags of the page.
+     * @param stdClass[] $rounds The activity's rounds.
+     * @return void
+     */
+    protected function read_lines(array $flags, array $rounds): void {
+        $cards = [];
+        foreach (array_filter($flags, [lines::class, 'belong_to']) as $flag) {
+            $cards[(int)$flag->roundid][] = flag_store::card($flag);
+        }
+        foreach ($cards as $roundid => $groups) {
+            $this->lines[$roundid] = new lines($rounds[$roundid], array_values(array_unique($groups)));
+        }
+    }
+
+    /**
+     * The evidence of a cluster: per round of its flags, a table of who gave whom what against the other raters, among
+     * the members; none for a cluster larger than clusters:HEATMAP_MAX or a round anonymous to everyone.
      *
      * @param stdClass[] $flags The cluster's flags.
      * @param stdClass[] $rounds The activity's rounds.
@@ -347,7 +388,7 @@ class flags_page implements renderable, templatable {
     }
 
     /**
-     * The activity's recent decisions, each with "Undo" while it is in effect (SPEC 23.8).
+     * The activity's recent decisions, each with "Undo" while it is in effect.
      *
      * @param string[] $names id => full name, read for the page.
      * @return array[] {text, undourl}
@@ -406,10 +447,10 @@ class flags_page implements renderable, templatable {
                 ['id' => $this->cm->id, 'userid' => $userid]
             ))->out(false) : null];
         }
-        // In a round anonymous to everyone the raters stay unnamed (M6-03): only the people rated are listed.
+        // In a round anonymous to everyone the raters stay unnamed: only the people rated are listed.
         $details = json_decode((string)$flag->details, true) ?: [];
         $aboutrated = isset($details['person']) || isset($details['people']);
-        if ($round->anonymity === 'anon_all' && !$aboutrated) {
+        if ($round->anonymity === 'anon_all' && (!$aboutrated || itemised::flag_waits($flag, $round))) {
             $people = [];
         }
         // The history; a dismissal is the flag's state already (a flag is dismissed once).
@@ -434,10 +475,14 @@ class flags_page implements renderable, templatable {
             'flagid' => (int)$flag->id,
             'round' => format_string($round->name, true, ['context' => $this->context]),
             'team' => $teamname,
-            'check' => get_string('settings_integrity_' . $flag->checktype, 'mod_contribution'),
+            'check' => flag_store::check_name($flag),
             'severity' => get_string('flags_severity_' . $flag->severity, 'mod_contribution'),
             'severityclass' => ['high' => 'danger', 'warn' => 'warning', 'info' => 'info'][$flag->severity] ?? 'info',
             'found' => flag_store::describe($flag, $round, $names, $teams),
+            'lines' => array_map(
+                fn($line) => ['text' => $line],
+                isset($this->lines[(int)$round->id]) ? $this->lines[(int)$round->id]->of_flag($flag, $names) : []
+            ),
             'people' => $people,
             'open' => $isopen,
             'state' => $state,

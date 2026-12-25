@@ -20,9 +20,8 @@ use context_module;
 use stdClass;
 
 /**
- * Common ground of the integrity flag events (Section 11, M6; the events of Section 18.2, M7): the object is the flag,
- * and "other" holds the round, the check and the team the flag is filed under. The log never names the people a flag
- * is about: in a round anonymous to everyone that would name raters to teachers who read the logs (Section 12.1).
+ * Common ground of the integrity flag events: the object is the flag, and "other" holds the round, the check and the
+ * team the flag is filed under.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -82,7 +81,7 @@ abstract class flag_base_event extends \core\event\base {
     }
 
     /**
-     * Restore mapping of the object: flags are restored with the user data (M7).
+     * Restore mapping of the object: flags are restored with the user data.
      *
      * @return array
      */

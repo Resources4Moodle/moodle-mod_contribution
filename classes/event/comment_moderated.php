@@ -20,10 +20,7 @@ use context_module;
 use stdClass;
 
 /**
- * A teacher moderated a comment (Section 12.2 as the owner changed it, M6): approved it, or withheld it with a note.
- * The object is the step of the comment's history; "other" holds the round, the action and the field. The log names
- * neither the rater nor the person rated: in a round anonymous to everyone that would name raters to teachers who read
- * the logs (Section 12.1); the history itself keeps the step.
+ * A teacher moderated a comment: approved it, or withheld it with a note.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -100,7 +97,7 @@ class comment_moderated extends \core\event\base {
     }
 
     /**
-     * Restore mapping of the object: the moderation is restored with the user data (M7).
+     * Restore mapping of the object: the moderation is restored with the user data.
      *
      * @return array
      */

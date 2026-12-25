@@ -19,18 +19,8 @@ namespace mod_contribution\calc;
 use stdClass;
 
 /**
- * What a calculator is given for one team (Section 10.3): the activity's settings and, for every
- * person of the team, their round results, combined factor, team grade and penalty.
- *
- * A person is {userid, groupid, teamgrade (float or null), rawfactor (before the limits), factor (F,
- * within the limits), penalty (percent, the capped total of Section 9.4), penaltylines (the breakdown's
- * lines of each penalty), factorcap (null, or {cap, rounds} when the person's factor is capped for not
- * rating on time, P12), participation (by round id {penalty, done, late, status}: how they took part as a
- * rater), flags, rounds}; rounds are by round id {f (the factor used, or null when the round is left out
- * for the person), rawscore, nraters, normscore, self, done, late (hours), penalty, fallbackused}. Rounds
- * are those whose results may enter the activity's grade (finished, and released when results are
- * released round by round). A calculator works with "factor"; the module runs it a second time with the
- * capped factor for people whose factor is capped.
+ * What a calculator is given for one team: the activity's settings and, for every person of the team, their round
+ * results, combined factor, team grade and penalty.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

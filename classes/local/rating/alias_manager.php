@@ -16,16 +16,10 @@
 
 namespace mod_contribution\local\rating;
 
-use mod_contribution\local\rules\seeded_random;
+use mod_contribution\local\round\salt;
 
 /**
- * Aliases for the people rated (Section 7.2, step 5) and for teams in cross-team rounds (Section 8.1).
- *
- * Each person rated in a round gets one alias, the same for every rater, so teacher reports can refer
- * to it. Aliases are shuffled per round with a generator seeded with the round id, and a person does
- * not get an alias they had in an earlier round of the activity where that can be avoided. Styles:
- * letters (A to Z, then AA ...), numbers (1 to N) or word pairs; the words and the team names come
- * from language strings, so translations can replace them.
+ * Aliases for the people rated (step 5) and for teams in cross-team rounds.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -94,15 +88,22 @@ class alias_manager {
      * @param string $style The round's alias style.
      * @param int[] $rateeids The people rated.
      * @param array $previous userid => [aliases they had in earlier rounds of the activity]
+     * @param string $salt The round's salt; '' for a round made before release 1.0.5 (the round id is then the seed).
      * @return array userid => alias
      */
-    public static function assign(int $roundid, string $style, array $rateeids, array $previous = []): array {
+    public static function assign(
+        int $roundid,
+        string $style,
+        array $rateeids,
+        array $previous = [],
+        string $salt = ''
+    ): array {
         $rateeids = array_values(array_unique(array_map('intval', $rateeids)));
         sort($rateeids);
         if (!$rateeids) {
             return [];
         }
-        $random = new seeded_random($roundid * 7 + 1);
+        $random = salt::random((object)['salt' => $salt], 'aliases', $roundid * 7 + 1);
         $aliases = $random->shuffle(self::generate($style, count($rateeids)));
         $map = array_combine($rateeids, $aliases);
 
@@ -123,13 +124,14 @@ class alias_manager {
     }
 
     /**
-     * Gives the teams rated in a round their team aliases ("Team Alpha" ...).
+     * Gives the teams rated in a round their team aliases ("Team Alpha"...).
      *
      * @param int $roundid The round (the seed).
      * @param int[] $groupids The teams.
+     * @param string $salt The round's salt; '' for a round made before release 1.0.5.
      * @return array groupid => team alias
      */
-    public static function assign_teams(int $roundid, array $groupids): array {
+    public static function assign_teams(int $roundid, array $groupids, string $salt = ''): array {
         $groupids = array_values(array_unique(array_map('intval', $groupids)));
         sort($groupids);
         if (!$groupids) {
@@ -144,7 +146,7 @@ class alias_manager {
             }
             $labels[] = get_string('teamalias', 'mod_contribution', $name);
         }
-        $random = new seeded_random($roundid * 7 + 3);
+        $random = salt::random((object)['salt' => $salt], 'teamaliases', $roundid * 7 + 3);
         return array_combine($groupids, $random->shuffle($labels));
     }
 

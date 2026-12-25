@@ -20,18 +20,7 @@ use moodle_url;
 use Throwable;
 
 /**
- * A plain page instead of an error page, for a page someone may not use or an address that leads nowhere (LK-01).
- *
- * A refusal is not a fault. Every page of the activity calls start() right after Moodle's setup, so that a refusal
- * (the exception refused, thrown by local\features or by the code a page calls), an unknown action, an id from the
- * address that is not of this activity, a missing part of the address, an expired form or a missing capability shows
- * the activity's own page frame with the heading "This page is not available to you", the reason and one button back.
- * The page is the same on every debugging level and is sent with HTTP 200, like core's notice(): a 403 or 404 could be
- * replaced by the web server's own error page.
- *
- * Every other exception is a fault and goes on, unchanged, to Moodle's own handler (with the developer's page where
- * debugging asks for it). Web services, the command line and tests never call start(): there a refusal stays an
- * exception, as local\features::require_feature() throws it.
+ * A plain page instead of an error page, for a page someone may not use or an address that leads nowhere.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -48,7 +37,7 @@ class page_guard {
      * Takes over the page's uncaught exceptions; called by each page right after config.php and lib.php.
      *
      * @param bool|null $web Whether this is a web page; by default worked out (not the command line, an AJAX or web
-     *     service request, or a unit test). Given only by a unit test.
+     *     service request, or a unit test).
      * @return void
      */
     public static function start(?bool $web = null): void {
@@ -85,7 +74,7 @@ class page_guard {
             call_user_func(self::$next ?: 'default_exception_handler', $e);
             return;
         }
-        // A missing record may be damaged data, not only a wrong address: leave a trace as core's handler does (QA-15).
+        // A missing record may be damaged data, not only a wrong address: leave a trace as core's handler does.
         self::log_missing($e);
         try {
             // As Moodle's own handler does first: nothing half-written stays in the database.
@@ -117,11 +106,10 @@ class page_guard {
     }
 
     /**
-     * Writes a missing record behind a page to the PHP error log (QA-15), as Moodle's default_exception_handler() writes
-     * the exceptions it handles: only for a dml_missing_record_exception (an id that is not there, or damaged data;
-     * never for a refusal, a missing capability, an expired form or an unknown action), and only when debugging is at
-     * least minimal. One entry: the page's address without its query string, the exception's message and debug
-     * information, and the backtrace as core formats it. The page shown stays the same.
+     * Writes a missing record behind a page to the PHP error log, as Moodle's default_exception_handler() writes the
+     * exceptions it handles: only for a dml_missing_record_exception (an id that is not there, or damaged data; never
+     * for a refusal, a missing capability, an expired form or an unknown action), and only when debugging is at least
+     * minimal.
      *
      * @param Throwable $e The exception.
      * @return string|null The entry written, or null when none was.
@@ -135,7 +123,7 @@ class page_guard {
         $address = $PAGE->has_set_url() ? $PAGE->url->out_omit_querystring() : strtok((string)($FULLME ?? ''), '?');
         $entry = 'Contribution 360 page ' . $address . ': ' . $info->message . ' Debug: ' . $info->debuginfo . "\n"
             . format_backtrace($info->backtrace, true);
-        // The PHP error log, where Moodle's default_exception_handler() writes the exceptions it handles (QA-15).
+        // The PHP error log, where Moodle's default_exception_handler() writes the exceptions it handles.
         // phpcs:ignore -- debugging() would not reach the log at minimal debugging, which is the condition here.
         error_log($entry);
         return $entry;
@@ -167,7 +155,8 @@ class page_guard {
         if ($e instanceof \dml_missing_record_exception) {
             return (object)['reason' => get_string('err_page_address', 'mod_contribution'), 'back' => self::home()];
         }
-        // Moodle's plain exception only (its subclasses, such as a coding error, are faults); named either way since 4.5.
+        // Moodle's plain exception only (its subclasses, such as a coding error, are faults); named either way since
+        // 4.5.
         if (in_array(get_class($e), ['moodle_exception', 'core\exception\moodle_exception'], true)) {
             if ($e->errorcode === 'invalidsesskey') {
                 return (object)['reason' => get_string('err_page_expired', 'mod_contribution'), 'back' => self::home()];

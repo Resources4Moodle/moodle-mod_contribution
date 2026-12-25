@@ -17,9 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * The outcome tags of a round, or of one of its criteria, were changed or moved to the current curriculum
- * (M4.1). "other" holds the criterion (0 for the round), how many tags the item has, whether the round was
- * locked (its results released: CS6) and the reason given, which a locked round needs.
+ * The outcome tags of a round, or of one of its criteria, were changed or moved to the current curriculum.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

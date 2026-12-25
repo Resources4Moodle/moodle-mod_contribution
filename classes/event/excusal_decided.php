@@ -17,8 +17,8 @@
 namespace mod_contribution\event;
 
 /**
- * A teacher decided on an extension or excusal (Section 9.8): granted it, approved or rejected a request, or
- * revoked one; "status" in other says which, "granted" that it was given without a request.
+ * A teacher decided on an extension or excusal: granted it, approved or rejected a request, or revoked one; "status" in
+ * other says which, "granted" that it was given without a request.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

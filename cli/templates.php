@@ -16,9 +16,7 @@
 
 /**
  * Command line: the templates of an activity's setup (list, save, apply to an activity without rounds, export, import,
- * rename, delete, share with the site). Run with --help for the actions and options.
- *
- * The work is done by \mod_contribution\cli\templates; this script only reads the arguments.
+ * rename, delete, share with the site).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

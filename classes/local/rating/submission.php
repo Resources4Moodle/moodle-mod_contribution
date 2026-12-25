@@ -24,23 +24,7 @@ use mod_contribution\local\round\lifecycle;
 use stdClass;
 
 /**
- * A rater's submission in a round (Section 8.4): drafts, submitting, changing after submitting, and
- * what is stored with it. The one path every page, web service and command line goes through.
- *
- * - A draft keeps whatever the rater has given so far; it never counts. It is checked only for what
- *   can never be right (someone else's pair, a tie in an ordered list, a value out of range).
- * - Submitting checks everything (ranking_validator) and sets the status to submitted, or late after
- *   the rater's due date, with the minutes late. When submitting fails, the ratings are kept as a
- *   draft if they pass the draft check, so nothing typed is lost.
- * - After submitting, the round's "changes after submitting" rule decides: not at all, until the due
- *   date or until the cut-off. A change is a new submission, never a draft; a failed one leaves the
- *   earlier submission as it was. A re-submission keeps the first submission time for lateness, unless
- *   it is itself after the due date (docs/DECISIONS.md, M3-07).
- * - Each save stores whether the order shown was changed and adds the active seconds the page measured.
- *
- * The rater's due date and cut-off are their own (participation\dates: the round's, or an extension's); with
- * an extension they rate after the round has closed, until their own cut-off. A submission that failed the
- * quality check may be submitted again before the cut-off whatever "changes after submitting" says.
+ * A rater's submission in a round: drafts, submitting, changing after submitting, and what is stored with it.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -55,7 +39,7 @@ class submission {
     const SUBMITTED = 'submitted';
     /** @var string Submitted after the due date, before the cut-off. */
     const LATE = 'late';
-    /** @var string Submitted, but the quality check failed and the round does more than flag it (M5). */
+    /** @var string Submitted, but the quality check failed and the round does more than flag it. */
     const LOWQUALITY = 'lowquality';
 
     /** @var int The most active seconds one save can add. */
@@ -84,8 +68,8 @@ class submission {
     }
 
     /**
-     * Records that the rater opened their task in an open round: their submission row with the time of
-     * the first view (the calibration panel is shown open on the first visit, Section 8.1).
+     * Records that the rater opened their task in an open round: their submission row with the time of the first view
+     * (the calibration panel is shown open on the first visit).
      *
      * @param task $task The task.
      * @param int|null $now The time.
@@ -123,7 +107,7 @@ class submission {
         ) {
             return 'err_rate_cutoff';
         }
-        // Open, or finished while the rater's own extended cut-off is still to come (Section 6.2).
+        // Open, or finished while the rater's own extended cut-off is still to come.
         if (!\mod_contribution\local\participation\dates::rating_open($round, $dates, $now)) {
             return \mod_contribution\local\participation\dates::opens_later($round, $dates, $now) ? 'err_rate_opensown'
                 : 'err_rate_notopen';
@@ -131,8 +115,8 @@ class submission {
         if ($task->is_empty()) {
             return 'err_rate_notrater';
         }
-        // The round's required network address, for the rater saving from where they are (SPEC 22.9): the command line,
-        // acting on a student's behalf under SPEC 21, is never restricted.
+        // The round's required network address, for the rater saving from where they are: the command line, acting on a
+        // student's behalf, is never restricted.
         if (
             $task->raterid === (int)($USER->id ?? 0)
                 && !\mod_contribution\local\participation\network::allows_dates($dates)
@@ -141,7 +125,7 @@ class submission {
         }
         $stored = $submission ? (string)$submission->status : '';
         if ($stored === \mod_contribution\local\participation\status::LOWQUALITY) {
-            // A submission that failed the quality check may be submitted again before the cut-off (Section 9.7).
+            // A submission that failed the quality check may be submitted again before the cut-off.
             return null;
         }
         if (
@@ -202,8 +186,8 @@ class submission {
     }
 
     /**
-     * What a submission holds besides values, marks and texts (SPEC 23.3 to 23.5): the answers, the nominations, the
-     * reasons for points that differ from the proposal and the lines confirming a level split.
+     * What a submission holds besides values, marks and texts: the answers, the nominations, the reasons for points
+     * that differ from the proposal and the lines confirming a level split.
      *
      * @param task $task The task.
      * @param stdClass|null $submission The submission.
@@ -222,8 +206,15 @@ class submission {
             '',
             'allocationid, proposalreason'
         );
-        $flat = json_decode((string)($submission->flatreason ?? ''), true);
-        return new extras($answers, $nominations, $reasons, is_array($flat) ? $flat : []);
+        // The lines are stored by the team rated ("g" and its id), and given by the card's key.
+        $stored = json_decode((string)($submission->flatreason ?? ''), true);
+        $flat = [];
+        foreach ($task->cards as $card) {
+            if (is_array($stored) && isset($stored['g' . $card->groupid])) {
+                $flat[$card->key] = $stored['g' . $card->groupid];
+            }
+        }
+        return new extras($answers, $nominations, $reasons, $flat);
     }
 
     /**
@@ -237,12 +228,12 @@ class submission {
      * @param int $activeseconds Seconds of activity on the page since its last save.
      * @param bool $auto True for the page's automatic draft saves (no event).
      * @param int|null $now The time.
-     * @param extras|null $extras The evidence answers, nominations and reasons (SPEC 23.3 to 23.5); null keeps what is
-     *     stored (a caller that does not send them).
-     * @return stdClass {saved (bool), submitted (bool), status, errors (from ranking_validator), submission, quality (the
-     *     quality check on a submission: {codes, failed, status}, or null)}
-     * @throws refused When the rater cannot save now (round not open, cut-off passed, nothing to rate,
-     *     changes not allowed after submitting, or a draft after submitting).
+     * @param extras|null $extras The evidence answers, nominations and reasons; null keeps what is stored (a caller
+     *     that does not send them).
+     * @return stdClass {saved (bool), submitted (bool), status, errors (from ranking_validator), submission, quality
+     *     (the quality check on a submission: {codes, failed, status}, or null)}
+     * @throws refused When the rater cannot save now (round not open, cut-off passed, nothing to rate, changes not
+     *     allowed after submitting, or a draft after submitting).
      */
     public static function save(
         task $task,
@@ -293,6 +284,16 @@ class submission {
         self::store_ratings($task, (int)$submission->id, $values, $skip, $texts, $extras);
         evidence::store((int)$submission->id, $task, $extras);
 
+        // A line typed for a level list goes with the list: teachers read it beside the ratings.
+        $flat = [];
+        foreach ($task->cards as $card) {
+            if (
+                isset($extras->flatreasons[$card->key])
+                    && (!$submit || split::asks_confirmation($task, $card, $values, $skip))
+            ) {
+                $flat['g' . $card->groupid] = $extras->flatreasons[$card->key];
+            }
+        }
         $last = max((int)$submission->timemodified, (int)$submission->timefirstview);
         $allowed = max(0, min(self::MAXACTIVE, $now - $last + MINSECS));
         $update = (object)[
@@ -301,12 +302,12 @@ class submission {
             'timestarted' => (int)$submission->timestarted ?: $now,
             'secondsactive' => (int)$submission->secondsactive + max(0, min($activeseconds, $allowed)),
             'orderchanged' => $task->method->order_changed($task->cards, self::without($values, $task, $skip)) ? 1 : 0,
-            // The lines confirming a level split (SPEC 23.5, C3), for the cards that have one.
-            'flatreason' => $extras->flatreasons ? json_encode($extras->flatreasons, JSON_UNESCAPED_UNICODE) : null,
+            // The lines confirming a level split, for the cards that have one.
+            'flatreason' => $flat ? json_encode($flat, JSON_UNESCAPED_UNICODE) : null,
         ];
         if ($submit) {
-            // Lateness counts from the first submission, unless this one is itself after the due date; the due
-            // date is the rater's own (an extension moves it, Section 9.1).
+            // Lateness counts from the first submission, unless this one is itself after the due date; the due date is
+            // the rater's own (an extension moves it).
             $due = (int)($task->dates->due ?? $round->timedue);
             $first = $wassubmitted ? (int)$submission->timesubmitted : 0;
             $when = ($first && $now <= $due) ? $first : $now;
@@ -326,7 +327,7 @@ class submission {
             submission_updated::create_from_submission($round, $task->context, $submission)->trigger();
         }
         if ($submit) {
-            // The quality check runs on submit (Section 9.7): a failure may set the status to low quality.
+            // The quality check runs on submit: a failure may set the status to low quality.
             $quality = \mod_contribution\local\participation\quality::apply($round, $task->raterid);
             $submission = $DB->get_record('contribution_submission', ['id' => $submission->id]);
             $out->quality = $quality;
@@ -336,7 +337,7 @@ class submission {
                 \mod_contribution\task\calculate_activity::queue((int)$task->contribution->id);
                 \mod_contribution\task\run_integrity_checks::queue((int)$round->id);
             }
-            // The rule "submit every round" may now be met (Section 15.1).
+            // The rule "submit every round" may now be met.
             \mod_contribution\local\completion_rules::update_user($task->contribution, $task->raterid);
         }
         $out->saved = true;
@@ -368,17 +369,16 @@ class submission {
     }
 
     /**
-     * Writes the rating rows of a submission: per pair, the row of criterion 0 holds the "couldn't
-     * observe" mark, the justification and the prompt answers (and the value of a method without
-     * criteria); per pair and criterion, a row holds the value and the size of its list. Rows are
-     * updated in place, so their ids stay; rows left with nothing are removed.
+     * Writes the rating rows of a submission: per pair, the row of criterion 0 holds the "couldn't observe" mark, the
+     * justification and the prompt answers (and the value of a method without criteria); per pair and criterion, a row
+     * holds the value and the size of its list.
      *
      * @param task $task The task.
      * @param int $submissionid The submission.
      * @param array $values criterionid => [row key => value].
      * @param array $skip allocation id => true for the rows marked "couldn't observe".
      * @param array $texts allocationid => {justification, feedback}.
-     * @param extras $extras The answers (for the proposal stored with each rating) and the reasons (SPEC 23.3).
+     * @param extras $extras The answers (for the proposal stored with each rating) and the reasons.
      * @return void
      */
     protected static function store_ratings(
@@ -419,7 +419,7 @@ class submission {
                     ];
                 }
             }
-            // The split the answers propose, kept with each rating, and the rater's reason where they gave one (SPEC 23.3).
+            // The split the answers propose, kept with each rating, and the rater's reason where they gave one.
             foreach (split::proposal($task, $card, $extras->answers, $skip) as $allocationid => $points) {
                 $key = $allocationid . ':0';
                 $wanted[$key] = ['proposal' => $points, 'proposalreason' => $extras->reasons[$allocationid] ?? null]
@@ -452,6 +452,13 @@ class submission {
             }
         }
         foreach ($existing as $rating) {
+            if (!(int)$rating->criterionid && $rating->showntext !== null) {
+                // A text shown at a release stays shown in its shown text until the next one, also when the rater
+                // empties it: the row stays, without the text.
+                $DB->update_record('contribution_rating', (object)['id' => $rating->id, 'value' => null, 'outof' => 0,
+                    'notobserved' => 0, 'justification' => null, 'feedback' => null, 'proposal' => null, 'proposalreason' => null]);
+                continue;
+            }
             $DB->delete_records('contribution_rating', ['id' => $rating->id]);
         }
     }

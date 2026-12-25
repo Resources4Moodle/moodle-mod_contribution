@@ -14,10 +14,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * The rating page (Section 8): moves by keyboard (Alt+Up, Alt+Down) and by dragging, announced to screen
- * readers; running totals; criteria as tabs; marks for the justifications needed; a check before
- * submitting (the server checks again and decides); an automatic draft save every 20 seconds and when a
- * field is left; the seconds of activity on the page.
+ * The rating page: moves by keyboard (Alt+Up, Alt+Down) and by dragging, announced to screen readers; running totals;
+ * criteria as tabs; marks for the justifications needed; a check before submitting (the server checks again and
+ * decides); an automatic draft save every 20 seconds and when a field is left; the seconds of activity on the page.
  *
  * @module     mod_contribution/rate
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -61,8 +60,13 @@ const makeState = (root) => ({
     cap: parseInt(root.dataset.notobservedcap, 10),
     dirty: false,
     saving: false,
-    active: 0,
+    // The seconds a save took along that was refused as the page was sent (rate.php) go on counting.
+    active: parseInt(root.dataset.unsavedseconds || '0', 10),
     lastinput: Date.now(),
+    // Whether the last thing pressed on the page was a button that sends the form.
+    pressing: false,
+    // The lines of each card's chart as a screen reader last said them.
+    said: new Map(),
 });
 
 /**
@@ -188,8 +192,8 @@ const collect = (state) => {
 };
 
 /**
- * The people whose justification is needed for the values given: everyone observed, or those at an end of
- * a list (first and last place, highest and lowest number, lowest and highest step).
+ * The people whose justification is needed for the values given: everyone observed, or those at an end of a list (first
+ * and last place, highest and lowest number, lowest and highest step).
  *
  * @param {Object} state The page's state.
  * @param {Array} lists From collect().
@@ -233,7 +237,7 @@ const neededJustifications = (state, lists) => {
 };
 
 /**
- * The evidence answers, nominations, reasons and confirmations (SPEC 23.3 to 23.5), as the web service takes them.
+ * The evidence answers, nominations, reasons and confirmations, as the web service takes them.
  *
  * @param {Object} state The page's state.
  * @returns {Object} {answers, nominations, reasons, flatreasons}
@@ -271,9 +275,9 @@ const collectExtras = (state) => {
 };
 
 /**
- * Whole numbers by the largest remainder, as the server proposes them (local\rating\evidence::largest_remainder()):
- * each share rounded down, the points left one each to the largest remainders, ties to the person shown first; all
- * weights 0 share equally.
+ * Whole numbers by the largest remainder, as the server proposes them (local\rating\evidence:largest_remainder()): each
+ * share rounded down, the points left one each to the largest remainders, ties to the person shown first; all weights 0
+ * share equally.
  *
  * @param {Array} weights Items [allocation id, weight], in the order shown.
  * @param {Number} total The points to share.
@@ -305,8 +309,8 @@ const largestRemainder = (weights, total) => {
 };
 
 /**
- * The people of a card that take part in its proposed split: those with a reason field (everyone rated but oneself,
- * in a round with evidence questions) not marked "couldn't observe", in the order shown.
+ * The people of a card that take part in its proposed split: those with a reason field (everyone rated but oneself, in
+ * a round with evidence questions) not marked "couldn't observe", in the order shown.
  *
  * @param {Object} state The page's state.
  * @param {HTMLElement} card The card.
@@ -317,7 +321,7 @@ const splitPersons = (state, card) => [...card.querySelectorAll('[data-region="m
         && !isMarked(state, parseInt(person.dataset.allocationid, 10)));
 
 /**
- * The split a card's answers propose (SPEC 23.3).
+ * The split a card's answers propose.
  *
  * @param {Object} state The page's state.
  * @param {HTMLElement} card The card.
@@ -379,8 +383,8 @@ const splitPoints = (state, card) => {
 };
 
 /**
- * Brings the proposals, the reasons asked for and the automatic filling of a card up to date (SPEC 23.3): while the
- * rater has typed no points (or only the proposal's), the points follow the answers.
+ * Brings the proposals, the reasons asked for and the automatic filling of a card up to date: while the rater has typed
+ * no points (or only the proposal's), the points follow the answers.
  *
  * @param {Object} state The page's state.
  * @param {HTMLElement} card The card.
@@ -403,6 +407,7 @@ const updateProposal = async(state, card, fill) => {
     }
     const tolerance = parseFloat(card.dataset.tolerance || '0');
     const complete = allAnswered(state, card);
+    await drawWiden(state, card, proposal, complete);
     for (const person of persons) {
         const id = parseInt(person.dataset.allocationid, 10);
         const line = person.querySelector('[data-region="mod_contribution-proposal"]');
@@ -422,8 +427,47 @@ const updateProposal = async(state, card, fill) => {
 };
 
 /**
- * Whether a card's split is level or nearly so (SPEC 23.5, C3): at least two people, all given points, the highest less
- * the lowest at most the round's near-equal threshold (points per 100 of the total).
+ * The weighted scores of a card on a scale, as the server weighs them: each person's step of the highest, over the
+ * criteria by their weights; the people not marked "couldn't observe", not oneself.
+ *
+ * @param {Object} state The page's state.
+ * @param {HTMLElement} card The card.
+ * @returns {Array} One score from 0 to 1 per person, or null for someone without a step on every criterion.
+ */
+const scaleScores = (state, card) => {
+    const groups = [...card.querySelectorAll('[data-region="mod_contribution-scale"]')];
+    const steps = parseInt(state.settings.steps || 5, 10);
+    const people = new Map();
+    groups.forEach((group) => {
+        const weight = Math.max(0, parseFloat(group.dataset.weight || '1'));
+        group.querySelectorAll('fieldset[data-allocationid]').forEach((fieldset) => {
+            const id = parseInt(fieldset.dataset.allocationid, 10);
+            if (fieldset.dataset.self === '1' || isMarked(state, id)) {
+                return;
+            }
+            const person = people.get(id) || {given: 0, plain: 0, sum: 0, total: 0};
+            const checked = fieldset.querySelector('input[type="radio"]:checked');
+            if (checked) {
+                const score = parseInt(checked.value, 10) / steps;
+                person.given++;
+                person.plain += score;
+                person.sum += weight * score;
+                person.total += weight;
+            }
+            people.set(id, person);
+        });
+    });
+    return [...people.values()].map((person) => {
+        if (person.given < groups.length) {
+            return null;
+        }
+        return person.total > 0 ? person.sum / person.total : person.plain / person.given;
+    });
+};
+
+/**
+ * Whether a card's split is level or nearly so: at least two people, all given their points or steps, the highest less
+ * the lowest at most the round's near-equal threshold (points per 100).
  *
  * @param {Object} state The page's state.
  * @param {HTMLElement} card The card.
@@ -431,17 +475,108 @@ const updateProposal = async(state, card, fill) => {
  */
 const isFlat = (state, card) => {
     const block = card.querySelector('[data-region="mod_contribution-flat"]');
-    const points = splitPoints(state, card);
-    if (!block || points.length < 2 || points.some((p) => p.value === null)) {
+    if (!block) {
         return false;
     }
-    const values = points.map((p) => p.value);
     const total = parseFloat(state.settings.total || 100);
-    return 100 * (Math.max(...values) - Math.min(...values)) / total <= parseFloat(block.dataset.nearequal || '0') + 0.000001;
+    const values = state.widget === 'scale' ? scaleScores(state, card)
+        : splitPoints(state, card).map((p) => (p.value === null ? null : p.value / total));
+    if (values.length < 2 || values.some((value) => value === null)) {
+        return false;
+    }
+    return 100 * (Math.max(...values) - Math.min(...values)) <= parseFloat(block.dataset.nearequal || '0') + 0.000001;
 };
 
 /**
- * Draws C1 for a card (SPEC 23.5): a bar per person against the line of an equal share, and its text in words.
+ * Writes a text into a live region only when it is another: a region written again is said again by a screen reader.
+ *
+ * @param {HTMLElement} region The region.
+ * @param {String} text The text.
+ */
+const say = (region, text) => {
+    if (region.textContent !== text) {
+        region.textContent = text;
+    }
+};
+
+/**
+ * The gap between any two people's points that applies to a card's list now, as the server works it out for each number
+ * of people observed (task:gaps()).
+ *
+ * @param {Object} state The page's state.
+ * @param {HTMLElement} card The card.
+ * @returns {Object} {gap, text}: gap 0 where not even 1 fits, null when the round asks for none.
+ */
+const gapOf = (state, card) => {
+    const region = card.querySelector('[data-region="mod_contribution-gap"]');
+    const people = [...card.querySelectorAll('[data-region="mod_contribution-person"]')]
+        .filter((person) => !isMarked(state, parseInt(person.dataset.allocationid, 10))).length;
+    const all = region ? JSON.parse(region.dataset.gaps) : [];
+    return all.find((item) => item.people === people) || {gap: null, text: ''};
+};
+
+/**
+ * How many points apart the highest and the lowest of a list must be at least, as the server works it out
+ * (contributionrank_points\method:least_apart()).
+ *
+ * @param {Object} state The page's state.
+ * @param {Number} count The people of the list.
+ * @returns {Number} 0 when the round asks for none.
+ */
+const leastApart = (state, count) => {
+    const spread = parseInt(state.settings.minspread || 0, 10);
+    const share = state.settings.minspreadof === 'share';
+    if (spread <= 0 || count < 2 || (share && state.settings.equalrule === 'allowed')) {
+        return 0;
+    }
+    return Math.ceil(spread * parseInt(state.settings.total || 100, 10) / (share ? count : 1) / 100 - 0.000001);
+};
+
+/**
+ * Says under the chart how far apart the highest and the lowest must be, and how far they are.
+ *
+ * @param {Object} state The page's state.
+ * @param {HTMLElement} region The chart.
+ * @param {Array} points From splitPoints().
+ */
+const drawApart = async(state, region, points) => {
+    const line = region.querySelector('[data-region="mod_contribution-apart"]');
+    const least = leastApart(state, points.length);
+    const values = points.map((p) => p.value);
+    let text = '';
+    if (least === 1) {
+        text = await getString('rate_apart_one', 'mod_contribution');
+    } else if (least > 1 && values.includes(null)) {
+        text = await getString('rate_apart', 'mod_contribution', least);
+    } else if (least > 1) {
+        text = await getString('rate_apart_now', 'mod_contribution',
+            {points: least, given: Math.max(...values) - Math.min(...values)});
+    }
+    say(line, text);
+};
+
+/**
+ * Says by how much the split the answers propose must be widened to meet the round's minimum spread.
+ *
+ * @param {Object} state The page's state.
+ * @param {HTMLElement} card The card.
+ * @param {Object} proposal Allocation id => points.
+ * @param {Boolean} complete Whether every question is answered.
+ */
+const drawWiden = async(state, card, proposal, complete) => {
+    const line = card.querySelector('[data-region="mod_contribution-widen"]');
+    if (!line) {
+        return;
+    }
+    const values = Object.values(proposal);
+    const least = complete ? leastApart(state, values.length) : 0;
+    const given = values.length ? Math.max(...values) - Math.min(...values) : 0;
+    say(line, given < least
+        ? await getString('proposal_widen', 'mod_contribution', {points: least, given: given, more: least - given}) : '');
+};
+
+/**
+ * The words change with every key; a screen reader says what changed once the rater leaves the field (sayCharts()).
  *
  * @param {Object} state The page's state.
  * @param {HTMLElement} card The card.
@@ -496,6 +631,38 @@ const drawChart = async(state, card) => {
         li.textContent = text;
         return li;
     }));
+    await drawApart(state, region, points);
+};
+
+/**
+ * The lines of a card's chart in words.
+ *
+ * @param {HTMLElement} card The card.
+ * @returns {Array}
+ */
+const chartLines = (card) => [...card.querySelectorAll('[data-region="mod_contribution-charttext"] li')]
+    .map((li) => li.textContent.trim());
+
+/**
+ * Says to screen readers the lines of the charts that are others than when they were last said.
+ *
+ * @param {Object} state The page's state.
+ */
+const sayCharts = (state) => {
+    state.root.querySelectorAll('[data-region="mod_contribution-card"]').forEach((card) => {
+        const region = card.querySelector('[data-region="mod_contribution-chartsaid"]');
+        const lines = chartLines(card);
+        const before = state.said.get(card) || [];
+        const news = lines.filter((line, i) => line !== before[i]);
+        state.said.set(card, lines);
+        if (region && news.length) {
+            region.replaceChildren(...news.map((line) => {
+                const p = document.createElement('p');
+                p.textContent = line;
+                return p;
+            }));
+        }
+    });
 };
 
 /**
@@ -505,6 +672,10 @@ const drawChart = async(state, card) => {
  */
 const refreshSplits = async(state) => {
     for (const card of state.root.querySelectorAll('[data-region="mod_contribution-card"]')) {
+        const gap = card.querySelector('[data-region="mod_contribution-gap"]');
+        if (gap) {
+            say(gap, gapOf(state, card).text);
+        }
         await updateProposal(state, card, false);
         await drawChart(state, card);
         const block = card.querySelector('[data-region="mod_contribution-flat"]');
@@ -542,29 +713,52 @@ const refresh = async(state) => {
             justified++;
         }
     });
-    // Points: the running total and, under the rule "no ties" (SPEC 23.6), equal numbers marked.
+    // Points: the running total and, under the rule "no ties", equal numbers marked.
     state.root.querySelectorAll('[data-region="mod_contribution-numbers"]').forEach(async(group) => {
         const inputs = [...group.querySelectorAll('[data-region="mod_contribution-number"]')];
         const filled = inputs.filter((input) => input.value !== '' && !input.disabled);
         const sum = filled.reduce((total, input) => total + (parseFloat(input.value) || 0), 0);
-        const noties = state.settings.equalrule === 'noties';
+        const noties = gapOf(state, group.closest('[data-region="mod_contribution-card"]')).gap > 0;
         inputs.forEach((input) => {
             const twins = filled.filter((other) => other !== input && other.value === input.value);
             input.classList.toggle('is-invalid', noties && input.value !== '' && twins.length > 0);
         });
         const total = group.querySelector('[data-region="mod_contribution-total"]');
         if (total) {
-            total.textContent = await getString('pointsleft', 'contributionrank_points', {sum: sum, total: group.dataset.total});
+            say(total, await getString('pointsleft', 'contributionrank_points', {sum: sum, total: group.dataset.total}));
         }
     });
     const progress = state.root.querySelector('[data-region="mod_contribution-progress"]');
     if (progress) {
-        progress.textContent = needed.size
+        say(progress, needed.size
             ? await getString('rate_progress', 'mod_contribution',
                 {rated: rated, people: people, justified: justified, required: needed.size})
-            : await getString('rate_progress_nojustify', 'mod_contribution', {rated: rated, people: people});
+            : await getString('rate_progress_nojustify', 'mod_contribution', {rated: rated, people: people}));
     }
     await refreshSplits(state);
+};
+
+/**
+ * Brings the page up to date after the rater has settled on something (a field left, a choice made, the proposal
+ * taken), and says what the charts show now.
+ *
+ * @param {Object} state The page's state.
+ */
+const settled = async(state) => {
+    await refresh(state);
+    sayCharts(state);
+};
+
+/**
+ * Brings the page up to date as it opens.
+ *
+ * @param {Object} state The page's state.
+ */
+const begin = async(state) => {
+    await refresh(state);
+    state.root.querySelectorAll('[data-region="mod_contribution-card"]').forEach((card) => {
+        state.said.set(card, chartLines(card));
+    });
 };
 
 /**
@@ -628,16 +822,18 @@ const autosave = async(state) => {
         }}])[0];
         if (result.saved) {
             const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
-            region.textContent = await getString('rate_autosaved', 'mod_contribution', time);
+            say(region, await getString('rate_autosaved', 'mod_contribution', time));
         } else {
+            // Nothing was stored: the seconds wait for the next save, as after a failed request.
             state.dirty = true;
-            region.textContent = result.errors.length ? result.errors[0].message : '';
+            state.active += seconds;
+            say(region, result.errors.length ? result.errors[0].message : '');
         }
         return result;
     } catch (e) {
         state.dirty = true;
         state.active += seconds;
-        region.textContent = await getString('rate_autosavefailed', 'mod_contribution');
+        say(region, await getString('rate_autosavefailed', 'mod_contribution'));
         return null;
     } finally {
         state.saving = false;
@@ -675,14 +871,14 @@ const problems = (state) => {
             const sum = numbers.reduce((a, b) => a + b, 0);
             const total = parseInt(item.list.dataset.total, 10);
             const sorted = [...numbers].sort((a, b) => a - b);
-            const gap = parseInt(state.settings.mingap || 1, 10);
+            const gap = gapOf(state, item.list.closest('[data-region="mod_contribution-card"]')).gap;
             if (sum !== total) {
                 found.push({key: 'err_points_sum', component: 'contributionrank_points', args: {sum: sum, total: total},
                     focus: item.list});
             }
-            // The round's rule on equal points and its minimum spread (SPEC 23.6); a list of one is never held to them.
-            const rule = state.settings.equalrule;
-            const ties = rule === 'noties' ? sorted.length : 0;
+            // The round's rule on equal points and its minimum spread; a list of one is never held to them.
+            const notall = gap === 0 || state.settings.equalrule === 'notall';
+            const ties = gap > 0 ? sorted.length : 0;
             for (let i = 1; i < ties; i++) {
                 if (sorted[i] === sorted[i - 1]) {
                     found.push({key: 'err_points_tie', component: 'contributionrank_points', args: null, focus: item.list});
@@ -693,17 +889,28 @@ const problems = (state) => {
                     break;
                 }
             }
-            if (rule === 'notall' && sorted.length > 1 && sorted[0] === sorted[sorted.length - 1]) {
+            if (notall && sorted.length > 1 && sorted[0] === sorted[sorted.length - 1]) {
                 found.push({key: 'err_points_allequal', component: 'contributionrank_points', args: null, focus: item.list});
             }
-            const minspread = parseInt(state.settings.minspread || 0, 10);
-            if (minspread > 0 && sorted.length > 1 && 100 * (sorted[sorted.length - 1] - sorted[0]) / total < minspread) {
+            const least = leastApart(state, sorted.length);
+            const given = sorted.length ? sorted[sorted.length - 1] - sorted[0] : 0;
+            if (given < least && (given > 0 || !notall)) {
                 found.push({key: 'err_points_spread', component: 'contributionrank_points',
-                    args: {spread: minspread, points: minspread * total / 100}, focus: item.list});
+                    args: {points: least, given: given}, focus: item.list});
             }
         }
     });
-    // Evidence first and the moment of rating (SPEC 23.3 to 23.5).
+    // The scale's rule on level ratings: not everyone the same on every criterion.
+    if (state.widget === 'scale' && state.settings.levelrule === 'notall') {
+        state.root.querySelectorAll('[data-region="mod_contribution-card"]').forEach((card) => {
+            const given = lists.filter((item) => item.card === card.dataset.card).map((item) => Object.values(item.values));
+            const people = Math.max(0, ...given.map((values) => values.length));
+            if (people > 1 && given.every((values) => new Set(values).size < 2)) {
+                found.push({key: 'err_level', component: 'contributionrank_scale', args: null, focus: card.querySelector('input')});
+            }
+        });
+    }
+    // Evidence first and the moment of rating.
     state.root.querySelectorAll('[data-region="mod_contribution-card"]').forEach((card) => {
         const proposal = proposalOf(state, card);
         const tolerance = parseFloat(card.dataset.tolerance || '0');
@@ -834,7 +1041,7 @@ export const init = (selector) => {
             new SortableList(list, {moveHandlerSelector: '[data-drag-type="move"]'});
             // Renumbered when the drag has ended, not when the row is dropped: until then the list still holds core's
             // copy of the dragged row, and the hidden order would name that person twice, so the next Submit would be
-            // refused (F6 of 1.0.3). DRAGEND comes after the copy is removed.
+            // refused.
             jQuery(list).on(SortableList.EVENTS.DRAGEND, (event, info) => {
                 if (info && info.dropped && info.positionChanged) {
                     changed(state);
@@ -851,19 +1058,20 @@ export const init = (selector) => {
             e.preventDefault();
             move(state, button.closest('li[data-key]'), button.dataset.action === 'moveup' ? -1 : 1);
         }
-        // "Use the proposal": the points of the card from the evidence answers (SPEC 23.3).
+        // "Use the proposal": the points of the card from the evidence answers.
         const use = e.target.closest('[data-action="useproposal"]');
         if (use) {
             e.preventDefault();
             const card = use.closest('[data-region="mod_contribution-card"]');
             updateProposal(state, card, true).then(() => {
                 changed(state);
-                return refresh(state);
+                return settled(state);
             }).catch(() => null);
         }
     });
     root.addEventListener('keydown', (e) => {
         state.lastinput = Date.now();
+        state.pressing = false;
         const li = e.target.closest('li[data-movable="1"]');
         if (li && e.target === li && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
             e.preventDefault();
@@ -881,7 +1089,7 @@ export const init = (selector) => {
             });
         }
         changed(state);
-        refresh(state);
+        settled(state);
     });
     root.addEventListener('input', (e) => {
         if (e.target.matches('[data-region="mod_contribution-number"]')) {
@@ -891,8 +1099,9 @@ export const init = (selector) => {
         changed(state);
         refresh(state);
     });
-    root.addEventListener('pointerdown', () => {
+    root.addEventListener('pointerdown', (e) => {
         state.lastinput = Date.now();
+        state.pressing = !!e.target.closest('button[type="submit"]');
     });
 
     if (state.form) {
@@ -921,10 +1130,11 @@ export const init = (selector) => {
     if (root.dataset.autosave === '1') {
         window.setInterval(() => autosave(state), AUTOSAVE);
         root.addEventListener('focusout', (e) => {
-            if (e.target.matches('textarea, input')) {
+            // A field left for "Save draft" or "Submit": that save comes next.
+            if (e.target.matches('textarea, input') && !state.pressing) {
                 autosave(state);
             }
         });
     }
-    refresh(state);
+    begin(state);
 };

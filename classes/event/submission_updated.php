@@ -17,8 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * A rater changed their ratings in a round: a draft saved by hand, or a submission changed and sent
- * again (Section 8.4). Drafts saved automatically fire no event.
+ * A rater changed their ratings in a round: a draft saved by hand, or a submission changed and sent again.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

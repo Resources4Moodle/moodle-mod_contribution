@@ -28,12 +28,10 @@ use moodle_url;
 use stdClass;
 
 /**
- * A student's appeals (Section 13.4: "Students see the appeal status and the response on the results page"),
- * rendered with the mod_contribution/appeal_status template: until when they may appeal against their released result
- * and the button to do it (Section 12.4, item 7), or the date the days for appeals ended; and each of their appeals,
- * the newest first, with its status in words, their text and file, the response and whether an upheld appeal changed
- * the result (the new values are on the results page, under its gates). Shown on the student's results page and on the
- * appeals page; nothing when appeals are off and the student has none.
+ * A student's appeals, rendered with the mod_contribution/appeal_status template: until when they may appeal against
+ * their released result and the button to do it (item 7), or the date the days for appeals ended; and each of their
+ * appeals, the newest first, with its status in words, their text and file, the response and whether an upheld appeal
+ * changed the result (the new values are on the results page, under its gates).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

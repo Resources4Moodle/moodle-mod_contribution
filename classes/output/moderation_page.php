@@ -28,22 +28,12 @@ use mod_contribution\local\moderation\queue;
 use mod_contribution\local\moderation\word_filter;
 use mod_contribution\local\rating\anonymity;
 use mod_contribution\local\review\details;
+use mod_contribution\local\review\itemised;
 use moodle_url;
 use stdClass;
 
 /**
- * The moderation queue (moderation.php, Section 12.2), rendered with the mod_contribution/moderation_page template.
- *
- * The filters (round, team, marked words, state), the counts, and one page of the comments: each with its round, team,
- * the person rated and the rater, its state in words, the marked words named and highlighted, the history (who, when,
- * the note), a line when the rater submitted again after the latest step, and the actions the viewer may take: Approve
- * (a form sent by POST with the session key), Withhold, or for a withheld comment Show it again and Change the note
- * (both need a note). There is no action that edits a comment. "Approve the comments not looked at yet" acts on the
- * list as filtered. Each action shows exactly when local\features allows it for the viewer (D29).
- *
- * The page names a comment by its key (local\moderation\comments::key()) in its element ids, links and forms, never by
- * its rating id. In a round anonymous to everyone the rater is "Rater n", numbered as on the review page (M4.1-07,
- * DECISIONS M5.1-05), and each person's comments come in that order, never in the order they were submitted.
+ * The moderation queue (moderation.php), rendered with the mod_contribution/moderation_page template.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -89,7 +79,7 @@ class moderation_page implements renderable, templatable {
      * The page's address with a list's filters (the ones set) and page.
      *
      * @param \cm_info|stdClass $cm The course module.
-     * @param array $filters {roundid, groupid, marked, state} (queue::filters()).
+     * @param array $filters {roundid, groupid, marked, state} (queue:filters()).
      * @param int $page The page, from 0.
      * @param array $more Further parameters.
      * @return moodle_url
@@ -108,9 +98,8 @@ class moderation_page implements renderable, templatable {
     }
 
     /**
-     * The review list's button to the moderation and its notice of the comments to look at, for output\review_list
-     * (Section 13.5: the review queue holds everything that asks for a teacher's look); null when the viewer does not
-     * reach the moderation. The button opens the list of exactly the comments it counts.
+     * The review list's button to the moderation and its notice of the comments to look at, for output\review_list;
+     * null when the viewer does not reach the moderation.
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.
@@ -176,6 +165,23 @@ class moderation_page implements renderable, templatable {
                 'url' => self::url($this->cm, $filters, 0, ['do' => 'approveall'])->out(false)];
         }
         $summary = $this->queue->summary();
+        // Comments of a round hidden from the teachers too are not listed while they wait.
+        $waits = [];
+        foreach ($rounds as $round) {
+            if (in_array(\mod_contribution\local\participation\status::LOWQUALITY, itemised::comment_statuses($round), true)) {
+                // Comments the person rated never reads are listed like the others: said of the round, never of one.
+                $waits[] = ['text' => get_string('moderation_failedlisted', 'mod_contribution', format_string(
+                    $round->name,
+                    true,
+                    ['context' => $this->context, 'escape' => false]
+                ))];
+            }
+        }
+        $waits = array_merge($waits, itemised::notices(
+            \mod_contribution\local\round\round_manager::get_rounds((int)$this->contribution->id),
+            'moderation_waits',
+            $this->context
+        ));
         $params = [];
         foreach (['roundid', 'groupid', 'marked', 'state'] as $name) {
             if (!empty($filters[$name])) {
@@ -200,6 +206,7 @@ class moderation_page implements renderable, templatable {
             ],
             'summary' => get_string('moderation_summary' . ($summary->total === 1 ? '_one' : ''), 'mod_contribution', $summary),
             'nowords' => $words->is_empty(),
+            'waits' => $waits,
             'comments' => $items,
             'hascomments' => !empty($items),
             'approveall' => $approveall,
@@ -246,11 +253,12 @@ class moderation_page implements renderable, templatable {
     /**
      * One comment as the template shows it.
      *
-     * @param stdClass $comment The comment (local\moderation\comments::read()).
+     * @param stdClass $comment The comment (local\moderation\comments:read()).
      * @param stdClass $round Its round.
      * @param string[] $teams groupid => name.
      * @param string[] $names userid => full name, of the people of the page.
-     * @param int[] $numbers raterid => number, of the person's raters in a round anonymous to everyone (rater_numbers()).
+     * @param int[] $numbers raterid => number, of the person's raters in a round anonymous to everyone
+     *     (rater_numbers()).
      * @param word_filter $words The word filter.
      * @param bool $canact Whether the viewer may act on comments.
      * @param array $filters The list's filters.
@@ -303,7 +311,8 @@ class moderation_page implements renderable, templatable {
 
     /**
      * The numbers of a person's raters in a round anonymous to everyone, as the review page gives them
-     * (local\review\details::numbering() over everyone who rates the person).
+     * (local\review\details:numbering() over everyone who rates the person); none where that hides more than one rater:
+     * there a comment is not shown beside its writer's rating.
      *
      * @param stdClass $round The round.
      * @param int $rateeid The person rated.
@@ -311,6 +320,9 @@ class moderation_page implements renderable, templatable {
      */
     public static function rater_numbers(stdClass $round, int $rateeid): array {
         global $DB;
+        if (itemised::guards($round)) {
+            return [];
+        }
         $raterids = $DB->get_fieldset_select(
             'contribution_allocation',
             'DISTINCT raterid',
@@ -321,10 +333,10 @@ class moderation_page implements renderable, templatable {
     }
 
     /**
-     * Whom a comment is about and who wrote it, where, as staff see it (plain text): the rater by name, or by number
-     * in a round anonymous to everyone (M4.1-07).
+     * Whom a comment is about and who wrote it, where, as staff see it (plain text): the rater by name, or by number in
+     * a round anonymous to everyone.
      *
-     * @param stdClass $comment The comment (local\moderation\comments::read()).
+     * @param stdClass $comment The comment (local\moderation\comments:read()).
      * @param stdClass $round Its round.
      * @param string $team Its team's name (not formatted).
      * @param string[] $names userid => full name, holding the person rated and the rater.
@@ -360,7 +372,7 @@ class moderation_page implements renderable, templatable {
      *
      * @param renderer_base $output The renderer.
      * @param stdClass $contribution The activity.
-     * @param stdClass $comment The comment (local\moderation\comments::read()).
+     * @param stdClass $comment The comment (local\moderation\comments:read()).
      * @param context_module $context The activity's context.
      * @return string HTML.
      */
@@ -392,7 +404,7 @@ class moderation_page implements renderable, templatable {
      * A comment's text for teachers, for the mod_contribution/moderation_comment template: the justification and the
      * prompt answers with the marked words highlighted, and the marked words named in text.
      *
-     * @param stdClass $comment The comment (local\moderation\comments::read()).
+     * @param stdClass $comment The comment (local\moderation\comments:read()).
      * @param word_filter $words The word filter.
      * @return array {justification (HTML or ''), answers: [{label, html}], wordsline (text or '')}
      */

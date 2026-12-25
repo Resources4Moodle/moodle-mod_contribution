@@ -26,16 +26,17 @@ use mod_contribution\local\gradebook;
 use mod_contribution\local\review\adjudication;
 use mod_contribution\local\review\details;
 use mod_contribution\local\review\flags;
+use mod_contribution\local\review\itemised;
 use mod_contribution\local\review\overrides;
 use mod_contribution\reportbuilder\local\entities\result;
 use moodle_url;
 use stdClass;
 
 /**
- * One person's result on the review page (review.php?userid=, M4.1), rendered with the
- * mod_contribution/review_page template: the result and how it was worked out, the flags, the ratings
- * received in every finished round (with an action to leave one out or count it again), the overrides in
- * effect, the record of every change, and the buttons of the changes the viewer may make now (local\features).
+ * One person's result on the review page (review.php?userid=), rendered with the mod_contribution/review_page template:
+ * the result and how it was worked out, the flags, the ratings received in every finished round (with an action to
+ * leave one out or count it again), the overrides in effect, the record of every change, and the buttons of the changes
+ * the viewer may make now (local\features).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -97,7 +98,7 @@ class review_page implements renderable, templatable {
             'state' => $final ? get_string('resultstate_' . $final->state, 'mod_contribution') : '',
             'listurl' => (new moodle_url('/mod/contribution/review.php', ['id' => $this->cm->id]))->out(false),
         ];
-        // The entries made on the person's own behalf from the command line (SPEC 21.8), with their evidence.
+        // The entries made on the person's own behalf from the command line, with their evidence.
         $entries = \mod_contribution\local\onbehalf\entries::class;
         $data['onbehalfentries'] = array_values(array_map(fn($row) => [
             'text' => $entries::mark_text($row, false),
@@ -125,11 +126,11 @@ class review_page implements renderable, templatable {
             ['label' => get_string('results_rawgrade', 'mod_contribution'), 'value' => $entity->grade($final->rawgrade)],
             ['label' => get_string('results_grade', 'mod_contribution'), 'value' => $entity->grade($final->grade)],
         ];
-        // The confidential nominations (SPEC 23.4, G2-17), for teachers only: the person's counts, and how often the
-        // raters of the person's team said they would rather not say.
+        // The confidential nominations, for teachers only: the person's counts, and how often the raters of the
+        // person's team said they would rather not say.
         $nominating = array_keys(array_filter(
             \mod_contribution\local\round\round_manager::get_rounds((int)$this->contribution->id),
-            fn($r) => !empty($r->nominations)
+            fn($r) => !empty($r->nominations) && !itemised::guards($r)
         ));
         if ($nominating) {
             $counts = \mod_contribution\local\rating\evidence::counts($nominating, [$this->userid])[$this->userid] ?? null;
@@ -144,7 +145,8 @@ class review_page implements renderable, templatable {
             array_values(array_filter(explode("\n", gradebook::feedback($final, $this->contribution))))
         );
 
-        $notices = [];
+        // What the person's team is marked with: held back at release, a lead who gave everyone the same.
+        $notices = \mod_contribution\local\review\team_marks::for_activity($this->contribution)[$this->userid] ?? [];
         if ($final->state === result_store::ADJUDICATED) {
             $notices[] = get_string(
                 'review_isadjudicated',
@@ -167,7 +169,7 @@ class review_page implements renderable, templatable {
         if (array_key_exists($this->userid, $overridden)) {
             $notices[] = get_string('review_gradebookoverride', 'mod_contribution', $entity->grade($overridden[$this->userid]));
         }
-        // How the person took part in each round (Section 9, M5): status, own dates, the quality check's reasons.
+        // How the person took part in each round: status, own dates, the quality check's reasons.
         $format = get_string('strftimedatetimeshort', 'langconfig');
         $participation = [];
         foreach (\mod_contribution\local\round\round_manager::get_rounds((int)$this->contribution->id) as $round) {
@@ -182,19 +184,22 @@ class review_page implements renderable, templatable {
                 'status' => get_string('submission_' . $info->status, 'mod_contribution')];
             $text = get_string('review_participation', 'mod_contribution', $a);
             if (!empty($info->dates->overridden) || !empty($info->dates->granted)) {
-                // The person's own dates of an override, earlier or later (SPEC 22.3 (b)).
+                // The person's own dates of an override, earlier or later.
                 $text .= ' ' . get_string('review_participation_owndates', 'mod_contribution', (object)[
                     'due' => userdate((int)$info->dates->due, $format), 'cutoff' => userdate((int)$info->dates->cutoff, $format)]);
             }
             if ($info->qualityflags) {
-                $text .= ' ' . get_string(
-                    'review_participation_quality',
-                    'mod_contribution',
-                    implode(' ', \mod_contribution\local\participation\quality::reasons($info->qualityflags))
-                );
+                // Why tells of their list, or which comments are theirs: not said where raters are hidden from the
+                // teachers too.
+                $text .= ' ' . (itemised::guards($round) ? get_string('review_participation_qualityhidden', 'mod_contribution')
+                    : get_string(
+                        'review_participation_quality',
+                        'mod_contribution',
+                        implode(' ', \mod_contribution\local\participation\quality::reasons($info->qualityflags))
+                    ));
             }
-            // A round the person missed as a rater: an extension or an excusal can be granted from here, by a teacher who
-            // may grant them in the round (M51-D15, the excusal capabilities and rules as they are).
+            // A round the person missed as a rater: an extension or an excusal can be granted from here, by a teacher
+            // who may grant them in the round (the excusal capabilities and rules as they are).
             $action = null;
             if (
                 \mod_contribution\local\participation\status::counts_as_missed($info->status, $round)
@@ -220,15 +225,16 @@ class review_page implements renderable, templatable {
                     'rel' => result::number($rating->rel),
                     'justification' => $rating->justification,
                     'answers' => array_map(fn($a) => ['text' => $a], $rating->answers),
+                    'lines' => array_map(fn($line) => ['text' => $line], $rating->lines),
                     'excluded' => $rating->excluded,
-                    // The mark of an entry made on the rater's behalf, with the link to its page (SPEC 21.8).
+                    // The mark of an entry made on the rater's behalf, with the link to its page.
                     'onbehalf' => $rating->onbehalf,
                     'onbehalfurl' => $rating->onbehalf !== '' ? (new moodle_url(
                         '/mod/contribution/onbehalf.php',
                         ['id' => $this->cm->id]
                     ))->out(false) : '',
-                    // The rater by their handle, never their id (audit item #11); a voided entry is left out by its own
-                    // decision, which no review action undoes (SPEC 21.10).
+                    // The rater by their handle, never their id; a voided entry is left out by its own decision, which
+                    // no review action undoes.
                     'action' => $canoverride && !$rating->voided ? ['label' => get_string(
                         'review_action_' . $do,
                         'mod_contribution'
@@ -236,12 +242,47 @@ class review_page implements renderable, templatable {
                         'rater' => $rating->handle]))->out(false)] : null,
                 ];
             }
+            // What the round cannot hide from the person: their page shows no number of it, the grade still may tell.
+            $type = \mod_contribution\local\round\round_manager::get_type((string)$detail->round->roundtype);
+            $one = \mod_contribution\local\round\round_settings::rests_on_one($type, $detail->round);
+            // Released counting silent raters towards the minimum: said, with the way to the stricter count.
+            $older = \mod_contribution\local\calculation\stricter_count::offered($detail->round);
+            // Nor from a teacher of a round that hides its raters from them too: said of the round, or below of this
+            // person.
+            $note = trim(($one ? get_string('review_unprotected', 'mod_contribution') : '') . ' '
+                . ($detail->apart && !$detail->restsonone && ($one || $older)
+                    ? get_string('review_unprotected_teachers', 'mod_contribution') : ''));
+            $mayuse = $older && features::can(
+                'stricter_count',
+                $this->contribution,
+                $this->cm,
+                $this->context,
+                (int)$USER->id,
+                $detail->round
+            );
             $rounds[] = ['name' => format_string($detail->round->name, true, ['context' => $this->context]),
-                'factor' => result::number($detail->factor), 'raters' => (int)$detail->nraters,
-                'ratings' => $ratings, 'hasratings' => !empty($ratings)];
+                'factor' => result::number($detail->factor),
+                'raters' => \mod_contribution\local\results\shield::raters_text((int)$detail->nraters, (int)$detail->nreal),
+                'ratings' => $ratings, 'hasratings' => !empty($ratings), 'note' => $note,
+                'apart' => $detail->apart, 'hascomments' => !empty($detail->comments), 'comments' => array_map(
+                    fn($comment) => ['justification' => $comment->justification, 'answers' => $comment->answers],
+                    $detail->comments
+                ),
+                'haslines' => !empty($detail->lines), 'lines' => array_map(fn($line) => ['text' => $line], $detail->lines),
+                'oldercount' => $older ? get_string('strictercount_note', 'mod_contribution') : '',
+                'strictercounturl' => $mayuse ? (new moodle_url('/mod/contribution/results.php', ['id' => $this->cm->id,
+                    'roundid' => $roundid, 'do' => 'strictercount']))->out(false) : null,
+                // Why there is no list, what a teacher can still do, and when what was written is shown.
+                'onlyresult' => details::only_result($detail),
+                'waits' => (string)$detail->waits];
         }
         $data['rounds'] = $rounds;
-        $data['hasrounds'] = !empty($rounds);
+        $data['stillopen'] = itemised::notices(
+            details::still_open($this->contribution, $this->userid),
+            'review_waits',
+            $this->context
+        );
+        $data['hasrounds'] = $rounds || $data['stillopen'];
 
         $inforce = [];
         $effective = overrides::effective($this->contribution, [$this->userid])[$this->userid] ?? null;
@@ -270,9 +311,7 @@ class review_page implements renderable, templatable {
         };
         foreach (overrides::history($this->contribution, $this->userid) as $row) {
             $what = overrides::describe($row, $this->contribution, $this->context, true);
-            // Proposals (Section 13.3, M6): who proposed and when, and what became of it. A row shows when it took
-            // effect (its decision), so the record reads in the order the changes came into force (the review's
-            // finding 7).
+            // Proposals: who proposed and when, and what became of it.
             $proposer = (int)$row->proposedby;
             $a = (object)['proposer' => $name($proposer), 'note' => (string)($row->decisionnote ?? ''),
                 'time' => userdate((int)$row->timecreated)];
@@ -287,12 +326,12 @@ class review_page implements renderable, templatable {
         $data['history'] = $history;
         $data['hashistory'] = !empty($history);
 
-        // The proposals waiting (Section 13.3): approve or reject them (not one's own under the four-eyes rule), or
-        // withdraw one's own.
+        // The proposals waiting: approve or reject them (not one's own under the four-eyes rule), or withdraw one's
+        // own.
         $decide = $can('override_decide');
         $proposals = [];
-        // The approver sees the result as it is now beside each proposal (Section 13.3, the review's finding 6); a
-        // proposal made against a result that has changed since is rejected or withdrawn, not approved.
+        // The approver sees the result as it is now beside each proposal (the review's finding 6); a proposal made
+        // against a result that has changed since is rejected or withdrawn, not approved.
         $now = get_string('review_proposal_now', 'mod_contribution', (object)['factor' => result::number($final->factor),
             'grade' => $entity->grade($final->grade)]);
         $open = $final->state !== result_store::ADJUDICATED;
@@ -300,8 +339,10 @@ class review_page implements renderable, templatable {
             $own = (int)$row->proposedby === $viewer;
             $url = fn(string $do) => (new moodle_url($base, ['do' => $do, 'overrideid' => $row->id]))->out(false);
             $stale = !overrides::proposal_current($this->contribution, $row);
+            // Proposed before release 1.0.5 about one rater's ratings in a round hidden from the teachers too.
+            $tells = overrides::tells_a_rating($this->contribution, (string)$row->target, (int)$row->roundid);
             $actions = [];
-            if ($decide && $open && !$stale && !($own && overrides::four_eyes())) {
+            if ($decide && $open && !$stale && !$tells && !($own && overrides::four_eyes())) {
                 $actions[] = ['label' => get_string('review_action_approveproposal', 'mod_contribution'),
                     'url' => $url('approveproposal'), 'primary' => true];
             }
@@ -313,7 +354,8 @@ class review_page implements renderable, templatable {
                 $actions[] = ['label' => get_string('review_action_withdraw', 'mod_contribution'), 'url' => $url('withdraw'),
                     'primary' => false];
             }
-            $proposals[] = ['what' => overrides::describe($row, $this->contribution, $this->context, true),
+            $proposals[] = ['what' => overrides::describe($row, $this->contribution, $this->context, true)
+                . ($tells ? '. ' . get_string('review_proposal_onerater', 'mod_contribution') : ''),
                 'reason' => (string)$row->reason, 'who' => $name((int)$row->proposedby), 'time' => userdate($row->timecreated),
                 'now' => $now, 'stale' => $stale, 'actions' => $actions];
         }

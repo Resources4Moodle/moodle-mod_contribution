@@ -19,23 +19,8 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    A number per person on the rating page (ranking methods whose widget is a number, such as points), with
-    the running total; mod_contribution/rate updates the total and marks equal numbers as the rater types.
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * data-region="mod_contribution-numbers" with data-card, data-criterion, data-total: the list.
-    * data-region="mod_contribution-number" with data-allocationid: an input.
-    * data-region="mod_contribution-total": the running total.
-
-    Context variables required for this template:
-    * cardkey, criterionid, label - The card, the criterion and a name for the group.
-    * readonly - Whether the numbers can only be read.
-    * total - The points to share; selfplacement and selfhelp for a rater placing themselves.
-    * rows - allocationid, label, isself, name, value, id, notobserved.
-    * totaltext - The running total in words, or null.
+    A number per person on the rating page (ranking methods whose widget is a number, such as points), with the running
+    total; mod_contribution/rate updates the total and marks equal numbers as the rater types.
 
     Example context (json):
     {

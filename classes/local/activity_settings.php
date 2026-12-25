@@ -21,10 +21,7 @@ use mod_contribution\local\calculation\team_grades;
 use stdClass;
 
 /**
- * Activity-wide settings: allowed values, defaults, normalisation and validation (Section 5.1).
- *
- * The activity form and the add/update callbacks both go through this class, so the rules hold
- * whatever path the data takes (form, web service, generator, restore).
+ * Activity-wide settings: allowed values, defaults, normalisation and validation.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -46,10 +43,10 @@ class activity_settings {
     /** @var string All results released at the final release. */
     const RELEASE_FINAL = 'final';
 
-    /** @var string[] Participation policy presets (Section 9.2); 'custom' once a round field is edited. */
+    /** @var string[] Participation policy presets; 'custom' once a round field is edited. */
     const POLICY_PRESETS = ['gentle', 'standard', 'strict', 'custom'];
 
-    /** @var string Default participation policy (D6). */
+    /** @var string Default participation policy. */
     const POLICY_DEFAULT = 'standard';
 
     /** @var string Default calculator subplugin. */
@@ -58,46 +55,41 @@ class activity_settings {
     /** @var float Default minimum contribution factor. */
     const FACTOR_MIN_DEFAULT = 0.85;
     /**
-     * @var float Default maximum contribution factor, and the shipped site default for new activities (SPEC 23.2, the
-     *     owner's A2 as corrected on 10 December 2026, R103-B-04): 1.15 as in 1.0.2, so new activities behave as before.
+     * @var float Default maximum contribution factor, and the shipped site default for new activities: 1.15 as in
+     *     1.0.2, so new activities behave as before.
      */
     const FACTOR_MAX_DEFAULT = 1.15;
     /** @var float Default total penalty cap, percent of the contribution grade. */
     const PENALTY_CAP_DEFAULT = 30.0;
-    /** @var float Default review threshold: a combined factor before the limits below it is flagged (M4.1). */
+    /** @var float Default review threshold: a combined factor before the limits below it is flagged. */
     const REVIEWBELOW_DEFAULT = 0.75;
-    /** @var int The most days a released result may wait before it can be adjudicated (M4.1). */
+    /** @var int The most days a released result may wait before it can be adjudicated. */
     const APPEALDAYS_MAX = 365;
 
     /** @var string[] What a rater who does not submit counts as: left out (the default) or equal shares. */
     const MISSINGRATER = ['leaveout', 'equal'];
 
     /**
-     * @var string[] How the results page shows a student's position in a round (Section 12.4): not at all, as a
-     *     band (top third, middle, bottom third; the default) or as the exact rank with the relative score.
+     * @var string[] How the results page shows a student's position in a round: not at all, as a band (top third,
+     *     middle, bottom third; the default) or as the exact rank with the relative score.
      */
     const POSITIONSHOW = ['band', 'rank', 'off'];
-    /** @var string[] The results page's sections a teacher turns on or off, each on by default (Section 12.4). */
+    /** @var string[] The results page's sections a teacher turns on or off, each on by default. */
     const RESULTS_SECTIONS = ['showbreakdown', 'show360'];
 
-    /** @var string[] The activity's own completion rules (Section 15.1), as stored in its columns, in their order. */
+    /** @var string[] The activity's own completion rules, as stored in its columns, in their order. */
     const COMPLETION_RULES = ['completionsubmitall', 'completionontime', 'completionstatement', 'completionack'];
 
     /**
-     * @var string[] The settings that change how results are worked out. Once results are released, saving a
-     *     change to one of them asks for confirmation, then every result is worked out again and students whose
-     *     released grade changes are told (DECISIONS M5.1-02, audit item #2).
+     * @var string[] The settings that change how results are worked out.
      */
     const CALCULATION_FIELDS = ['teamgrouping', 'teamgradesource', 'linkedcmid', 'grade', 'calculator', 'calcformula',
         'calcconfig', 'missingrater', 'factorcapmin', 'factorcapmax', 'gradefloor', 'totalpenaltycap', 'reviewweight', 'reviewpool',
         'reviewmin', 'reviewsdk', 'reviewfloor', 'reviewfloormark'];
 
     /**
-     * @var array The activity form's fields that have a site default (QA-01), with their shipped values, as the
-     *     round's fields have theirs (round\round_settings::SITE_DEFAULTS). Each is a setting "activity_<field>" of
-     *     the plugin with the flags "Locked" and "Advanced", except policypreset (Advanced only: a round's own
-     *     participation fields can make an activity's policy "custom", so it cannot be locked) and finalreleasedays,
-     *     which is no form field: it places the default final release date of a new activity.
+     * @var array The activity form's fields that have a site default, with their shipped values, as the round's fields
+     *     have theirs (round\round_settings:SITE_DEFAULTS).
      */
     const SITE_DEFAULTS = [
         'teamgradesource' => self::TEAMGRADE_MANUAL,
@@ -110,6 +102,7 @@ class activity_settings {
         'policypreset' => self::POLICY_DEFAULT,
         'totalpenaltycap' => self::PENALTY_CAP_DEFAULT,
         'releasemode' => self::RELEASE_PERROUND,
+        'holdflagged' => 0,
         'appealdays' => 7,
         'showbreakdown' => 1,
         'positionshow' => 'band',
@@ -143,7 +136,7 @@ class activity_settings {
     }
 
     /**
-     * A site default of the activity form and its flags, as round_settings::site_default() gives a round's.
+     * A site default of the activity form and its flags, as round_settings:site_default() gives a round's.
      *
      * @param string $field A key of SITE_DEFAULTS.
      * @return stdClass {value, locked, advanced}
@@ -178,7 +171,7 @@ class activity_settings {
 
     /**
      * The activity form's fields the site locks, with their locked values: a new activity takes them, an existing one
-     * keeps its own, whatever sends the data (QA-01).
+     * keeps its own, whatever sends the data.
      *
      * @return array Field => value.
      */
@@ -207,9 +200,9 @@ class activity_settings {
     }
 
     /**
-     * Applies the locked fields to activity data where the data is written (QA-01): a new activity takes the site's
-     * values, an existing one keeps its stored values, whatever sends the data (the form, a template, the command
-     * line, a web service).
+     * Applies the locked fields to activity data where the data is written: a new activity takes the site's values, an
+     * existing one keeps its stored values, whatever sends the data (the form, a template, the command line, a web
+     * service).
      *
      * @param stdClass $data The activity data; changed in place.
      * @param stdClass|null $stored The stored activity when updating, or null for a new one.
@@ -278,8 +271,6 @@ class activity_settings {
     /**
      * Brings submitted settings into the shape the contribution table expects.
      *
-     * Clears values that do not apply to the chosen options, so stale ids are never stored.
-     *
      * @param stdClass $data Activity data; changed in place.
      * @return void
      */
@@ -313,8 +304,7 @@ class activity_settings {
         foreach (calculators::get((string)$data->calculator)->to_record((array)$data) as $field => $value) {
             $data->$field = $value;
         }
-        // A rater who does not submit is left out (Section 10.1) unless the teacher chose to count them as
-        // having given equal shares (open item M4-OI-1).
+        // A rater who does not submit is left out unless the teacher chose to count them as having given equal shares.
         if (empty($data->missingrater) || !in_array($data->missingrater, self::MISSINGRATER, true)) {
             $data->missingrater = self::MISSINGRATER[0];
         }
@@ -326,13 +316,12 @@ class activity_settings {
         foreach (self::COMPLETION_RULES as $field) {
             $data->$field = empty($data->$field) ? 0 : 1;
         }
-        // The rule "on time" sharpens "submit every round" (DECISIONS M4-24): without it, it means nothing.
+        // The rule "on time" sharpens "submit every round": without it, it means nothing.
         $data->completionontime = $data->completionsubmitall ? $data->completionontime : 0;
 
         $data->teamgrouping = empty($data->teamgrouping) ? 0 : (int)$data->teamgrouping;
 
-        // Number fields are NOT NULL; an emptied form field arrives as null or ''. The grade to pass
-        // is not among them: core keeps it on the grade item (finding C3).
+        // Number fields are NOT NULL; an emptied form field arrives as null or ''.
         $numbers = [
             'factorcapmin' => self::FACTOR_MIN_DEFAULT,
             'factorcapmax' => self::FACTOR_MAX_DEFAULT,
@@ -345,21 +334,23 @@ class activity_settings {
         }
         $data->appealdays = max(0, min(self::APPEALDAYS_MAX, (int)($data->appealdays ?? 0)));
 
-        // The results page's sections (Section 12.4): on unless turned off; the position as a band by default.
+        // The results page's sections: on unless turned off; the position as a band by default.
         foreach (self::RESULTS_SECTIONS as $field) {
             $data->$field = (!isset($data->$field) || !empty($data->$field)) ? 1 : 0;
         }
         if (!in_array($data->positionshow ?? null, self::POSITIONSHOW, true)) {
             $data->positionshow = self::POSITIONSHOW[0];
         }
-        // The acknowledgement (12.4 item 5, M7): off unless the teacher asks for it; its completion rule needs it on.
+        // The acknowledgement (12.4 item 5): off unless the teacher asks for it; its completion rule needs it on.
         $data->askack = empty($data->askack) ? 0 : 1;
         $data->completionack = $data->askack ? $data->completionack : 0;
-        // The review weighting (SPEC 23.9) from 0 to 100 per cent, 0 when not given; the students' distribution (23.10)
-        // off unless asked for.
+        // The review weighting from 0 to 100 per cent, 0 when not given; the students' distribution (23.10) off unless
+        // asked for.
         $data->reviewweight = max(0.0, min(100.0, (float)($data->reviewweight ?? 0)));
         $data->showdistribution = empty($data->showdistribution) ? 0 : 1;
-        // The review mark's settings (RB-11b, calculation\review_mark): the shipped values for anything not given.
+        // The hold at release: off unless the teacher asks for it.
+        $data->holdflagged = empty($data->holdflagged) ? 0 : 1;
+        // The review mark's settings (calculation\review_mark): the shipped values for anything not given.
         $data->reviewpool = in_array($data->reviewpool ?? '', calculation\review_mark::POOLS, true) ? $data->reviewpool
             : calculation\review_mark::POOL_TEAM;
         $review = calculation\review_mark::class;
@@ -370,7 +361,7 @@ class activity_settings {
     }
 
     /**
-     * Checks activity settings (Section 5.1, Validation).
+     * Checks activity settings (Validation).
      *
      * @param array $data Submitted values, as the form passes them to validation().
      * @param int $courseid The course the activity belongs to.
@@ -381,7 +372,7 @@ class activity_settings {
         global $DB;
         $errors = [];
 
-        // The team grouping has no default: a grouping of this course must be chosen (C6, D13).
+        // The team grouping has no default: a grouping of this course must be chosen.
         $grouping = (int)($data['teamgrouping'] ?? 0);
         if (!$grouping || !$DB->record_exists('groupings', ['id' => $grouping, 'courseid' => $courseid])) {
             $errors['teamgrouping'] = get_string('err_teamgrouping_required', 'mod_contribution');
@@ -395,7 +386,7 @@ class activity_settings {
         if ($max < 1 || $max > 10) {
             $errors['factorcapmax'] = get_string('err_factorcapmax', 'mod_contribution');
         } else if (!isset($errors['factorcapmin']) && $min >= $max) {
-            // Equal limits would give everyone the same factor; reversed ones are a typing slip (D30).
+            // Equal limits would give everyone the same factor; reversed ones are a typing slip.
             $errors['factorcapmax'] = get_string('err_factorlimits', 'mod_contribution');
         }
 
@@ -405,8 +396,8 @@ class activity_settings {
                 $errors[$field] = get_string('err_percent', 'mod_contribution');
             }
         }
-        // The review mark (RB-11b): a minimum of reviews from 1, a weight of the spread from 0 to K_MAX, and with the floor
-        // on, the teacher's floor mark, from 0 to the maximum grade.
+        // The review mark: a minimum of reviews from 1, a weight of the spread from 0 to K_MAX, and with the floor on,
+        // the teacher's floor mark, from 0 to the maximum grade.
         $review = calculation\review_mark::class;
         $reviewmin = $data['reviewmin'] ?? $review::MIN_DEFAULT;
         if (!is_numeric($reviewmin) || (int)$reviewmin != $reviewmin || $reviewmin < 1 || $reviewmin > $review::MIN_MAX) {
@@ -424,8 +415,7 @@ class activity_settings {
                 $errors['reviewfloormark'] = get_string('err_reviewfloormark', 'mod_contribution', $most);
             }
         }
-        // The class pool compares people of teams of different sizes: only rounds that rate each person on their own
-        // (R103-B-36).
+        // The class pool compares people of teams of different sizes: only rounds that rate each person on their own.
         if (($data['reviewpool'] ?? '') === $review::POOL_CLASS && $instanceid) {
             $lists = $review::class_pool_refusals(round\round_manager::get_rounds($instanceid));
             if ($lists) {
@@ -466,8 +456,11 @@ class activity_settings {
                 'contributionid = ?',
                 [$instanceid]
             ) : [];
+            // What the activity has now goes with it: a formula saved again as it is stored keeps what it could name.
+            $data['storedformula'] = $instanceid
+                ? (string)$DB->get_field('contribution', 'calcformula', ['id' => $instanceid]) : '';
             $errors += calculators::get($calculator)->validate($data, $varnames);
-            // A formula that names no factor would ignore the factor caps of the activity's rounds (audit item #5).
+            // A formula that names no factor would ignore the factor caps of the activity's rounds.
             $probe = (object)['calculator' => $calculator, 'calcformula' => (string)($data['calcformula'] ?? '')];
             if (
                 $instanceid && !isset($errors['calcformula']) && !round\round_settings::calculation_uses_factor($probe)
@@ -487,12 +480,12 @@ class activity_settings {
         if (empty($data['hardreleasedate'])) {
             $errors['hardreleasedate'] = get_string('err_hardreleasedate_required', 'mod_contribution');
         } else if (!$instanceid && (int)$data['hardreleasedate'] < time()) {
-            // A new activity with a final release date in the past would open every gate at once and give its
-            // rounds dates they cannot have (audit item #10).
+            // A new activity with a final release date in the past would open every gate at once and give its rounds
+            // dates they cannot have.
             $errors['hardreleasedate'] = get_string('err_hardreleasedate_past', 'mod_contribution');
         } else if ($instanceid) {
-            // The latest cut-off of the enabled rounds, as the same form's section "Round dates" sets it (SPEC 22.5), and
-            // of their overrides (22.1: no override's cut-off after the final release date).
+            // The latest cut-off of the enabled rounds, as the same form's section "Round dates" sets it, and of their
+            // overrides (22.1: no override's cut-off after the final release date).
             $latest = 0;
             foreach ($DB->get_records('contribution_round', ['contributionid' => $instanceid, 'enabled' => 1]) as $round) {
                 $element = round_dates::element('cutoff', (int)$round->id);
@@ -522,10 +515,9 @@ class activity_settings {
     }
 
     /**
-     * Checks the changes an edit makes to a running activity (M5.1): the release mode stays while results are
-     * released (audit item #1); the team grouping stays while a round that takes its teams from it is open (#2,
-     * the lock of M2-10 carried over to the activity); and once results are released a change to a calculation
-     * setting needs the confirmation tick (DECISIONS M5.1-02).
+     * Checks the changes an edit makes to a running activity: the release mode stays while results are released; the
+     * team grouping stays while a round that takes its teams from it is open; and once results are released a change to
+     * a calculation setting needs the confirmation tick.
      *
      * @param array $data Submitted values.
      * @param stdClass $stored The activity as stored.

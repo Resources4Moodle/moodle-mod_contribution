@@ -25,10 +25,9 @@ use moodle_url;
 use stdClass;
 
 /**
- * The review page's bulk actions (SPEC 23.11): the activity's results, filtered by state and team, and four actions:
- * accept as reviewed, set the same factor (a decision), set the same grade (the teacher's mark) and adjudicate (the
- * final release of a result, R103-B-15). Each is the person's own action on the review page, with its feature: a
- * change by someone who may only propose, or under the four-eyes rule, is a proposal.
+ * The review page's bulk actions: the activity's results, filtered by state and team, and four actions: accept as
+ * reviewed, set the same factor (a decision), set the same grade (the teacher's mark) and adjudicate (the final release
+ * of a result).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

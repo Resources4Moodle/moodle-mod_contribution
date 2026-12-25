@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Runs once when mod_contribution is installed: the three site templates the plugin ships (Section 17.2).
+ * Runs once when mod_contribution is installed: the three site templates the plugin ships.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

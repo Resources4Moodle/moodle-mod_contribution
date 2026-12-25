@@ -21,10 +21,8 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * The team grades typed in the activity (team grade source "manual"; DECISIONS M4-02): one box per
- * team, out of the activity's maximum; an empty box removes the team's grade.
- *
- * Custom data: cmid, teams (groupid => name), grades (groupid => grade), max.
+ * The team grades typed in the activity (team grade source "manual"): one box per team, out of the activity's maximum;
+ * an empty box removes the team's grade.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

@@ -28,11 +28,11 @@ use moodle_url;
 use stdClass;
 
 /**
- * The Appeals tab of the review queue (Sections 13.4 and 13.5), rendered with the mod_contribution/appeal_queue
- * template: the appeals waiting, the oldest first, each with the student (linked to their review page), their team,
- * the appeal and its file, its status and the teacher's actions (take into review, uphold, reject), shown exactly when
- * the teacher may decide it (local\appeals\access); then the decided appeals, the newest first, with the response and
- * the change an upheld appeal made. A teacher limited to their own groups sees their groups' appeals only.
+ * The Appeals tab of the review queue, rendered with the mod_contribution/appeal_queue template: the appeals waiting,
+ * the oldest first, each with the student (linked to their review page), their team, the appeal and its file, its
+ * status and the teacher's actions (take into review, uphold, reject), shown exactly when the teacher may decide it
+ * (local\appeals\access); then the decided appeals, the newest first, with the response and the change an upheld appeal
+ * made.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -94,7 +94,7 @@ class appeal_queue implements renderable, templatable {
      *
      * @param stdClass $appeal The appeal.
      * @param int $viewer The teacher.
-     * @return array The fields of appeal_status::export_appeal() and name, reviewurl, team, takeurl, upholdurl,
+     * @return array The fields of appeal_status:export_appeal() and name, reviewurl, team, takeurl, upholdurl,
      *     rejecturl, hasactions.
      */
     protected function item(stdClass $appeal, int $viewer): array {

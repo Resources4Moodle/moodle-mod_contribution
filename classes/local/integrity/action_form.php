@@ -21,13 +21,10 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * The form of a teacher's action on an integrity flag (Section 11), besides dismissing it: "Leave a rater out"
- * (the rater, of those the flag names, and the reason, at least overrides::MINREASON characters; it says whether the
- * change takes effect at once or waits for approval) or "Write to the people" (who will receive it, and the teacher's
- * words, at least flag_store::MINMESSAGE characters). Sent by POST with the session key; nothing changes on a GET.
- *
- * Custom data: cmid, flagid, do (exclude or message), summary (what the flag says, plain text), raters (id => name,
- * for exclude), propose (bool, for exclude), recipients (text, for message).
+ * The form of a teacher's action on an integrity flag, besides dismissing it: "Leave a rater out" (the rater, of those
+ * the flag names, and the reason, at least overrides:MINREASON characters; it says whether the change takes effect at
+ * once or waits for approval) or "Write to the people" (who will receive it, and the teacher's words, at least
+ * flag_store:MINMESSAGE characters).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

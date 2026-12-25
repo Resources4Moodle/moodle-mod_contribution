@@ -23,11 +23,8 @@ use mod_contribution\local\moderation\visibility;
 use stdClass;
 
 /**
- * The comments a rater wrote that a teacher withheld, with the teacher's note (the owner's M6-D2), rendered with the
+ * The comments a rater wrote that a teacher withheld, with the teacher's note, rendered with the
  * mod_contribution/moderation_written template; nothing when none is withheld.
- *
- * Each says whom the comment was about (as the rating page named them) and in which round, the teacher's note, when,
- * and what the rater wrote. The teacher who withheld it is not named.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

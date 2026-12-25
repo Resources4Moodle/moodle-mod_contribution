@@ -15,12 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * The rating page of a round (Section 8): a rater orders, scores or rates the people they rate, saves
- * a draft and submits.
- *
- * Needs mod/contribution:rate. Every change is a POST with the session key; the work is done by
- * local\rating (form_data reads the form, submission saves and checks). Without scripts, the move
- * buttons send the form and the order is saved as a draft.
+ * The rating page of a round: a rater orders, scores or rates the people they rate, saves a draft and submits.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -34,7 +29,7 @@ use mod_contribution\local\round\round_manager;
 
 require(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
-// A refusal or an address that leads nowhere shows a plain page, not an error page (LK-01).
+// A refusal or an address that leads nowhere shows a plain page, not an error page.
 \mod_contribution\local\page_guard::start();
 
 $id = required_param('id', PARAM_INT);
@@ -52,12 +47,11 @@ $PAGE->set_url($url);
 $PAGE->set_title(format_string($contribution->name) . ': ' . format_string($round->name));
 $PAGE->set_heading(format_string($course->fullname));
 $PAGE->activityheader->disable();
-// The rating page belongs to the activity's own tab; the breadcrumb names the round (audit item #63).
+// The rating page belongs to the activity's own tab; the breadcrumb names the round.
 $PAGE->set_secondary_active_tab('modulepage');
 $PAGE->navbar->add(format_string($round->name));
 
-// While the round is open (or until the person's own extended cut-off), for someone with people to rate in it
-// (docs/FEATURES.md, DECISIONS M4-26). A student a dependency blocks is told which round (Section 6.4).
+// While the round is open (or until the person's own extended cut-off), for someone with people to rate in it.
 $refusal = \mod_contribution\local\features::refusal('rate', $contribution, $cm, $context, (int)$USER->id, $round);
 if ($refusal === 'err_rate_blocked') {
     $earlier = \mod_contribution\local\participation\dependencies::blocking_round($round, (int)$USER->id);
@@ -72,8 +66,8 @@ if ($refusal === 'err_rate_blocked') {
     exit;
 }
 if ($refusal === 'err_rate_network' || $refusal === 'err_feature_state') {
-    // The round's required network address, or the student's own opening still to come (SPEC 22.9, 22.3 (a)): a plain
-    // message that names the round (never the addresses), and the way back.
+    // The round's required network address, or the student's own opening still to come: a plain message that names the
+    // round (never the addresses), and the way back.
     $dates = \mod_contribution\local\participation\dates::for_user($round, (int)$USER->id);
     $key = $refusal === 'err_rate_network' ? 'rate_network'
         : (\mod_contribution\local\participation\dates::opens_later($round, $dates) ? 'rate_opensown' : null);
@@ -99,6 +93,7 @@ $firstvisit = !$before && $submission;
 
 $shown = null;
 $errors = [];
+$unsaved = 0;
 $action = optional_param('action', '', PARAM_ALPHA);
 $move = optional_param('move', '', PARAM_RAW_TRIMMED);
 if (($raw = data_submitted()) && ($action !== '' || $move !== '')) {
@@ -114,17 +109,20 @@ if (($raw = data_submitted()) && ($action !== '' || $move !== '')) {
     }
     [$values, $notobserved, $texts, $errors, $extras] = form_data::from_post($task, $post);
     $submit = $action === 'submit' && $move === '';
+    $seconds = max(0, optional_param('activeseconds', 0, PARAM_INT));
+    // Until they are stored the page counts on from them.
+    $unsaved = $seconds;
     $wassubmitted = $submission && submission::is_submitted((string)$submission->status);
     // A move without scripts saves a draft, except while changing a submission (shown, not saved).
     if (!$errors && ($submit || !$wassubmitted)) {
         try {
-            $seconds = optional_param('activeseconds', 0, PARAM_INT);
             $result = submission::save($task, $values, $notobserved, $texts, $submit, $seconds, false, null, $extras);
             $errors = $result->errors;
+            $unsaved = $result->saved ? 0 : $seconds;
             if (!$errors && $move === '') {
                 $lowquality = \mod_contribution\local\participation\status::LOWQUALITY;
                 if ($submit && $result->quality && $result->quality->status === $lowquality) {
-                    // The quality check failed (Section 9.7): the student sees why and may submit again.
+                    // The quality check failed: the student sees why and may submit again.
                     redirect(
                         $url,
                         get_string('rate_submit_lowquality', 'mod_contribution'),
@@ -150,12 +148,21 @@ if (($raw = data_submitted()) && ($action !== '' || $move !== '')) {
     $editing = $editing || $wassubmitted;
 }
 
-$page = new \mod_contribution\output\rate_page($task, $submission, $shown, $errors, (bool)$editing, (bool)$firstvisit);
+$page = new \mod_contribution\output\rate_page(
+    $task,
+    $submission,
+    $shown,
+    $errors,
+    (bool)$editing,
+    (bool)$firstvisit,
+    null,
+    $unsaved
+);
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(format_string($round->name));
 echo $OUTPUT->render(new \mod_contribution\output\help_panel('rate'));
-// The ratings entered on the student's behalf from the command line are marked (SPEC 21.8).
+// The ratings entered on the student's behalf from the command line are marked.
 $onbehalf = $submission ? \mod_contribution\local\onbehalf\entries::for_entry(
     \mod_contribution\local\onbehalf\entries::RATING,
     (int)$submission->id

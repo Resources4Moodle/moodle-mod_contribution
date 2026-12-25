@@ -19,33 +19,8 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    The main page of a Contribution 360 activity: the activity's status chips and next step, set-up
-    notices, links to the rounds and team leads pages, and the rounds with their own chips and next step.
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * none
-
-    Context variables required for this template:
-    * notices - Set-up notices: contexts of core/notification_info (message, extraclasses, closebutton, announce).
-    * chips, next - The activity's status chips and next step.
-    * staff - Whether the user manages or reports on the activity.
-    * roundsurl - The rounds page, or null.
-    * leadsurl - The team leads page, or null.
-    * statementurl - The user's contribution statement page, or null.
-    * resultsurl, resultslabel - The results page and its button's label, or null.
-    * excusalsurl, excusalslabel - The page of extensions and excusals and its button's label, or null (M5).
-    * flagsurl, flagslabel - The integrity flags open in the viewer's teams and the button's label with their count,
-      or null when none is open or the viewer does not reach the flags (M6).
-    * setupurl - The templates page to set up an activity without rounds from a template (Section 5's setup step,
-      M7), or null.
-    * savetemplateurl - The form that saves the activity's setup as a template (Section 17.2, M7), or null.
-    * hasrounds - Whether rounds are listed.
-    * rounds - name, chips, next, opens, due, cutoff (a participant's own), changedatesurl (the round's dialogue on the
-      rounds page, for someone who may edit it, or null), overridesurl and overridescount (the round's overrides when it has
-      some and the viewer reaches them, or null; SPEC 22.7).
+    The main page of a Contribution 360 activity: the activity's status chips and next step, set-up notices, links to
+    the rounds and team leads pages, and the rounds with their own chips and next step.
 
     Example context (json):
     {

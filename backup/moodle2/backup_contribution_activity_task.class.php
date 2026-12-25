@@ -47,10 +47,6 @@ class backup_contribution_activity_task extends backup_activity_task {
     /**
      * Adds the structure step and the annotation of the groups the activity refers to.
      *
-     * Core annotates the groups of annotated groupings before an activity's own steps run, so it
-     * misses the groupings this activity annotates (teams, inspection, rounds, rules): without the
-     * second pass an activity backup would carry those groupings empty.
-     *
      * @return void
      */
     protected function define_my_steps() {

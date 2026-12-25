@@ -17,9 +17,8 @@
 namespace mod_contribution\event;
 
 /**
- * A proposed change of a person's result was decided (Section 13.3, M6; the event of Section 18.2, M7): approved (the
- * row's status is then applied or removed, and result_overridden is logged as well), rejected, or withdrawn by its
- * proposer. "other" holds the target, the round and the row's status after the decision.
+ * A proposed change of a person's result was decided: approved (the row's status is then applied or removed, and
+ * result_overridden is logged as well), rejected, or withdrawn by its proposer.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

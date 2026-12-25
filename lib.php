@@ -32,7 +32,7 @@ use mod_contribution\local\activity_settings;
  */
 function contribution_supports($feature) {
     if (defined('FEATURE_GRADE_HAS_PENALTY') && $feature === FEATURE_GRADE_HAS_PENALTY) {
-        // Moodle 5.0+ core grade penalties may take the late part (Section 9.4); 4.5 does not have the feature.
+        // Moodle 5.0+ core grade penalties may take the late part; 4.5 does not have the feature.
         return true;
     }
     switch ($feature) {
@@ -45,13 +45,13 @@ function contribution_supports($feature) {
         case FEATURE_BACKUP_MOODLE2:
             return true;
         case FEATURE_COMPLETION_HAS_RULES:
-            // The activity's own rules (Section 15.1, D28): completion\custom_completion.
+            // The activity's own rules: completion\custom_completion.
             return true;
         case FEATURE_GRADE_OUTCOMES:
-            // Outcomes can be attached like to any activity (D25).
+            // Outcomes can be attached like to any activity.
             return true;
         case FEATURE_ADVANCED_GRADING:
-            // The grade is calculated, never typed: rubrics belong to the activity where a teacher marks (D26).
+            // The grade is calculated, never typed: rubrics belong to the activity where a teacher marks.
             return false;
         case FEATURE_MOD_PURPOSE:
             return MOD_PURPOSE_ASSESSMENT;
@@ -72,7 +72,7 @@ function contribution_add_instance(stdClass $data, $mform = null): int {
 
     $data->timecreated = time();
     $data->timemodified = $data->timecreated;
-    // Every field the site locks takes the site's value, whatever sent the data (QA-01).
+    // Every field the site locks takes the site's value, whatever sent the data.
     activity_settings::apply_locks($data);
     activity_settings::normalise($data);
     $data->id = $DB->insert_record('contribution', $data);
@@ -80,7 +80,7 @@ function contribution_add_instance(stdClass $data, $mform = null): int {
     contribution_grade_item_update($data);
     contribution_apply_template_rounds($data);
     if (!empty($data->coursemodule) && !empty($data->completionexpected)) {
-        // The completion's "Expect completed on" date in the calendar, as core's activities make it (QA-05).
+        // The completion's "Expect completed on" date in the calendar, as core's activities make it.
         \core_completion\api::update_completion_date_event(
             $data->coursemodule,
             'contribution',
@@ -92,9 +92,8 @@ function contribution_add_instance(stdClass $data, $mform = null): int {
 }
 
 /**
- * Makes the rounds of the template chosen in the activity form's "Start from" (Section 17.2), once the activity exists:
- * the form already carries the template's settings, which the teacher saw and saved. Only an activity without rounds
- * takes a template's rounds, and only a template the course offers.
+ * Makes the rounds of the template chosen in the activity form's "Start from", once the activity exists: the form
+ * already carries the template's settings, which the teacher saw and saved.
  *
  * @param stdClass $data The form's data, with id (the instance) and coursemodule.
  * @return void
@@ -143,16 +142,16 @@ function contribution_update_instance(stdClass $data, $mform = null): bool {
     $data->id = $data->instance;
     $data->timemodified = time();
     $old = $DB->get_record('contribution', ['id' => $data->id], '*', MUST_EXIST);
-    // Every field the site locks keeps the activity's stored value, whatever sent the data (QA-01).
+    // Every field the site locks keeps the activity's stored value, whatever sent the data.
     activity_settings::apply_locks($data, $old);
     activity_settings::normalise($data);
     $oldpolicy = $old->policypreset;
     if ((int)$old->hardreleasedate !== (int)($data->hardreleasedate ?? $old->hardreleasedate)) {
-        // A new final release date: a notice that the results could not be released may come again (M5.1-01).
+        // A new final release date: a notice that the results could not be released may come again.
         $data->releasenotice = 0;
     }
-    // The section "Round dates" (SPEC 22.5): the changed dates of the rounds the person may change, checked first against
-    // the final release date being saved, then written with the activity in one transaction (DECISIONS R103-12).
+    // The section "Round dates": the changed dates of the rounds the person may change, checked first against the final
+    // release date being saved, then written with the activity in one transaction.
     $cm = !empty($data->coursemodule) ? get_coursemodule_from_id('contribution', (int)$data->coursemodule) : null;
     $changes = [];
     if ($cm) {
@@ -180,19 +179,17 @@ function contribution_update_instance(stdClass $data, $mform = null): bool {
     $newmax = $gradebook::internal_max((object)['grade' => $data->grade ?? $old->grade]);
     if (abs($oldmax - $newmax) >= 0.000005 && empty($data->grade_rescalegrades)) {
         // The maximum the grades are worked out of changed and the form did not ask whether to rescale (no grades in
-        // the gradebook yet): the typed team grades keep their share of the maximum (QA-06, M4-11 amended by QA1-01).
-        // When the form asked, "No" keeps them as they are and "Yes" has core call
-        // contribution_rescale_activity_grades() afterwards.
+        // the gradebook yet): the typed team grades keep their share of the maximum.
         \mod_contribution\local\calculation\team_grades::rescale($old, $oldmax, $newmax);
     }
 
     if ($oldpolicy !== $data->policypreset) {
-        // Choosing a policy fills in every round's participation fields (Section 5.1).
+        // Choosing a policy fills in every round's participation fields.
         \mod_contribution\local\round\round_manager::apply_policy($DB->get_record('contribution', ['id' => $data->id]));
     }
     contribution_grade_item_update($data);
     if ((int)$old->hardreleasedate !== (int)($data->hardreleasedate ?? $old->hardreleasedate)) {
-        // Grades the grade gate hid until the old final release date are hidden until the new one (Section 9.3).
+        // Grades the grade gate hid until the old final release date are hidden until the new one.
         \mod_contribution\local\participation\gates::move_release_date(
             $DB->get_record('contribution', ['id' => $data->id]),
             (int)$old->hardreleasedate
@@ -209,11 +206,11 @@ function contribution_update_instance(stdClass $data, $mform = null): bool {
             break;
         }
     }
-    // An activity still without rounds may start from a template (Section 17.2); the events carry its name (15.3).
+    // An activity still without rounds may start from a template; the events carry its name (15.3).
     contribution_apply_template_rounds($data);
     \mod_contribution\local\calendar::refresh($DB->get_record('contribution', ['id' => $data->id]));
     if (!empty($data->coursemodule)) {
-        // The completion's "Expect completed on" date: made, moved, or cleared when there is none (QA-05).
+        // The completion's "Expect completed on" date: made, moved, or cleared when there is none.
         \core_completion\api::update_completion_date_event(
             $data->coursemodule,
             'contribution',
@@ -225,8 +222,8 @@ function contribution_update_instance(stdClass $data, $mform = null): bool {
 }
 
 /**
- * Brings the calendar events of the activities in step with their rounds (Section 15.3): of one activity, of a course,
- * or of the whole site. Core calls it from its refresh task and when a course's events are rebuilt.
+ * Brings the calendar events of the activities in step with their rounds: of one activity, of a course, or of the whole
+ * site.
  *
  * @param int $courseid The course, or 0 for every course.
  * @param int|stdClass|null $instance One activity (id or record), or null.
@@ -252,7 +249,7 @@ function contribution_refresh_events($courseid = 0, $instance = null, $cm = null
 }
 
 /**
- * The action of a round's due date in the timeline (Section 15.3): "Rate your team" until the person has submitted.
+ * The action of a round's due date in the timeline: "Rate your team" until the person has submitted.
  *
  * @param calendar_event $event The event.
  * @param \core_calendar\action_factory $factory Core's factory.
@@ -282,7 +279,7 @@ function mod_contribution_core_calendar_is_event_visible(calendar_event $event, 
 
 /**
  * The words of an action event in the calendar's upcoming list: a round's own ("Ratings due"); for any other event of
- * the activity (core's "Expect completed on") core's words, as mod_assign gives them (QA-05).
+ * the activity (core's "Expect completed on") core's words, as mod_assign gives them.
  *
  * @param string $eventtype The event type.
  * @return string
@@ -297,8 +294,6 @@ function mod_contribution_core_calendar_get_event_action_string(string $eventtyp
 
 /**
  * Deletes an activity instance and everything that belongs to it.
- *
- * Files in the module context are removed by core when the context is deleted.
  *
  * @param int $id The instance id.
  * @return bool True on success, false if the instance does not exist.
@@ -320,21 +315,21 @@ function contribution_delete_instance($id): bool {
                            WHERE r.contributionid = :contributionid)",
         $params
     );
-    // The evidence answers and nominations of its submissions, and the rounds' questions (SPEC 23.3, 23.4).
+    // The evidence answers and nominations of its submissions, and the rounds' questions.
     \mod_contribution\local\rating\evidence::delete_for_submissions("roundid IN ($rounds)", $params);
     $DB->delete_records_select('contribution_question', "roundid IN ($rounds)", $params);
     $roundtables = [
         'contribution_criteria', 'contribution_rule', 'contribution_round_dep', 'contribution_snapshot',
         'contribution_allocation', 'contribution_submission', 'contribution_excusal', 'contribution_flag',
         'contribution_reminder', 'contribution_preview', 'contribution_preview_team', 'contribution_moderation',
-        'contribution_dateoverride',
+        'contribution_dateoverride', 'contribution_hold',
     ];
     foreach ($roundtables as $table) {
         $DB->delete_records_select($table, "roundid IN ($rounds)", $params);
     }
     $DB->delete_records('contribution_round', $params);
 
-    // The record of entries made on a student's behalf goes with the activity (SPEC 21.6); its files go with the context.
+    // The record of entries made on a student's behalf goes with the activity; its files go with the context.
     $instancetables = [
         'contribution_leads', 'contribution_primaryteam', 'contribution_statement', 'contribution_result',
         'contribution_teamgrade', 'contribution_override', 'contribution_appeal', 'contribution_ack', 'contribution_tag',
@@ -353,9 +348,6 @@ function contribution_delete_instance($id): bool {
 /**
  * Creates or updates the activity's grade item (itemnumber 0, "Contribution").
  *
- * Grades are pushed only when results are released (Section 14); until then the item has no values.
- * Grade type None has no item (D25): an existing one is deleted.
- *
  * @param stdClass $contribution The instance record, optionally with cmidnumber.
  * @param mixed $grades Null, 'reset', or grade objects/arrays keyed by user id.
  * @return int GRADE_UPDATE_OK, GRADE_UPDATE_FAILED, GRADE_UPDATE_MULTIPLE or GRADE_UPDATE_ITEM_LOCKED.
@@ -365,8 +357,7 @@ function contribution_grade_item_update(stdClass $contribution, $grades = null):
     require_once($CFG->libdir . '/gradelib.php');
 
     if ((int)$contribution->grade === 0) {
-        // Grade type None: no grade item at all (D25). Results are still worked out and stored; nothing is
-        // pushed, and an item left from an earlier grade type goes.
+        // Grade type None: no grade item at all.
         return \mod_contribution\local\gradebook::item($contribution) ? contribution_grade_item_delete($contribution)
             : GRADE_UPDATE_OK;
     }
@@ -424,13 +415,13 @@ function contribution_grade_item_delete(stdClass $contribution): int {
 }
 
 /**
- * Updates the activity's grades in the gradebook (Section 14): the released results are written, the
- * grades of results no longer released are cleared; locked items and grades are never written.
+ * Updates the activity's grades in the gradebook: the released results are written, the grades of results no longer
+ * released are cleared; locked items and grades are never written.
  *
  * @param stdClass $contribution The instance record.
  * @param int $userid A user id, or 0 for all users.
- * @param bool $nullifnone Whether to write a null grade when the user has none (always done for results
- *     that are no longer released).
+ * @param bool $nullifnone Whether to write a null grade when the user has none (always done for results that are no
+ *     longer released).
  * @return void
  */
 function contribution_update_grades(stdClass $contribution, $userid = 0, $nullifnone = true): void {
@@ -438,7 +429,7 @@ function contribution_update_grades(stdClass $contribution, $userid = 0, $nullif
 }
 
 /**
- * The grades of the released results (Section 14: nothing before release).
+ * The grades of the released results.
  *
  * @param stdClass $contribution The instance record.
  * @param int $userid A user id, or 0 for all users.
@@ -449,8 +440,8 @@ function contribution_get_user_grades(stdClass $contribution, $userid = 0): arra
 }
 
 /**
- * Rescales after a change of the maximum, when the teacher asks for it: the team grades typed in the
- * activity follow the new maximum, and the results are worked out again (Section 14).
+ * Rescales after a change of the maximum, when the teacher asks for it: the team grades typed in the activity follow
+ * the new maximum, and the results are worked out again.
  *
  * @param stdClass $course The course.
  * @param stdClass $cm The course module.
@@ -497,8 +488,8 @@ function contribution_scale_used_anywhere($scaleid): bool {
 }
 
 /**
- * Supplies the information the course page needs, including the description when it is shown there,
- * and the activity's own completion rules when completion is automatic (Section 15.1).
+ * Supplies the information the course page needs, including the description when it is shown there, and the activity's
+ * own completion rules when completion is automatic.
  *
  * @param stdClass $coursemodule The course module record (with instance, showdescription, completion).
  * @return cached_cm_info|false The information, or false if the instance is missing.
@@ -527,8 +518,8 @@ function contribution_get_coursemodule_info($coursemodule) {
 }
 
 /**
- * The descriptions of the completion rules an activity uses, for the pages that list them (the bulk
- * completion settings, the activity's completion report).
+ * The descriptions of the completion rules an activity uses, for the pages that list them (the bulk completion
+ * settings, the activity's completion report).
  *
  * @param cm_info|stdClass $cm The course module, with completion and customdata['customcompletionrules'].
  * @return string[]
@@ -548,10 +539,9 @@ function contribution_get_completion_active_rule_descriptions($cm): array {
 
 /**
  * Adds the activity's own pages to its navigation: Rounds (managerounds or viewreports), Results
- * (local\features::can_see_results()), Review (viewreports or managerounds, M51-D15), Team grades (managerounds, team grades
- * typed in the activity: RB-12), Extensions and excusals
- * (manageexcusals or requestexcusal, M5), Overrides (manageoverrides, SPEC 22.1), Team leads (manageleads) and Templates
- * (managetemplates, or managesitetemplates in the system context, M7).
+ * (local\features:can_see_results()), Review (viewreports or managerounds), Team grades (managerounds), Extensions and
+ * excusals (manageexcusals or requestexcusal), Overrides (manageoverrides), Team leads (manageleads) and Templates
+ * (managetemplates, or managesitetemplates in the system context).
  *
  * @param settings_navigation $settingsnav The settings navigation.
  * @param navigation_node $node The activity's node.
@@ -568,24 +558,24 @@ function contribution_extend_settings_navigation(settings_navigation $settingsna
     if (!$contribution) {
         return;
     }
-    // Each node shows exactly when its page opens for the user (local\features, docs/FEATURES.md), in the order of
-    // the work: the rounds, their results and their review before the release (M51-D15), the extensions and
-    // excusals asked for while they run, then the team leads, set once (audit item #60).
+    // Each node shows exactly when its page opens for the user (local\features), in the order of the work: the rounds,
+    // their results and their review before the release, the extensions and excusals asked for while they run, then the
+    // team leads, set once.
     $pages = [
         'rounds' => ['rounds', new moodle_url('/mod/contribution/view.php', ['id' => $cm->id, 'action' => 'rounds'])],
         'results' => ['results', new moodle_url('/mod/contribution/results.php', ['id' => $cm->id])],
         'review' => ['review', new moodle_url('/mod/contribution/review.php', ['id' => $cm->id])],
-        // The team grades typed in the activity, for who types them (RB-12: every place that takes marks has a route).
+        // The team grades typed in the activity, for who types them.
         'teamgrades' => ['teamgrades_nav', new moodle_url('/mod/contribution/results.php', ['id' => $cm->id,
             'do' => 'teamgrades'])],
-        // Entries made on a student's behalf from the command line (SPEC 21.8): once there are some to read.
+        // Entries made on a student's behalf from the command line: once there are some to read.
         'onbehalf' => ['onbehalf', new moodle_url('/mod/contribution/onbehalf.php', ['id' => $cm->id])],
         'excusals' => ['excusals', new moodle_url('/mod/contribution/excusals.php', ['id' => $cm->id])],
-        // Overrides of the rounds' dates and network addresses for a student or a team (SPEC 22.1), beside the requests
-        // for more time.
+        // Overrides of the rounds' dates and network addresses for a student or a team, beside the requests for more
+        // time.
         'dateoverrides' => ['overrides', new moodle_url('/mod/contribution/overrides.php', ['id' => $cm->id])],
         'leads' => ['leads', new moodle_url('/mod/contribution/leads.php', ['id' => $cm->id])],
-        // The templates of the setup (Section 17.2, M7): set once, so after the work of a run.
+        // The templates of the setup: set once, so after the work of a run.
         'templates' => ['templates', new moodle_url('/mod/contribution/templates.php', ['id' => $cm->id])],
     ];
     foreach ($pages as $feature => [$label, $url]) {
@@ -604,13 +594,7 @@ function contribution_extend_settings_navigation(settings_navigation $settingsna
 /**
  * Hides the activity from someone who looks into the course only through its guest access: a guest, someone not
  * enrolled, or a student whose enrolment is suspended (their role still holds the activity's view) in a course open to
- * guests. The course page then offers no link and require_login() refuses the activity's pages, as
- * local\features::reaches_activity() refuses them every feature (M6). Reads no modinfo, which is being built.
- *
- * Where require_login() sends them is core's: Moodle 4.5 leads back to the course page; from 5.1, core works out whether
- * the activity shows on the course page before this callback runs, so for the suspended student, whose role holds the
- * view capability, the name stays on the course page without a link and core's "Not available" page answers the
- * activity's addresses (a guest and someone not enrolled lack the capability, so core hides it from them itself).
+ * guests.
  *
  * @param cm_info $cm The course module, for the user whose course information is built.
  * @return void
@@ -629,8 +613,22 @@ function contribution_cm_info_dynamic(cm_info $cm): void {
 }
 
 /**
+ * How long a list the settings of a ranking method allow, for the values a teacher has typed in the round form (the
+ * script mod_contribution/list_limit asks as they type); the answer is the method's own.
+ *
+ * @param array $args context (core's), method (the method's name), settings (JSON: setting => value).
+ * @return string HTML: one line, or nothing.
+ */
+function mod_contribution_output_fragment_list_limit(array $args): string {
+    require_capability('mod/contribution:managerounds', $args['context']);
+    $settings = json_decode((string)($args['settings'] ?? ''), true);
+    $method = \mod_contribution\rank\registry::get_method(clean_param($args['method'] ?? '', PARAM_PLUGIN));
+    return s($method->list_limit($method->normalise_config(is_array($settings) ? array_filter($settings, 'is_scalar') : [])));
+}
+
+/**
  * Adds the activity's choices to the course reset form: four checkboxes, each with its help, as in mod_workshop
- * (course_reset::CHOICES; the first also deletes the integrity flags, the moderation and the appeals of M6).
+ * (course_reset:CHOICES, the first also deletes the integrity flags).
  *
  * @param MoodleQuickForm $mform The reset form.
  * @return void
@@ -664,11 +662,10 @@ function contribution_reset_userdata($data): array {
 }
 
 /**
- * Serves the activity's files: the files of contribution statements, to their author, to staff who see
- * the reports, and to the people who rate the author in a cross-team round (Section 8.5); the file of a
- * request for an extension or excusal, to the student who asked and to the teachers who decide (9.8); the
- * file of an appeal, to the student who appealed and to the teachers who decide it (13.4). Always as a
- * download (audit A1-02).
+ * Serves the activity's files: the files of contribution statements, to their author, to staff who see the reports, and
+ * to the people who rate the author in a cross-team round; the file of a request for an extension or excusal, to the
+ * student who asked and to the teachers who decide (9.8); the file of an appeal, to the student who appealed and to the
+ * teachers who decide it (13.4).
  *
  * @param stdClass $course The course.
  * @param stdClass $cm The course module.
@@ -692,20 +689,20 @@ function contribution_pluginfile($course, $cm, $context, $filearea, $args, $forc
     $itemid = (int)array_shift($args);
     $contribution = $DB->get_record('contribution', ['id' => $cm->instance], '*', MUST_EXIST);
     if (in_array($filearea, $onbehalf, true)) {
-        // The evidence of an entry made on a student's behalf and the file of the student's dispute (SPEC 21.8): to the
-        // student, and to staff who see the student's results in their groups; always as a download.
+        // The evidence of an entry made on a student's behalf and the file of the student's dispute: to the student,
+        // and to staff who see the student's results in their groups; always as a download.
         if (!\mod_contribution\local\onbehalf\entries::can_read_file($contribution, $cm, $context, $itemid, (int)$USER->id)) {
             return false;
         }
     } else if ($filearea === \mod_contribution\local\appeals\appeals::FILEAREA) {
-        // The file of an appeal (Section 13.4, M6): to the student who appealed and to the teachers who decide it in their
-        // own groups; always as a download.
+        // The file of an appeal: to the student who appealed and to the teachers who decide it in their own groups;
+        // always as a download.
         if (!\mod_contribution\local\appeals\appeals::can_read_file($contribution, $cm, $context, $itemid, (int)$USER->id)) {
             return false;
         }
     } else if ($filearea === \mod_contribution\local\participation\excusals::FILEAREA) {
-        // The file of a request (Section 9.8): to the student who asked, and to teachers who decide on it in
-        // their own groups (audit item #12); always as a download, never shown in the browser (#13).
+        // The file of a request: to the student who asked, and to teachers who decide on it in their own groups; always
+        // as a download, never shown in the browser.
         $row = $DB->get_record('contribution_excusal', ['id' => $itemid]);
         $round = $row ? $DB->get_record('contribution_round', ['id' => $row->roundid, 'contributionid' => $contribution->id])
             : null;
@@ -725,8 +722,8 @@ function contribution_pluginfile($course, $cm, $context, $filearea, $args, $forc
         return false;
     }
     // Every file here comes from a student, so it is always sent as a download, never opened in the browser: a page or
-    // an SVG uploaded with a statement cannot run script in the Moodle site of the teacher or rater who opens it (audit
-    // A1-02, as core's forum and assignment do). An image in a statement still shows, as images ignore the download.
+    // an SVG uploaded with a statement cannot run script in the Moodle site of the teacher or rater who opens it (as
+    // core's forum and assignment do).
     $forcedownload = true;
     $filename = array_pop($args);
     $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
@@ -742,8 +739,8 @@ function contribution_pluginfile($course, $cm, $context, $filearea, $args, $forc
 }
 
 /**
- * Records that a user viewed the activity: triggers the event and the view completion, and brings the
- * viewer's state of the activity's own completion rules in step.
+ * Records that a user viewed the activity: triggers the event and the view completion, and brings the viewer's state of
+ * the activity's own completion rules in step.
  *
  * @param stdClass $contribution The instance record.
  * @param stdClass $course The course record.

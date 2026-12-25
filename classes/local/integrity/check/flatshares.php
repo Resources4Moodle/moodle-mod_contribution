@@ -17,20 +17,20 @@
 namespace mod_contribution\local\integrity\check;
 
 use mod_contribution\local\calculation\engine;
+use mod_contribution\local\calculation\scores;
 use mod_contribution\local\integrity\check_base;
 use mod_contribution\local\integrity\checks;
+use mod_contribution\local\review\itemised;
+use mod_contribution\local\round\current_rules;
 use stdClass;
 
 /**
- * Equal and near-equal shares (SPEC 23.7, the owner's E1: "If a student gives same mark to all, or everyone gives the
- * same mark to all, the collusion becomes hard to detect"): a rater whose list on a card is level or nearly so (its
- * spread as the round's method measures it, method_base::spread(): for points the highest share less the lowest in
- * points of 100, for a scale the highest step less the lowest over the steps, whatever the level or the list's length;
- * at or below the round's near-equal threshold, or the site's for a method without one) is a warning; a team
- * where at least the site's share of the raters are (default 60 per cent) is high. A list of one person says nothing.
- *
- * In a round rated across teams the raters of one team rating a card are counted together and the flag is filed under
- * the raters' team.
+ * Equal and near-equal shares (or everyone gives the same mark to all, the collusion becomes hard to detect"): a rater
+ * whose list on a card is level or nearly so (its spread as the round's method measures it, method_base:spread(): for
+ * points the highest share less the lowest in points of 100, for a scale the highest step less the lowest over the
+ * steps, whatever the level or the list's length; at or below the round's near-equal threshold, or the site's for a
+ * method without one) is a warning; a team where at least the site's share of the raters are (default 60 per cent) is
+ * high.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -74,8 +74,8 @@ class flatshares extends check_base {
     }
 
     /**
-     * Whether a rater's list on a card is level or nearly so (E1): its spread, as the round's method measures it
-     * (team_matrix::spread()), at or below the threshold; null for a list of fewer than two people.
+     * Whether a rater's list on a card is level or nearly so: its spread, as the round's method measures it
+     * (team_matrix:spread()), at or below the threshold; null for a list of fewer than two people.
      *
      * @param \mod_contribution\local\integrity\team_matrix $team The card.
      * @param int $raterid The rater.
@@ -88,6 +88,17 @@ class flatshares extends check_base {
     }
 
     /**
+     * Whether the activity counts a rater who does not submit as having given equal shares.
+     *
+     * @param stdClass $round The round.
+     * @return bool
+     */
+    protected static function silence_counts(stdClass $round): bool {
+        global $DB;
+        return $DB->get_field('contribution', 'missingrater', ['id' => $round->contributionid ?? 0]) === scores::MISSING_EQUAL;
+    }
+
+    /**
      * The flat raters and the flat teams of some cards.
      *
      * @param stdClass $round The round.
@@ -97,29 +108,47 @@ class flatshares extends check_base {
     public function run(stdClass $round, array $teams): array {
         $threshold = $this->threshold($round);
         $share = checks::setting('integrity_flatshares_team');
+        $current = current_rules::has($round);
+        $lead = $current && (string)$round->roundtype === 'lead';
+        $silencecounts = $current && self::silence_counts($round);
+        $guarded = itemised::guards($round);
         $out = [];
         foreach ($teams as $groupid => $team) {
             $byteam = [];
+            $lists = [];
             foreach ($team->raters() as $raterid) {
-                // The spread as the round's method measures it (G2-16): the same for a scale at any level and size.
+                $teamid = self::across($round) ? $team->team_of($raterid) : (int)$groupid;
+                $lists[$teamid] = ($lists[$teamid] ?? 0) + 1;
+                // The spread as the round's method measures it: the same for a scale at any level and size.
                 $spread = $team->spread($raterid);
                 if ($spread === null) {
                     continue;
                 }
-                $teamid = self::across($round) ? $team->team_of($raterid) : (int)$groupid;
                 $byteam[$teamid][$raterid] = $spread <= $threshold + 0.000001;
                 if ($byteam[$teamid][$raterid]) {
                     $identity = ['rater' => $raterid, 'card' => (int)$groupid];
-                    $out[] = $this->flag(self::WARN, [$raterid], $teamid, $identity + ['spread' => round($spread, 2),
-                        'threshold' => $threshold], $identity);
+                    $out[] = $this->flag($lead ? self::HIGH : self::WARN, [$raterid], $teamid, $identity + [
+                        'spread' => round($spread, 2), 'threshold' => $threshold] + ($lead ? ['lead' => 1] : []), $identity);
+                }
+            }
+            $silent = [];
+            foreach ($silencecounts ? $team->silent : [] as $raterid => $people) {
+                if (count($people) >= 2) {
+                    $teamid = self::across($round) ? $team->team_of((int)$raterid) : (int)$groupid;
+                    $byteam[$teamid] = $byteam[$teamid] ?? [];
+                    $silent[$teamid][] = (int)$raterid;
                 }
             }
             foreach ($byteam as $teamid => $raters) {
-                $flat = array_keys(array_filter($raters));
-                if (count($raters) >= 2 && count($flat) * 100 >= $share * count($raters)) {
+                $unread = $guarded && ($lists[$teamid] ?? 0) === 1;
+                $flat = $unread ? [] : array_keys(array_filter($raters));
+                $quiet = $silent[$teamid] ?? [];
+                $of = count($raters) + count($quiet);
+                if ($of >= 2 && (count($flat) + count($quiet)) * 100 >= $share * $of) {
                     $identity = ['card' => (int)$groupid, 'team' => (int)$teamid];
                     $out[] = $this->flag(self::HIGH, $flat, (int)$teamid, $identity + ['raters' => $flat,
-                        'count' => count($flat), 'of' => count($raters)], $identity);
+                        'count' => count($flat), 'of' => $of] + ($quiet ? ['silent' => count($quiet)] : [])
+                        + ($unread ? ['unread' => 1] : []), $identity);
                 }
             }
         }

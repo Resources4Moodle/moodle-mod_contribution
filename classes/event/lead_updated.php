@@ -17,8 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * A teacher set or removed a team lead flag (finding C16; docs/DECISIONS.md, M3-03). The related user
- * is the person flagged; "other" holds the team (groupid) and the action (set or unset).
+ * A teacher set or removed a team lead flag.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -110,7 +109,7 @@ class lead_updated extends \core\event\base {
     }
 
     /**
-     * Restore mapping of the object: lead flags travel with user data only (M7), so not mapped yet.
+     * Restore mapping of the object: lead flags travel with user data only, so not mapped yet.
      *
      * @return array
      */

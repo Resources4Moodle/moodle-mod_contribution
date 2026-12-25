@@ -19,15 +19,7 @@ namespace mod_contribution\local\rating;
 use stdClass;
 
 /**
- * The server's check of a rater's ratings (Section 8.3; the server decides, D5). Whatever the path,
- * page, web service or command line, ratings come here as values, "couldn't observe" marks and texts.
- *
- * Always checked: every value, mark and text belongs to a pair of this rater in this round and to a
- * criterion of the round; "couldn't observe" is allowed and within its cap; the method's own rules for
- * values that can never be right (a tie in an ordered list, a value out of range). On submission also:
- * everyone not marked has a value for every criterion; the method's complete rules (permutation, totals,
- * gaps); justifications where the rater's policy asks for them, long enough after trimming and removing
- * tags; and, when the round asks what each person did well, that text for everyone rated but the rater.
+ * The server's check of a rater's ratings (the server decides).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -45,8 +37,8 @@ class ranking_validator {
      * @param int[] $notobserved Allocation ids marked "couldn't observe".
      * @param array $texts allocationid => {justification, feedback: [prompt => text]}.
      * @param bool $complete True on submission, false for a draft.
-     * @param extras|null $extras The evidence answers, nominations and reasons (SPEC 23.3 to 23.5), or null when the caller
-     *     sends none (they are then checked as given nothing).
+     * @param extras|null $extras The evidence answers, nominations and reasons, or null when the caller sends none
+     *     (they are then checked as given nothing).
      * @return stdClass[] Errors {key ("general", "card:<card key>", "row:<allocation id>", "flat:<card key>" or
      *     "nominations"), message}; none when right.
      */
@@ -175,8 +167,8 @@ class ranking_validator {
                     'name' => $row->label, 'min' => max(1, $task->policy->justifymin)]));
             }
         }
-        // What each person did well, when the round asks (P7): everyone rated but oneself and those marked
-        // "couldn't observe".
+        // What each person did well, when the round asks: everyone rated but oneself and those marked "couldn't
+        // observe".
         if (!empty($task->policy->welldone)) {
             foreach ($stored as $allocationid => $item) {
                 if ($item->row->isself || isset($skip[$item->row->key])) {
@@ -197,9 +189,9 @@ class ranking_validator {
     }
 
     /**
-     * The checks of evidence first and of the moment of rating on submission (SPEC 23.3 to 23.5): every question
-     * answered about everyone rated, the nominations made, a reason for each person whose points differ from the
-     * proposal beyond the tolerance, and a line confirming a level or nearly level split.
+     * The checks of evidence first and of the moment of rating on submission: every question answered about everyone
+     * rated, the nominations made, a reason for each person whose points differ from the proposal beyond the tolerance,
+     * and a line confirming a level or nearly level split.
      *
      * @param task $task The task.
      * @param array $values criterionid => [row key => value], "couldn't observe" removed.
@@ -267,8 +259,8 @@ class ranking_validator {
     }
 
     /**
-     * The rows of a task that need a justification for given values, by the rater's policy (for the
-     * page's "required" marks and progress line).
+     * The rows of a task that need a justification for given values, by the rater's policy (for the page's "required"
+     * marks and progress line).
      *
      * @param task $task The task.
      * @param array $values criterionid => [row key => value].

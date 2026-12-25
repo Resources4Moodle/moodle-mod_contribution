@@ -17,11 +17,7 @@
 namespace mod_contribution\local\curriculum;
 
 /**
- * Callbacks of hooks other plugins dispatch (db/hooks.php). The Curriculum Store asks, before it retires or
- * deletes a syllabus record, whether a consumer uses it; this activity answers always, with the number of
- * outcome tags made under the record's revisions, so a record is never removed under them.
- *
- * Without the Curriculum Store the hook is never dispatched and this class is never loaded.
+ * Callbacks of hooks other plugins dispatch (db/hooks.php).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

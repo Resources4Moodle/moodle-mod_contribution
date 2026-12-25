@@ -23,13 +23,9 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * The outcome tags of a round (M4.1, CS1 to CS7): for the round and for each of its criteria, the tags it
- * has (kept or taken away, each with its share) and a few rows to add entries of the course's curriculum,
- * grouped by level with course outcomes first; whether students see the outcomes; and, once the round's
- * results are released, the reason for a change (CS6).
- *
- * Custom data: cmid, roundid, items (key => {criterionid, name, inherits (bool)}), tags (key => rows of the
- * item), options (grouped entries for selectgroups, empty without a curriculum), locked (bool), showoutcomes.
+ * The outcome tags of a round: for the round and for each of its criteria, the tags it has (kept or taken away, each
+ * with its share) and a few rows to add entries of the course's curriculum, grouped by level with course outcomes
+ * first; whether students see the outcomes; and, once the round's results are released, the reason for a change.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -70,7 +66,8 @@ class tags_form extends \moodleform {
             foreach (array_values($rows) as $index => $row) {
                 $status = $row->status === tags::OK ? '' : ' (' . get_string('tagstatus_' . $row->status, 'mod_contribution') . ')';
                 $group = [
-                    // A plain tick box: unticked it sends nothing, and a form shown again (a reason missing) keeps it unticked.
+                    // A plain tick box: unticked it sends nothing, and a form shown again (a reason missing) keeps it
+                    // unticked.
                     $mform->createElement('checkbox', 'keep_' . $key . '_' . $index, '', get_string(
                         'tags_keep',
                         'mod_contribution'
@@ -169,7 +166,7 @@ class tags_form extends \moodleform {
     }
 
     /**
-     * Checks the shares of every item (CS4) and the reason once the round is released (CS6).
+     * Checks the shares of every item and the reason once the round is released.
      *
      * @param array $data Submitted values.
      * @param array $files Submitted files.

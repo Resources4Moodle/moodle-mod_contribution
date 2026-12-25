@@ -17,12 +17,11 @@
 namespace mod_contribution\local\integrity;
 
 /**
- * The statistics of the integrity checks (Section 11): Kendall's tau-b, Spearman's rho and Kendall's W, and the
- * trigram similarity of justifications with the search for similar pairs.
+ * The statistics of the integrity checks: Kendall's tau-b, Spearman's rho and Kendall's W, and the trigram similarity
+ * of justifications with the search for similar pairs.
  *
- * The rank statistics take scores keyed by person (higher is better) and use the people both lists have. Each keeps
- * its work bounded at the SPEC 18.6 scale: Kendall's W compares a bounded number of pairs of raters on a large card,
- * and the similar pairs are found without comparing every pair of texts.
+ * Each keeps its work bounded scale: Kendall's W compares a bounded number of pairs of raters on a large card, and the
+ * similar pairs are found without comparing every pair of texts.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -72,9 +71,9 @@ class stats {
     }
 
     /**
-     * Spearman's rho of two lists of scores over the people both have (the correlation of their ranks, equal
-     * scores sharing the mean of their ranks): from -1 to 1; null with fewer than three people or when either
-     * list gives everyone the same score.
+     * Spearman's rho of two lists of scores over the people both have (the correlation of their ranks, equal scores
+     * sharing the mean of their ranks): from -1 to 1; null with fewer than three people or when either list gives
+     * everyone the same score.
      *
      * @param array $x person => score.
      * @param array $y person => score.
@@ -100,7 +99,7 @@ class stats {
         return $sxx > 0 && $syy > 0 ? $sxy / sqrt($sxx * $syy) : null;
     }
 
-    /** @var int Up to this many raters every pair is compared for Kendall's W; above it, PAIRS_MAX pairs (Section 18.6). */
+    /** @var int Up to this many raters every pair is compared for Kendall's W; above it, PAIRS_MAX pairs. */
     const PAIRWISE_RATERS = 30;
 
     /** @var int About how many pairs of raters Kendall's W compares on a card of more than PAIRWISE_RATERS raters. */
@@ -136,8 +135,7 @@ class stats {
     /**
      * Kendall's W of a team's raters, from their mean pairwise Spearman's rho, W = ((m - 1) * mean rho + 1) / m, which
      * allows for raters who did not rate everyone (each pair over the people both rated): from 0 (no agreement) to 1
-     * (the same order); null when fewer than two pairs of raters can be compared. On a card of more than
-     * PAIRWISE_RATERS raters the mean is taken over the pairs of rater_pairs().
+     * (the same order); null when fewer than two pairs of raters can be compared.
      *
      * @param array[] $lists rater => [person => score].
      * @return float|null
@@ -233,8 +231,7 @@ class stats {
      * The pairs of sets whose Jaccard index reaches a threshold, without comparing every pair: the sets are taken from
      * the smallest, each indexed by the prefix of its trigrams in the order of the rarest first, and a set is compared
      * only with those sharing a trigram of its prefix and not too small to reach the threshold (prefix filtering; two
-     * sets with an index of at least t share a trigram of their prefixes of length |s| - ceil(t |s|) + 1). With a
-     * threshold of 0 or less every pair is compared.
+     * sets with an index of at least t share a trigram of their prefixes of length |s| - ceil(t |s|) + 1).
      *
      * @param array[] $sets id => [trigram => true].
      * @param float $min The threshold.
@@ -290,7 +287,7 @@ class stats {
     }
 
     /**
-     * The reliability of a rater (Section 11): (tau + 1) / 2 kept within 0.1 and 1.
+     * The reliability of a rater: (tau + 1) / 2 kept within 0.1 and 1.
      *
      * @param float $tau The rater's Kendall's tau with the team's shared order.
      * @return float

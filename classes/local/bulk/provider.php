@@ -22,12 +22,9 @@ use moodle_url;
 use stdClass;
 
 /**
- * The items of one page that a teacher acts on many at a time (SPEC 23.11, the owner's "a bulk action (check boxes,
- * filters) will speed up the administration of courses"): what the page lists with its filters, the actions the teacher
- * may take, each item's own check (capability, group limits, state) and the action on one item through the page's own
- * single action, so every item logs its own event and nothing a single action would refuse is done.
- *
- * Each page has its provider in this namespace; local\bulk\runner runs an action over a selection.
+ * The items of one page that a teacher acts on many at a time: what the page lists with its filters, the actions the
+ * teacher may take, each item's own check (capability, group limits, state) and the action on one item through the
+ * page's own single action, so every item logs its own event and nothing a single action would refuse is done.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -235,7 +232,8 @@ abstract class provider {
     abstract public function actions(): array;
 
     /**
-     * Why an action's values are refused before any item is touched (a note or a value missing or out of range), or null.
+     * Why an action's values are refused before any item is touched (a note or a value missing or out of range), or
+     * null.
      *
      * @param string $action The action.
      * @param array $params note, value and the values of the action's form.

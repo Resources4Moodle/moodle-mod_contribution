@@ -17,7 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * A teacher marked a person's result as reviewed (M4.1): looked at it and its flags, and accepts it.
+ * A teacher marked a person's result as reviewed: looked at it and its flags, and accepts it.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

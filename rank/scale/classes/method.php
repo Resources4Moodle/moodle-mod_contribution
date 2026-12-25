@@ -20,15 +20,19 @@ use mod_contribution\rank\method_base;
 use stdClass;
 
 /**
- * Rating each criterion on a scale (decision D12, as WebPA and similar tools do): for every criterion
- * of the round, the rater gives each person a step from 1 to the number of steps. People are rated
- * one by one, so two people may get the same step (docs/DECISIONS.md, M3-06).
+ * Rating each criterion on a scale (as WebPA and similar tools do): for every criterion of the round, the rater gives
+ * each person a step from 1 to the number of steps.
  *
  * @package    contributionrank_scale
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class method extends method_base {
+    /** @var string Everyone may get the same step on every criterion. */
+    const LEVEL_ALLOWED = 'allowed';
+    /** @var string Not everyone the same on every criterion. */
+    const LEVEL_NOTALL = 'notall';
+
     /**
      * Fourth in lists.
      *
@@ -48,7 +52,7 @@ class method extends method_base {
     }
 
     /**
-     * Each person is placed on the scale on their own (the review mark's class pool may compare them, R103-B-36).
+     * Each person is placed on the scale on their own (the review mark's class pool may compare them).
      *
      * @return bool
      */
@@ -57,12 +61,85 @@ class method extends method_base {
     }
 
     /**
-     * The number of steps (2 to 10, default 5).
+     * The number of steps (2 to 10, default 5), the rule on level ratings and whether a level card asks for a
+     * confirmation.
      *
      * @return \stdClass[]
      */
     public function get_settings(): array {
-        return ['steps' => self::int_setting(5, 2, 10)];
+        return [
+            'steps' => self::int_setting(5, 2, 10),
+            'levelrule' => self::select_setting(self::LEVEL_NOTALL, [self::LEVEL_ALLOWED, self::LEVEL_NOTALL]),
+            'confirmlevel' => self::bool_setting(true),
+        ];
+    }
+
+    /**
+     * A configuration made before release 1.0.5 (a stored round, a backup, a template) names its steps and no rule:
+     * level ratings are allowed and nothing is asked, as those rounds had it.
+     *
+     * @param array $config As stored.
+     * @return array
+     */
+    protected function read_older_config(array $config): array {
+        if (array_key_exists('steps', $config) && !array_key_exists('levelrule', $config)) {
+            $config += ['levelrule' => self::LEVEL_ALLOWED, 'confirmlevel' => 0];
+        }
+        return $config;
+    }
+
+    /**
+     * The rules of a new scale round an older configuration does not have: the rule on level ratings and the confirm
+     * step.
+     *
+     * @param array $config The configuration, complete.
+     * @return stdClass[] key => {set, text}
+     */
+    public function newer_rules(array $config): array {
+        $new = $this->normalise_config([]);
+        $out = [];
+        if ($config['levelrule'] !== self::LEVEL_NOTALL && $new['levelrule'] === self::LEVEL_NOTALL) {
+            $out['levelrule'] = (object)['set' => ['levelrule' => self::LEVEL_NOTALL],
+                'text' => get_string('newrule_levelrule', 'contributionrank_scale')];
+        }
+        if (!$config['confirmlevel'] && $new['confirmlevel']) {
+            $out['confirmlevel'] = (object)['set' => ['confirmlevel' => 1],
+                'text' => get_string('newrule_confirmlevel', 'contributionrank_scale')];
+        }
+        return $out;
+    }
+
+    /**
+     * Whether a level or nearly level card asks for a confirmation.
+     *
+     * @param array $config The configuration.
+     * @return bool
+     */
+    public function confirms_flat(array $config): bool {
+        return !empty($config['confirmlevel']);
+    }
+
+    /**
+     * Under the rule "not everyone the same on every criterion", a card of two people or more differs on one criterion
+     * at least.
+     *
+     * @param array $config The configuration.
+     * @param stdClass $card The card.
+     * @param array $lists criterionid => [row key => step].
+     * @return string[] Errors.
+     */
+    protected function check_card(array $config, stdClass $card, array $lists): array {
+        if ($config['levelrule'] !== self::LEVEL_NOTALL) {
+            return [];
+        }
+        $people = 0;
+        foreach ($lists as $list) {
+            $people = max($people, count($list));
+            if (count(array_unique(array_map('intval', $list))) > 1) {
+                return [];
+            }
+        }
+        return $people < 2 ? [] : [get_string('err_level', 'contributionrank_scale')];
     }
 
     /**
@@ -86,13 +163,14 @@ class method extends method_base {
     }
 
     /**
-     * The number of steps, for the page.
+     * The number of steps, the rule and the confirm step, for the page.
      *
      * @param array $config The configuration.
      * @return array
      */
     public function export_for_page(array $config): array {
-        return ['steps' => (int)$config['steps']];
+        return ['steps' => (int)$config['steps'], 'levelrule' => (string)$config['levelrule'],
+            'confirmlevel' => (int)!empty($config['confirmlevel'])];
     }
 
     /**

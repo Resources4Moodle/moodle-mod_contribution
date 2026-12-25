@@ -23,14 +23,9 @@ use moodle_url;
 use stdClass;
 
 /**
- * The section "Round dates" of the activity's Settings (SPEC 22.5, DT-1; the network address of 22.9 (c)): for each round,
- * its opening (when it opens on a date), due date and cut-off as date pickers and its required network address, with its
- * overrides and a link to all its settings. Saving the activity saves the changed values through the round API
- * (round_manager::update_round()) with exactly the round dialogue's checks (round_manager::validate(), which holds
- * round_settings::validate() and validate_running()), against the final release date of the same form; every changed
- * round is checked first, and the activity and the rounds are written in one transaction (DECISIONS R103-12).
- *
- * The add form has no rounds yet: the section says they come after saving (or from a template).
+ * The section "Round dates" of the activity's Settings (the network address of 22.9 (c)): for each round, its opening
+ * (when it opens on a date), due date and cut-off as date pickers and its required network address, with its overrides
+ * and a link to all its settings.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -145,7 +140,7 @@ class round_dates {
                 }
             }
             if ($finished && $editable) {
-                // A finished round's dates are shown, not changed (F-2): the way to more time beside them.
+                // A finished round's dates are shown, not changed: the way to more time beside them.
                 $note = $round->status === lifecycle::CLOSED ? get_string('rounddates_finished_closed', 'mod_contribution')
                     : get_string('rounddates_finished_done', 'mod_contribution');
                 if (features::can('round_reopen', $contribution, $cm, context_module::instance($cm->id), (int)$USER->id, $round)) {
@@ -193,8 +188,8 @@ class round_dates {
     }
 
     /**
-     * The changes the submitted form makes to the rounds the person may change: by round, the fields whose value differs
-     * from the stored one (dates to the minute, as the pickers give them; the network address once normalised).
+     * The changes the submitted form makes to the rounds the person may change: by round, the fields whose value
+     * differs from the stored one (dates to the minute, as the pickers give them; the network address once normalised).
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.
@@ -210,7 +205,7 @@ class round_dates {
             foreach (self::FIELDS as $key => $field) {
                 $element = self::element($key, $id);
                 $unset = $field !== 'subnet' && !(int)$round->$field;
-                // A finished round's dates are not changed here (F-2): reopening it gives new ones.
+                // A finished round's dates are not changed here: reopening it gives new ones.
                 $frozen = $field !== 'subnet' && calculation\engine::finished($round);
                 $notdate = $key === 'open' && $round->opentrigger !== 'date';
                 if (!array_key_exists($element, $data) || $unset || $frozen || $notdate) {
@@ -236,9 +231,8 @@ class round_dates {
     }
 
     /**
-     * Checks the changes with the round dialogue's checks (round_manager::validate()), against the activity's final
-     * release date as the form sets it, and gives each error at its element. An error of another field of the round is
-     * given at its due date.
+     * Checks the changes with the round dialogue's checks (round_manager:validate()), against the activity's final
+     * release date as the form sets it, and gives each error at its element.
      *
      * @param stdClass $contribution The activity (with the final release date the form sets).
      * @param array $changes As changes() gives them.
@@ -259,8 +253,8 @@ class round_dates {
     }
 
     /**
-     * Saves the changes through the round API, each with the dialogue's checks: events, calendar and reminders follow as
-     * for the dialogue. The caller holds the transaction that also writes the activity.
+     * Saves the changes through the round API, each with the dialogue's checks: events, calendar and reminders follow
+     * as for the dialogue.
      *
      * @param stdClass $contribution The activity, as saved.
      * @param array $changes As changes() gives them.

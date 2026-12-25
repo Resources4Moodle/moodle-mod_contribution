@@ -20,20 +20,8 @@ use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * What a round does to someone who missed, or was late in, an earlier round (Section 6.4, decision D7:
- * the teacher decides, per earlier round, in the round's Dependencies section).
- *
- * | missed the earlier round | late in it |
- * |---|---|
- * | allow normally (the default) | allow normally |
- * | allow, with an extra penalty | allow, with an extra penalty |
- * | block from this round (not required; their ratings are not collected) | |
- * | allow to rate, but hide their own results from this round | |
- *
- * "Missed" is the effective status missed in the earlier round (or a low-quality submission treated as
- * missed); excused is never missed. Blocking is worked out when the round opens and again on each page
- * load, from the statuses as they are then. A dependency penalty is a percentage of the contribution grade
- * in the dependent round, inside the total penalty cap.
+ * What a round does to someone who missed, or was late in, an earlier round (per earlier round, in the round's
+ * Dependencies section).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -50,8 +38,7 @@ class dependencies {
     const EXCLUDERESULTS = 'excluderesults';
 
     /**
-     * The dependencies of a round on earlier rounds, with the earlier rounds. A dependency on a disabled earlier
-     * round is ignored: that round no longer counts, so it blocks, penalises and hides nothing (audit item #18).
+     * The dependencies of a round on earlier rounds, with the earlier rounds.
      *
      * @param stdClass $round The dependent round.
      * @return stdClass[] dependsonid => {dep (the row), earlier (the round)}
@@ -79,9 +66,8 @@ class dependencies {
      * @param stdClass $round The dependent round.
      * @param int[] $userids The raters.
      * @param int|null $now The time.
-     * @return stdClass[] userid => {blocked (earlier round id or 0), hidesresults (earlier round id or 0),
-     *     penalties: [{roundid (the earlier round), kind (missed or late), value (percent)}]}; only people a
-     *     dependency touches.
+     * @return stdClass[] userid => {blocked (earlier round id or 0), hidesresults (earlier round id or 0), penalties:
+     *     [{roundid (the earlier round), kind (missed or late), value (percent)}]}; only people a dependency touches.
      */
     public static function for_raters(stdClass $round, array $userids, ?int $now = null): array {
         $deps = self::of_round($round);
@@ -127,8 +113,7 @@ class dependencies {
     }
 
     /**
-     * The earlier round that blocks someone from a round, or null (Section 6.4: "You can't take part in this
-     * round because you didn't submit Round A").
+     * The earlier round that blocks someone from a round, or null.
      *
      * @param stdClass $round The dependent round.
      * @param int $userid The person.
@@ -144,8 +129,8 @@ class dependencies {
     }
 
     /**
-     * Brings the statuses of the rounds that depend on a round in step after a change in it (a status
-     * set to missed, an excusal): a block applies or lifts.
+     * Brings the statuses of the rounds that depend on a round in step after a change in it (a status set to missed, an
+     * excusal): a block applies or lifts.
      *
      * @param stdClass $round The earlier round.
      * @param int[]|null $userids The people concerned, or null for everyone.

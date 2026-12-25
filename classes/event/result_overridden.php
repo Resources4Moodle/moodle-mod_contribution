@@ -17,9 +17,8 @@
 namespace mod_contribution\event;
 
 /**
- * A teacher changed a person's result (M4.1): adjusted the factor, set the grade, left one rating out or
- * counted it again, or took an override away. "other" holds the target (factor, grade, excluderating),
- * the round (0 for the activity's result) and the status of the row (applied, or removed).
+ * A teacher changed a person's result: adjusted the factor, set the grade, left one rating out or counted it again, or
+ * took an override away.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

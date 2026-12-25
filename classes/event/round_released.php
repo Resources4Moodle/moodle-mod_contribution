@@ -17,8 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * A round's results were released (Section 12.3): students see them and the activity's grade includes
- * them. "final" in other is 1 when the activity's one final release released it.
+ * A round's results were released: students see them and the activity's grade includes them.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -43,8 +42,12 @@ class round_released extends round_base_event {
      * @return string
      */
     public function get_description() {
-        return "The user with id '{$this->userid}' released the results of the round with id '{$this->objectid}' of the " .
-            "Contribution 360 activity with course module id '{$this->contextinstanceid}'.";
+        $teams = fn(string $key) => implode(', ', array_map('intval', (array)($this->other[$key] ?? [])));
+        $what = $teams('freedteams') === '' ? 'the results'
+            : 'the results held back of the teams with ids ' . $teams('freedteams');
+        $but = $teams('heldteams') === '' ? '' : ' The results of the teams with ids ' . $teams('heldteams') . ' were held back.';
+        return "The user with id '{$this->userid}' released {$what} of the round with id '{$this->objectid}' of the " .
+            "Contribution 360 activity with course module id '{$this->contextinstanceid}'." . $but;
     }
 
     /**

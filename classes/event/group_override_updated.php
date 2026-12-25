@@ -17,7 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * A teacher changed a team override of a round's dates (SPEC 22.8), as quiz's group_override_updated.
+ * A teacher changed a team override of a round's dates, as quiz's group_override_updated.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

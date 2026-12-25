@@ -17,11 +17,6 @@
 /**
  * Upgrade steps for mod_contribution.
  *
- * Version 2026112301 (order R1) is the schema baseline: no step reaches below it. From milestone M3
- * on, every schema change is a step here (docs/DECISIONS.md, M3-01), written with XMLDB and DML
- * only, never with the plugin's own classes, so that a step means the same whatever the code
- * around it becomes.
- *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -38,9 +33,9 @@ function xmldb_contribution_upgrade($oldversion) {
     $dbman = $DB->get_manager();
 
     if ($oldversion < 2026112500) {
-        // M3: the tables of the rating page get their shape, and two audit findings their columns.
+        // The tables of the rating page get their shape.
 
-        // Team leads: who set a flag, and when (finding C16).
+        // Team leads: who set a flag, and when.
         $table = new xmldb_table('contribution_leads');
         $field = new xmldb_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'userid');
         if (!$dbman->field_exists($table, $field)) {
@@ -54,14 +49,14 @@ function xmldb_contribution_upgrade($oldversion) {
             $dbman->add_key($table, new xmldb_key('usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']));
         }
 
-        // Snapshot: whether a person's team came from the groups or from a teacher's move (finding C14).
+        // Snapshot: whether a person's team came from the groups or from a teacher's move.
         $table = new xmldb_table('contribution_snapshot');
         $field = new xmldb_field('source', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'groups', 'state');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
 
-        // Ratings: the size of the list a position or points belong to; moderation comes back in M6.
+        // Ratings: the size of the list a position or points belong to; the moderation fields go for now.
         $table = new xmldb_table('contribution_rating');
         $field = new xmldb_field('outof', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'value');
         if (!$dbman->field_exists($table, $field)) {
@@ -74,7 +69,7 @@ function xmldb_contribution_upgrade($oldversion) {
             }
         }
 
-        // Submissions: the quality check's reasons come back in M5.
+        // Submissions: the quality check's reasons go for now.
         $table = new xmldb_table('contribution_submission');
         $field = new xmldb_field('qualityflags');
         if ($dbman->field_exists($table, $field)) {
@@ -85,22 +80,21 @@ function xmldb_contribution_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026112600) {
-        // M3.1: two round settings and the stored preview of rounds that have not opened.
+        // Two round settings and the stored preview of rounds that have not opened.
 
-        // Mutual grading between teams (D24). Rounds made before the switch keep rating both ways,
-        // so the column comes with 1 for every existing round; new rounds take the site default.
+        // Mutual grading between teams.
         $table = new xmldb_table('contribution_round');
         $field = new xmldb_field('allowmutual', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '1', 'leadpolicy');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        // Notices of new people to rate (D23), off unless the teacher turns them on.
+        // Notices of new people to rate, off unless the teacher turns them on.
         $field = new xmldb_field('notifynewpairs', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '0', 'allowmutual');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
 
-        // The preview's pairs (D21): report builder reads SQL, so the allocator's preview is stored.
+        // The preview's pairs: report builder reads SQL, so the allocator's preview is stored.
         $table = new xmldb_table('contribution_preview');
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
         $table->add_field('roundid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
@@ -144,10 +138,10 @@ function xmldb_contribution_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026112605) {
-        // M4: calculation, gradebook and completion settings, the shape of the results, and team grades.
+        // Calculation, gradebook and completion settings, the shape of the results, and team grades.
 
-        // The activity: the calculator's formula and settings, what a missing rater counts as, and the
-        // completion rules of Section 15.1 (brought forward from M7; the acknowledgement waits for M6).
+        // The activity: the calculator's formula and settings, what a missing rater counts as, and the completion
+        // rules.
         $table = new xmldb_table('contribution');
         $fields = [
             new xmldb_field('calcformula', XMLDB_TYPE_TEXT, null, null, null, null, null, 'calculator'),
@@ -176,8 +170,7 @@ function xmldb_contribution_upgrade($oldversion) {
             }
         }
 
-        // Results: the person's team, the grade before penalties, review flags, and a state that M4.1
-        // extends (reviewed, adjudicated) without reshaping the table. Nothing wrote results before M4.
+        // Results: the person's team, the grade before penalties, review flags, and a state.
         $table = new xmldb_table('contribution_result');
         $fields = [
             new xmldb_field('groupid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'userid'),
@@ -210,9 +203,7 @@ function xmldb_contribution_upgrade($oldversion) {
             $dbman->create_table($table);
         }
 
-        // Equal points (D27) are a setting of the points method, off by default. Rounds ranked by points
-        // before the setting existed keep refusing equal points even if the site's default changes later,
-        // so the setting is written into their stored configuration.
+        // Equal points are a setting of the points method, off by default.
         $rounds = $DB->get_recordset('contribution_round', ['rankmethod' => 'points'], 'id', 'id, rankconfig');
         foreach ($rounds as $round) {
             $config = json_decode((string)$round->rankconfig, true);
@@ -228,14 +219,12 @@ function xmldb_contribution_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026112800) {
-        // M4.1: new rounds start with "Changes after submitting" set to "Not allowed" (the owner's answer to
-        // M4-OI-5). Existing rounds keep the value they hold: only the column's default changes.
+        // New rounds start with "Changes after submitting" set to "Not allowed".
         $table = new xmldb_table('contribution_round');
         $field = new xmldb_field('editafter', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'locked', 'calibrationformat');
         $dbman->change_field_default($table, $field);
-        // The site default for new rounds: a site still holding the old shipped value ("Until the due date")
-        // gets the new one; no version with the old default was published, so no site chose it. A site that
-        // chose "Until the cut-off" keeps it.
+        // The site default for new rounds: a site still holding the old shipped value ("Until the due date") gets the
+        // new one; no version with the old default was published, so no site chose it.
         if (get_config('mod_contribution', 'editafter') === 'untildue') {
             set_config('editafter', 'locked', 'mod_contribution');
         }
@@ -243,10 +232,7 @@ function xmldb_contribution_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026112801) {
-        // M4.1: review and adjudication. The activity's review threshold (a combined factor before the limits
-        // below it is flagged) and the days after release before a result can be adjudicated; results keep
-        // what a calculation gave for an adjudicated result when it differs. contribution_override gets its
-        // first writer (the record of changes) without a change of shape.
+        // Review and adjudication.
         $table = new xmldb_table('contribution');
         $fields = [
             new xmldb_field('reviewbelow', XMLDB_TYPE_NUMBER, '5, 2', null, XMLDB_NOTNULL, null, '0.75', 'hardreleasedate'),
@@ -266,7 +252,7 @@ function xmldb_contribution_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026112802) {
-        // M4.1: outcome tags of rounds and criteria (CS1 to CS7), and whether students see them.
+        // Outcome tags of rounds and criteria, and whether students see them.
         $table = new xmldb_table('contribution_round');
         $field = new xmldb_field('showoutcomes', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '0', 'welldonemin');
         if (!$dbman->field_exists($table, $field)) {
@@ -301,11 +287,7 @@ function xmldb_contribution_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026112803) {
-        // M5: non-participation. The factor cap of P12 and the lead's extra reminder on rounds; the quality check's
-        // reasons on submissions (back from M3); when a reminder went (back from R1); the teacher's note and the
-        // time of the last change on excusals; the partial quality penalty and the factor cap on results. Every
-        // new column holds its default for the rows there are: nothing changes for existing rounds until they are
-        // worked out again.
+        // Non-participation.
         $additions = [
             'contribution_round' => [
                 new xmldb_field('capfactor', XMLDB_TYPE_NUMBER, '6, 3', null, XMLDB_NOTNULL, null, '0', 'showoutcomes'),
@@ -339,11 +321,7 @@ function xmldb_contribution_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026112900) {
-        // M5.1: when the teachers were told that the results could not be released at the final release date
-        // (DECISIONS M5.1-01). "Weight raters by reliability" and "Show position with comments" have no effect before
-        // M6 (audit item #51): they are no longer offered, and stored values go back to off, so nothing starts
-        // weighting when M6 switches them on; their site defaults and flags go. The "Locked" and "Advanced" flags of
-        // the two delays never did anything (#50): they go too.
+        // When the teachers were told that the results could not be released at the final release date.
         $table = new xmldb_table('contribution');
         $field = new xmldb_field('releasenotice', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'appealdays');
         if (!$dbman->field_exists($table, $field)) {
@@ -362,10 +340,7 @@ function xmldb_contribution_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026113000) {
-        // M6: integrity and review. The results page's sections (12.4); who sees the comments about a person, without
-        // the rater's name unless a round says otherwise (M6-D1); an appeal's team and the override it started (13.4);
-        // the moderation history of the comments (12.2 as the owner changed it, M6-D2). Every new column holds its
-        // default for the rows there are.
+        // Integrity and review.
         $additions = [
             'contribution' => [
                 new xmldb_field('showbreakdown', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '1', 'releasenotice'),
@@ -394,7 +369,7 @@ function xmldb_contribution_upgrade($oldversion) {
             ],
             'contribution_flag' => [
                 new xmldb_field('groupid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'timereviewed'),
-                // The teachers' actions on a flag, with who, when and why (Section 11's actions, M6 finish).
+                // The teachers' actions on a flag, with who, when and why.
                 new xmldb_field('actions', XMLDB_TYPE_TEXT, null, null, null, null, null, 'groupid'),
             ],
         ];
@@ -430,9 +405,7 @@ function xmldb_contribution_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026113001) {
-        // M7: Moodle integration. The acknowledgement of released results (12.4 item 5) with its completion rule (15.1),
-        // both off for the activities there are; the templates of an activity's setup (17.2) with the three the plugin
-        // ships; the calendar events of the rounds (15.3), made by core's refresh task after the upgrade.
+        // Moodle integration.
         $additions = [
             new xmldb_field('askack', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '0', 'show360'),
             new xmldb_field('completionack', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '0', 'completionstatement'),
@@ -460,7 +433,7 @@ function xmldb_contribution_upgrade($oldversion) {
             $table->add_index('shipkey', XMLDB_INDEX_NOTUNIQUE, ['shipkey']);
             $dbman->create_table($table);
         }
-        // The shipped site templates (Section 17.2), as on a new install; a template already there is left as it is.
+        // The shipped site templates, as on a new install; a template already there is left as it is.
         \mod_contribution\local\templates\shipped::install();
         // The rounds' calendar events: core's own task makes them through contribution_refresh_events(), after the
         // upgrade, so an upgrade of a large site does not wait for them.
@@ -471,8 +444,7 @@ function xmldb_contribution_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026120300) {
-        // Release 1.0.0 (order QA1): no table changes. QA-05: the completion's "Expect completed on" date of every
-        // activity that has one gets its calendar event, as core's activities make it when they are saved.
+        // Release 1.0.0: no table changes.
         $sql = "SELECT cm.id AS cmid, cm.instance, cm.completionexpected
                   FROM {course_modules} cm
                   JOIN {modules} m ON m.id = cm.module AND m.name = :name
@@ -492,8 +464,7 @@ function xmldb_contribution_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026120310) {
-        // QA-16: the templates of courses deleted before their observer existed: rows whose context is gone. The
-        // site's templates (the system context) are never touched.
+        // The templates of courses deleted before their observer existed: rows whose context is gone.
         $system = (int)$DB->get_field('context', 'id', ['contextlevel' => CONTEXT_SYSTEM]);
         $orphans = $DB->get_fieldset_sql(
             "SELECT t.id
@@ -509,9 +480,8 @@ function xmldb_contribution_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026120803) {
-        // Release 1.0.2, order R102-CLI (SPEC 21.6): the record of entries made on a student's behalf from the command
-        // line. The capability, the settings and the message provider come with the version; the files go in the
-        // activity's own areas.
+        // The capability, the settings and the message provider come with the version; the files go in the activity's
+        // own areas.
         $table = new xmldb_table('contribution_onbehalf');
         if (!$dbman->table_exists($table)) {
             $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
@@ -544,12 +514,8 @@ function xmldb_contribution_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026121000) {
-        // Release 1.0.3, order R103 (SPEC 22.2): overrides of a round's dates per student and per team, in a new table that
-        // starts empty. The approved extensions stay rows of contribution_excusal and are read as 1.0.2 read them
-        // (DECISIONS R103-22), so no date and no status changes, and no round, pair, submission, rating or result. The
-        // step uses plain database calls only, never the plugin's classes (F-4). The capability manageoverrides comes
-        // with the version, cloned from manageexcusals (R103-09). The round's required network address (SPEC 22.9)
-        // starts empty (null): no restriction, as every round had.
+        // The approved extensions stay rows of contribution_excusal and are read as 1.0.2 read them, so no date and no
+        // status changes, and no round, pair, submission, rating or result.
         $table = new xmldb_table('contribution_round');
         $field = new xmldb_field('subnet', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'timemodified');
         if (!$dbman->field_exists($table, $field)) {
@@ -583,11 +549,7 @@ function xmldb_contribution_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026121001) {
-        // Release 1.0.3, part B, order R103-B (SPEC 23.13, 23.14): evidence questions, answers, nominations and decisions in
-        // new tables that start empty; new columns whose defaults are today's behaviour (justifications shown as before,
-        // a privacy minimum of 1, no nominations, no review weighting, no distribution for students); and every stored
-        // configuration of the points method written out with the rules of SPEC 23.6, mapped from allowequal exactly
-        // (R103-B-09). Plain database calls only: a later change of a class cannot break this step.
+        // Plain database calls only: a later change of a class cannot break this step.
         $add = function (string $tablename, xmldb_field $field) use ($dbman): void {
             $table = new xmldb_table($tablename);
             if (!$dbman->field_exists($table, $field)) {
@@ -774,8 +736,7 @@ function xmldb_contribution_upgrade($oldversion) {
             $dbman->create_table($table);
         }
 
-        // The points method's rules (SPEC 23.6): each stored configuration keeps its meaning. A configuration without
-        // values took the site's defaults, which are read here as they were stored before this release.
+        // The points method's rules: each stored configuration keeps its meaning.
         $site = get_config('contributionrank_points');
         $legacy = [
             'total' => isset($site->total) && is_numeric($site->total) ? (int)$site->total : 100,
@@ -802,8 +763,8 @@ function xmldb_contribution_upgrade($oldversion) {
             $DB->set_field('contribution_round', 'rankconfig', json_encode($new), ['id' => $row->id]);
         }
         $rows->close();
-        // A site that locked "equal points" keeps its locked choice as the new rule; otherwise new rounds take the frozen
-        // default "ties allowed, but not everyone equal".
+        // A site that locked "equal points" keeps its locked choice as the new rule; otherwise new rounds take the
+        // frozen default "ties allowed, but not everyone equal".
         if (!empty($site->allowequal_locked)) {
             set_config('equalrule', !empty($site->allowequal) ? 'allowed' : 'noties', 'contributionrank_points');
             set_config('equalrule_locked', 1, 'contributionrank_points');
@@ -812,8 +773,7 @@ function xmldb_contribution_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026121002) {
-        // Release 1.0.3, part B, amendment RB-11b (SPEC 23.9): the cross-team review mark's settings, each with a default
-        // that changes nothing while the review weight stays at 0 (the default of every activity). Plain database calls.
+        // Plain database calls.
         $table = new xmldb_table('contribution');
         $fields = [
             new xmldb_field('reviewpool', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, 'team', 'showdistribution'),
@@ -831,15 +791,15 @@ function xmldb_contribution_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026121003) {
-        // Release 1.0.3, part B, the acceptance reviews' fixes (SPEC 23.15, R103-B-35): each round's switch "Used for the
-        // review mark", on for every round (only cross-team rounds have reviews), which keeps every review mark as it was.
+        // Release 1.0.3, part B, the acceptance reviews' fixes: each round's switch "Used for the review mark", on for
+        // every round (only cross-team rounds have reviews), which keeps every review mark as it was.
         $table = new xmldb_table('contribution_round');
         $field = new xmldb_field('reviewmark', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '1', 'nominations');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        // The favour check measures in shares of an equal share, without the rater's own spread (R103-B-37): its old
-        // threshold goes, and a least difference still at its old default takes the new one.
+        // The favour check measures in shares of an equal share, without the rater's own spread: its old threshold
+        // goes, and a least difference still at its old default takes the new one.
         unset_config('integrity_favour_min', 'mod_contribution');
         if ((string)get_config('mod_contribution', 'integrity_favour_residual') === '0.15') {
             set_config('integrity_favour_residual', 0.4, 'mod_contribution');
@@ -848,11 +808,9 @@ function xmldb_contribution_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026121004) {
-        // Release 1.0.3, part B, the second fixes (SPEC 23.1, R103-B-56): the comment texts each person was shown at the
-        // round's last release, kept per rating, so a comment edited or written after the release waits for the next
-        // one while the shown text stays. Rounds released before release 1.0.3 have no stored seed and keep showing the
-        // texts as they are (R103-B-43): nothing to keep for them. A round released since (a development site's) keeps
-        // the texts submitted by its release. Plain database calls.
+        // Release 1.0.3, part B, the second fixes: the comment texts each person was shown at the round's last release,
+        // kept per rating, so a comment edited or written after the release waits for the next one while the shown text
+        // stays.
         $table = new xmldb_table('contribution_rating');
         $field = new xmldb_field('showntext', XMLDB_TYPE_TEXT, null, null, null, null, null, 'proposalreason');
         if (!$dbman->field_exists($table, $field)) {
@@ -874,6 +832,89 @@ function xmldb_contribution_upgrade($oldversion) {
         }
         $rows->close();
         upgrade_mod_savepoint(true, 2026121004, 'contribution');
+    }
+
+    if ($oldversion < 2026122200) {
+        // Release 1.0.5.
+        $table = new xmldb_table('contribution_round');
+        $field = new xmldb_field('salt', XMLDB_TYPE_CHAR, '64', null, null, null, null, 'reviewmark');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        // The minimum number of raters counts only those who really submitted, in every round but the ones whose
+        // results students have seen: released now, or once and withdrawn since (the seed of the consolidated feedback
+        // and the texts kept at a release stay, since release 1.0.3).
+        $field = new xmldb_field('minreal', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '1', 'salt');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+            $DB->execute(
+                "UPDATE {contribution_round}
+                    SET minreal = 0
+                  WHERE status = 'released' OR releasedtime > 0 OR feedbackseed <> 0
+                        OR id IN (SELECT rs.roundid FROM {contribution_result} rs WHERE rs.state IN ('released', 'adjudicated'))
+                        OR id IN (SELECT s.roundid
+                                    FROM {contribution_submission} s
+                                    JOIN {contribution_rating} rt ON rt.submissionid = s.id
+                                   WHERE rt.showntext IS NOT NULL)"
+            );
+        }
+        // The raters who really submitted, empty for the results stored before (worked out when it is needed).
+        $table = new xmldb_table('contribution_result');
+        $field = new xmldb_field('nreal', XMLDB_TYPE_INTEGER, '4', null, null, null, null, 'pending');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        // The hold at release, off for every activity, and the teams it holds.
+        $table = new xmldb_table('contribution');
+        $field = new xmldb_field('holdflagged', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '0', 'reviewfloormark');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $table = new xmldb_table('contribution_hold');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+            $table->add_field('contributionid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+            $table->add_field('roundid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+            $table->add_field('groupid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('contributionid', XMLDB_KEY_FOREIGN, ['contributionid'], 'contribution', ['id']);
+            $table->add_key('roundid', XMLDB_KEY_FOREIGN, ['roundid'], 'contribution_round', ['id']);
+            $table->add_key('groupid', XMLDB_KEY_FOREIGN, ['groupid'], 'groups', ['id']);
+            $table->add_index('round-group', XMLDB_INDEX_UNIQUE, ['roundid', 'groupid']);
+            $dbman->create_table($table);
+        }
+        // A stored configuration that names a scale's steps and no rule means level ratings are allowed, one that names
+        // a minimum spread and not of what means one of the total.
+        foreach (['scale' => ['steps', 5, []], 'points' => ['minspread', 0, ['allowequal']]] as $name => $of) {
+            [$key, $shipped, $older] = $of;
+            $site = get_config('contributionrank_' . $name, $key);
+            $rows = $DB->get_recordset('contribution_round', ['rankmethod' => $name], 'id', 'id, rankconfig');
+            foreach ($rows as $row) {
+                $config = json_decode((string)$row->rankconfig, true);
+                $config = is_array($config) ? $config : [];
+                if (!array_intersect_key($config, array_flip(array_merge([$key], $older)))) {
+                    $config[$key] = is_numeric($site) ? (int)$site : $shipped;
+                    $DB->set_field('contribution_round', 'rankconfig', json_encode($config), ['id' => $row->id]);
+                }
+            }
+            $rows->close();
+        }
+        // New points rounds start with a small minimum spread of an equal share.
+        $spread = get_config('contributionrank_points', 'minspread');
+        $locked = !empty(get_config('contributionrank_points', 'minspread_locked'));
+        if (get_config('contributionrank_points', 'minspreadof') === false) {
+            if (!$locked && ($spread === false || (string)$spread === '' || (float)$spread == 0)) {
+                set_config('minspread', 30, 'contributionrank_points');
+                set_config('minspreadof', 'share', 'contributionrank_points');
+            } else {
+                set_config('minspreadof', 'total', 'contributionrank_points');
+            }
+        }
+        // The three recommended set-ups join the templates the plugin ships.
+        \mod_contribution\local\templates\shipped::install();
+
+        upgrade_mod_savepoint(true, 2026122200, 'contribution');
     }
 
     return true;

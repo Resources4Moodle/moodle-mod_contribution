@@ -14,10 +14,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Type-to-search for the activity's autocomplete fields (owner's decision D22): asks the server for the
- * people or teams whose name contains what was typed. The select element tells which search it wants
- * with data attributes: data-search ("people" or "teams"), data-cmid, data-roundid and data-scope
- * ("round" or "course", teams only).
+ * Type-to-search for the activity's autocomplete fields: asks the server for the people or teams whose name contains
+ * what was typed.
  *
  * @module     mod_contribution/form_search
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -52,8 +50,8 @@ export const transport = (selector, query, success, failure) => {
     }])[0]
         .then((result) => {
             if (result.matches.length) {
-                // The best matches come first (the whole name, then names that start with the text), so
-                // typing more of the name narrows a long list.
+                // The best matches come first (the whole name, then names that start with the text), so typing more of
+                // the name narrows a long list.
                 success(result.matches);
                 return null;
             }

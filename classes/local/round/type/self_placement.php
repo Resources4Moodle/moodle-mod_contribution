@@ -19,9 +19,8 @@ namespace mod_contribution\local\round\type;
 use mod_contribution\local\round\round_base;
 
 /**
- * The self-placement round (Section 6.1), stored as "self": each student places themselves among
- * their team; feedback only by default. The only type in which a rater may rate themselves. (The
- * class is not called "self", which PHP reserves.)
+ * The self-placement round, stored as "self": each student places themselves among their team; feedback only by
+ * default.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

@@ -21,15 +21,8 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/adminlib.php');
 
 /**
- * A file size setting whose choices always hold its default and the value already stored, whatever the upload limit
- * of the process that builds them (DECISIONS R102-01).
- *
- * Core's list of sizes (get_max_upload_sizes()) keeps only the sizes below the running process's upload limit; on the
- * command line that is often 2 MB, so a default of 10 MB was not a choice, and core's select setting stores nothing
- * that is not a choice: installing or upgrading by the command line never stored the setting. Here the choices are
- * core's list with its "Site upload limit" entry, plus the default and the stored value where core's list lacks them;
- * a size above the site's upload limit says in its label that the site's limit still applies. The choices are built
- * when first needed, not each time the settings tree is built.
+ * A file size setting whose choices always hold its default and the value already stored, whatever the upload limit of
+ * the process that builds them.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

@@ -25,11 +25,9 @@ use moodle_url;
 use stdClass;
 
 /**
- * What the review list (review.php without a person, M4.1) shows above its table: the two tabs (flagged,
- * everyone), the buttons for the whole list (mark every calculated result as reviewed, adjudicate every result
- * that can be, the requests for extensions and excusals) and the notice of the requests waiting. Each button shows
- * exactly when local\features allows its action for the viewer (audit item #21), rendered with the
- * mod_contribution/results_page template.
+ * What the review list (review.php without a person) shows above its table: the two tabs (flagged, everyone), the
+ * buttons for the whole list (mark every calculated result as reviewed, adjudicate every result that can be, the
+ * requests for extensions and excusals) and the notice of the requests waiting.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -84,7 +82,7 @@ class review_list implements renderable, templatable {
             }
         }
         $notices = [];
-        // The moderation of comments and the integrity flags wait in the same review list (Sections 11, 12.2, 13.5, M6).
+        // The moderation of comments and the integrity flags wait in the same review list.
         $entry = moderation_page::review_list_entry($this->contribution, $this->cm, $this->context, $viewer);
         if ($entry) {
             $buttons[] = $entry['button'];
@@ -101,19 +99,19 @@ class review_list implements renderable, templatable {
                 : get_string('flags_title', 'mod_contribution'), 'primary' => $open > 0,
                 'url' => (new moodle_url('/mod/contribution/flags.php', ['id' => $this->cm->id]))->out(false)];
         }
-        // Appeals wait in the same review list (Sections 13.4 and 13.5, M6), with the count in the teacher's groups.
+        // Appeals wait in the same review list, with the count in the teacher's groups.
         $badge = (new appeal_badge($this->contribution, $this->cm, $this->context))->export_for_template($output);
         if ($badge['show']) {
             $buttons[] = ['label' => $badge['tablabel'], 'primary' => $badge['hascount'], 'url' => $badge['url']];
         }
-        // The changes proposed and waiting (Sections 13.3 and 13.5, the review's finding 8), for the teachers who
-        // propose or approve changes, with the count in their groups: primary for those who approve while some wait.
+        // The changes proposed and waiting (the review's finding 8), for the teachers who propose or approve changes,
+        // with the count in their groups: primary for those who approve while some wait.
         $proposed = self::proposals_entry($this->contribution, $this->cm, $this->context, $viewer);
         if ($proposed) {
             $buttons[] = $proposed;
         }
-        // Entries made on students' behalf from the command line (SPEC 21.8), with the disputes waiting in the teacher's
-        // groups: primary for those who decide while some wait.
+        // Entries made on students' behalf from the command line, with the disputes waiting in the teacher's groups:
+        // primary for those who decide while some wait.
         if (features::can('onbehalf', $this->contribution, $this->cm, $this->context, $viewer)) {
             $disputed = \mod_contribution\local\onbehalf\entries::disputed_count(
                 $this->contribution,
@@ -124,13 +122,13 @@ class review_list implements renderable, templatable {
                 'primary' => $disputed > 0 && \mod_contribution\local\onbehalf\entries::may_decide($this->context, $viewer),
                 'url' => (new moodle_url('/mod/contribution/onbehalf.php', ['id' => $this->cm->id]))->out(false)];
         }
-        // The team grades typed in the activity, for who types them (RB-12: a route to enter marks).
+        // The team grades typed in the activity, for who types them.
         if (features::can('teamgrades', $this->contribution, $this->cm, $this->context, $viewer)) {
             $buttons[] = ['label' => get_string('teamgrades_nav', 'mod_contribution'), 'primary' => false,
                 'url' => (new moodle_url('/mod/contribution/results.php', ['id' => $this->cm->id, 'do' => 'teamgrades']))
                     ->out(false)];
         }
-        // Requests for extensions and excusals wait in the same review list (Sections 9.8 and 13.5, M5).
+        // Requests for extensions and excusals wait in the same review list.
         if (features::can('excusal_decide', $this->contribution, $this->cm, $this->context, $viewer)) {
             $waiting = \mod_contribution\local\participation\excusals::pending_count(
                 $this->contribution,
@@ -144,8 +142,8 @@ class review_list implements renderable, templatable {
                 $notices[] = ['text' => get_string($key, 'mod_contribution', $waiting)];
             }
         }
-        // Comments written or edited after their round's release wait for its next release (G2-21, R103-B-56), counted
-        // within the teacher's groups (B-4).
+        // Comments written or edited after their round's release wait for its next release, counted within the
+        // teacher's groups.
         if (features::can('moderation', $this->contribution, $this->cm, $this->context, $viewer)) {
             $held = \mod_contribution\local\moderation\visibility::held(
                 $this->contribution,
@@ -155,8 +153,8 @@ class review_list implements renderable, templatable {
                 $notices[] = ['text' => get_string('review_feedbackheld', 'mod_contribution', $held)];
             }
         }
-        // The share of every grade the cross-team review mark decides (SPEC 23.9, RB-11b), said where the marks are
-        // reviewed, with the page that explains it.
+        // The share of every grade the cross-team review mark decides, said where the marks are reviewed, with the page
+        // that explains it.
         if ((float)($this->contribution->reviewweight ?? 0) > 0) {
             $notices[] = ['text' => get_string(
                 'review_reviewweight',
@@ -164,7 +162,7 @@ class review_list implements renderable, templatable {
                 format_float((float)$this->contribution->reviewweight, -1)
             )];
             $buttons[] = ['label' => get_string('howmarks', 'mod_contribution'), 'primary' => false,
-                'url' => (new moodle_url('/mod/contribution/results.php', ['id' => $this->cm->id, 'do' => 'howmarks']))
+                'url' => (new moodle_url('/mod/contribution/help.php', ['id' => $this->cm->id, 'topic' => 'marks']))
                     ->out(false)];
         }
         return ['staff' => true, 'own' => null, 'tabs' => $tabs, 'buttons' => $buttons, 'hasbuttons' => !empty($buttons),

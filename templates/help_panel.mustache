@@ -21,17 +21,6 @@
 
     The collapsible "About this page" panel at the top of every page of the activity.
 
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * none
-
-    Context variables required for this template:
-    * id - Unique id of the panel.
-    * title - The panel's title.
-    * paragraphs - List of {text}, one paragraph each (plain text).
-
     Example context (json):
     {
         "id": "mod_contribution-help-rounds",
@@ -39,7 +28,8 @@
         "paragraphs": [
             {"text": "This page lists the rounds of the activity."},
             {"text": "Add a round, then preview its allocation before opening it."}
-        ]
+        ],
+        "links": [{"url": "https://example.com/mod/contribution/help.php?id=2", "text": "What the words mean"}]
     }
 }}
 <details class="mod_contribution-help card card-body bg-light mb-3" id="{{id}}">
@@ -47,4 +37,9 @@
     {{#paragraphs}}
         <p class="mt-2 mb-0">{{text}}</p>
     {{/paragraphs}}
+    {{#links.0}}
+        <ul class="list-inline mt-2 mb-0" data-region="mod_contribution-helplinks">
+            {{#links}}<li class="list-inline-item"><a href="{{url}}">{{text}}</a></li>{{/links}}
+        </ul>
+    {{/links.0}}
 </details>

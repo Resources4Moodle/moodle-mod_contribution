@@ -23,15 +23,7 @@ use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * Cut-offs (Sections 6.2 and 9.1; the scheduled task close_rounds, every 5 minutes).
- *
- * An open round closes once its own cut-off has passed (as "Close now" does; the calculation is queued).
- * When a round closes, by the task or by hand, every rater whose own cut-off has passed and who did not
- * submit becomes missed (unless excused), the quality check runs on every submission, the rounds that depend
- * on it follow (a block applies), and teachers hear of leads who missed (when the lead policy says so). A
- * person whose override gives a later cut-off keeps rating after the round has closed; once their own cut-off passes,
- * the task marks them missed in the same way and queues the calculation again. A person whose override gives an earlier
- * cut-off is marked missed when it passes, while the round is still open (SPEC 22.3 (c)).
+ * Cut-offs (the scheduled task close_rounds, every 5 minutes).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -42,8 +34,7 @@ class closing {
     const WINDOW = DAYSECS;
 
     /**
-     * Closes the open rounds past their cut-off and applies the extended cut-offs that have passed. Each round is
-     * handled on its own (QA-07): a failure is written to the task's output and counted, and the run goes on.
+     * Closes the open rounds past their cut-off and applies the extended cut-offs that have passed.
      *
      * @param int|null $now The time.
      * @return stdClass {closed, missed, busy, failed}
@@ -75,9 +66,8 @@ class closing {
                 $out->failed++;
             }
         }
-        // Own cut-offs of overrides that passed in the window (SPEC 22.3 (c)): a later one in a finished round, an earlier
-        // one in a round still open. A due date counts too: with no cut-off of its own, an override's cut-off is its due
-        // date when that is later than the round's.
+        // Own cut-offs of overrides that passed in the window: a later one in a finished round, an earlier one in a
+        // round still open.
         $rows = $DB->get_records_sql(
             "SELECT DISTINCT r.id
                FROM {contribution_dateoverride} o
@@ -88,7 +78,7 @@ class closing {
                 'open' => lifecycle::OPEN, 'closed' => lifecycle::CLOSED, 'review' => lifecycle::REVIEW,
                 'released' => lifecycle::RELEASED]
         );
-        // And the cut-offs (or due dates) of approved extensions and requests for more time (R103-22), as 1.0.2 had them.
+        // And the cut-offs (or due dates) of approved extensions and requests for more time, as 1.0.2 had them.
         $rows += $DB->get_records_sql(
             "SELECT DISTINCT r.id
                FROM {contribution_excusal} e
@@ -117,8 +107,8 @@ class closing {
     }
 
     /**
-     * The cut-offs of one activity now (the command line's "close"): its open rounds past their cut-off close,
-     * and the statuses of its finished rounds are brought in step (extended cut-offs that have passed).
+     * The cut-offs of one activity now (the command line's "close"): its open rounds past their cut-off close, and the
+     * statuses of its finished rounds are brought in step (extended cut-offs that have passed).
      *
      * @param stdClass $contribution The activity.
      * @param int|null $now The time.
@@ -143,8 +133,8 @@ class closing {
     }
 
     /**
-     * What follows a round's closing (called by lifecycle::close() inside the activity's lock): statuses,
-     * the quality check of every submission, dependent rounds, the notice about leads.
+     * What follows a round's closing (called by lifecycle:close() inside the activity's lock): statuses, the quality
+     * check of every submission, dependent rounds, the notice about leads.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round, closed.
@@ -166,8 +156,8 @@ class closing {
     }
 
     /**
-     * Brings the statuses of a round in step after a cut-off passed, and what follows: dependent rounds, the
-     * notice about leads who missed, and the calculation when the round has finished.
+     * Brings the statuses of a round in step after a cut-off passed, and what follows: dependent rounds, the notice
+     * about leads who missed, and the calculation when the round has finished.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.

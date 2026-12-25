@@ -23,11 +23,8 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * A student asks for an extension or to be excused from a round (Section 9.8): the round, what they ask for,
- * the due date they ask for (an extension), a reason and an optional file. The request goes to the teachers.
- *
- * Custom data: cmid, rounds (roundid => name: the rounds they may ask in), defaultdue (the date first shown: a day after
- * the latest due date of those rounds).
+ * A student asks for an extension or to be excused from a round: the round, what they ask for, the due date they ask
+ * for (an extension), a reason and an optional file.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

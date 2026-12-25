@@ -23,9 +23,9 @@ use moodle_url;
 use stdClass;
 
 /**
- * The Overrides page's bulk deletion (SPEC 23.11): the overrides the teacher sees, filtered by round and by kind
- * (students or teams); each deleted as the page deletes one, with its event, the dates of its people following the round
- * and their other overrides again.
+ * The Overrides page's bulk deletion: the overrides the teacher sees, filtered by round and by kind (students or
+ * teams); each deleted as the page deletes one, with its event, the dates of its people following the round and their
+ * other overrides again.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

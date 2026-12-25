@@ -22,17 +22,7 @@ use mod_contribution\local\rules\rule;
 use stdClass;
 
 /**
- * The shape of a template (Section 17.2): the JSON of an activity's setup, with "schema": 1.
- *
- * A template holds the activity's settings (without its name and description unless the teacher chose to keep them;
- * without dates, the final release date and the completion rules, which belong to one run of a course), its rounds
- * in order with their settings, criteria, rules, dependencies on earlier rounds and reminders, and the policy and
- * calculator settings these carry. Groups, groupings and roles are stored by name (a role by its short name) and
- * matched by name when the template is applied; a round that opens after another names that round by its place in
- * the list. Outcome tags are not part of a template: they belong to a course's curriculum (DECISIONS M7-05).
- *
- * build() makes the data from an activity; validate() checks data read from a file before it is stored: the schema
- * number, the shape, the round types, and the ranking methods and calculators, which must be installed on this site.
+ * The shape of a template: the JSON of an activity's setup, with "schema": 1.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -48,13 +38,13 @@ class template_schema {
     /** @var int The most bytes of a template's JSON (an imported file, or a saved setup). */
     const MAX_BYTES = 500000;
 
-    /** @var string[] The activity's settings a template carries (Section 5.1), apart from the named ones. */
+    /** @var string[] The activity's settings a template carries, apart from the named ones. */
     const ACTIVITY_FIELDS = ['grade', 'teamgradesource', 'calculator', 'calcformula', 'calcconfig', 'missingrater',
         'factorcapmin', 'factorcapmax', 'gradefloor', 'reviewbelow', 'policypreset', 'totalpenaltycap', 'leadsource',
-        'releasemode', 'appealdays', 'showbreakdown', 'positionshow', 'show360', 'askack', 'reviewweight', 'showdistribution',
-        'reviewpool', 'reviewmin', 'reviewsdk', 'reviewfloor', 'reviewfloormark'];
+        'releasemode', 'holdflagged', 'appealdays', 'showbreakdown', 'positionshow', 'show360', 'askack', 'reviewweight',
+        'showdistribution', 'reviewpool', 'reviewmin', 'reviewsdk', 'reviewfloor', 'reviewfloormark'];
 
-    /** @var string[] A round's settings a template carries (Section 5.2), apart from its type and the named ones. */
+    /** @var string[] A round's settings a template carries, apart from its type and the named ones. */
     const ROUND_FIELDS = ['name', 'varname', 'enabled', 'countsforgrade', 'weight', 'preset', 'rulesmode', 'rankmethod',
         'rankconfig', 'allownotobserved', 'notobservedcap', 'anonymity', 'aliasstyle', 'justify', 'justifymin', 'prompts',
         'showposition', 'calibration', 'calibrationformat', 'editafter', 'latetype', 'latevalue', 'latecap', 'missedtype',
@@ -74,14 +64,14 @@ class template_schema {
     /** @var string[] A reminder's fields. */
     const REMINDER_FIELDS = ['relativeto', 'offsetsecs', 'audience'];
 
-    /** @var string[] An evidence question's fields (SPEC 23.3): its anchors as the JSON list they are stored as. */
+    /** @var string[] An evidence question's fields: its anchors as the JSON list they are stored as. */
     const QUESTION_FIELDS = ['text', 'anchors', 'weight'];
 
     /**
      * Makes a template's data from an activity's setup.
      *
      * @param stdClass $contribution The activity.
-     * @param bool $withname Keep the activity's name and description (Section 17.2: "no name or intro unless chosen").
+     * @param bool $withname Keep the activity's name and description.
      * @return array The data, with "schema": 1.
      */
     public static function build(stdClass $contribution, bool $withname = false): array {
@@ -198,10 +188,8 @@ class template_schema {
     }
 
     /**
-     * Checks a template's data against the schema: the schema number, the shape of the activity and of each round,
-     * a known round type, and a ranking method and a calculator installed on this site (Section 17.2: "reject unknown
-     * subplugins with a clear message"). Values are checked again when the template is applied, by the same checks a
-     * round saved in its dialogue passes.
+     * Checks a template's data against the schema: the schema number, the shape of the activity and of each round, a
+     * known round type, and a ranking method and a calculator installed on this site.
      *
      * @param array $data The data.
      * @return void

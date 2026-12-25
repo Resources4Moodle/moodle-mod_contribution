@@ -17,7 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * A teacher decided an appeal (Section 13.4): upheld or rejected, with a response. "other" holds the status.
+ * A teacher decided an appeal: upheld or rejected, with a response.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

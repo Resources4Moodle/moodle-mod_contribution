@@ -23,13 +23,8 @@ use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * Who reaches the moderation of comments (owner's decision D29, docs/FEATURES.md): the conditions of the features
- * "moderation" (the queue, moderation.php) and "moderate" (approve, withhold, approve the comments waiting), which
- * local\features::refusal() asks here.
- *
- * Both need mod/contribution:moderate and everyone's results (viewreports or managerounds), as the review's actions do
- * (audit item #35), and a finished round: comments are moderated once their round has closed. A teacher limited to
- * their own groups reaches them and sees, and acts on, the comments about their teams' people only (M51-D4, M6-D3).
+ * Who reaches the moderation of comments: the conditions of the features "moderation" (the queue, moderation.php) and
+ * "moderate" (approve, withhold, approve the comments waiting), which local\features:refusal() asks here.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -43,8 +38,8 @@ class access {
     const CAPABILITY = 'mod/contribution:moderate';
 
     /**
-     * Why someone cannot reach a feature of the moderation now, or null when they can. local\features::refusal()
-     * checks first that they reach the activity at all.
+     * Why someone cannot reach a feature of the moderation now, or null when they can. local\features:refusal() checks
+     * first that they reach the activity at all.
      *
      * @param string $feature moderation or moderate.
      * @param stdClass $contribution The activity.

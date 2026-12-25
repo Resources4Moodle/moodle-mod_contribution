@@ -29,9 +29,8 @@ use mod_contribution\local\refused;
 use mod_contribution\local\round\round_manager;
 
 /**
- * Saves the current user's ratings in a round as a draft, or submits them (Section 18.3,
- * mod_contribution_save_ratings), with the same server check as the rating page: a tie is refused
- * here as there. The rating page's automatic saves use it.
+ * Saves the current user's ratings in a round as a draft, or submits them (mod_contribution_save_ratings), with the
+ * same server check as the rating page: a tie is refused here as there.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -166,7 +165,7 @@ class save_ratings extends external_api {
             $params['flatreasons']
         ) : null;
         try {
-            // As the rating page: the round open, the person with people to rate (docs/FEATURES.md).
+            // As the rating page: the round open, the person with people to rate.
             \mod_contribution\local\features::require_feature('rate', $contribution, $cm, $context, (int)$USER->id, $round);
             $result = submission::save(
                 $task,

@@ -31,18 +31,7 @@ use moodle_url;
 use stdClass;
 
 /**
- * The rating page of a round (Section 8.1), rendered with mod_contribution/rate_page.
- *
- * Top to bottom: the round's chips and next step, the due date and time left, the penalty warning from
- * the round's participation settings, the anonymity sentence (12.1), the calibration text (open on the
- * first visit), then one card per team rated: the method's widget for each criterion (as tabs when
- * there are criteria), and for each person the statement (cross-team rounds), "couldn't observe", the
- * justification and the prompt answers. The footer has "Save draft" and "Submit" and a progress line.
- *
- * The page is a plain form that works without scripts (move buttons send the form); the module
- * mod_contribution/rate adds keyboard moves, dragging, running totals, tabs, required marks and the
- * automatic draft save. Once submitted, the ratings are shown read only, with a button to change them
- * while the round allows it.
+ * The rating page of a round, rendered with mod_contribution/rate_page.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -63,7 +52,9 @@ class rate_page implements renderable, templatable {
     protected $firstvisit;
     /** @var int The time. */
     protected $now;
-    /** @var array The outcomes students see: criterionid (0 for the round) => labels (CS7). */
+    /** @var int Seconds of activity a refused save took along, still to be stored. */
+    protected $unsaved;
+    /** @var array The outcomes students see: criterionid (0 for the round) => labels. */
     protected $outcomes = [];
 
     /**
@@ -76,6 +67,7 @@ class rate_page implements renderable, templatable {
      * @param bool $editing Whether the rater changes submitted ratings.
      * @param bool $firstvisit Whether it is the first visit.
      * @param int|null $now The time.
+     * @param int $unsaved Seconds of activity a refused save took along: the page counts on from them.
      */
     public function __construct(
         task $task,
@@ -84,7 +76,8 @@ class rate_page implements renderable, templatable {
         array $errors = [],
         bool $editing = false,
         bool $firstvisit = false,
-        ?int $now = null
+        ?int $now = null,
+        int $unsaved = 0
     ) {
         $this->task = $task;
         $this->submission = $submission;
@@ -93,17 +86,17 @@ class rate_page implements renderable, templatable {
         $this->editing = $editing;
         $this->firstvisit = $firstvisit;
         $this->now = $now ?? time();
+        $this->unsaved = $unsaved;
     }
 
     /**
-     * The penalty warning of Section 8.1, from the round's participation settings (and the lead policy
-     * for a lead), or null when the round has no penalty.
+     * The penalty warning, from the round's participation settings (and the lead policy for a lead), or null when the
+     * round has no penalty.
      *
      * @param stdClass $round The round.
      * @param bool $islead Whether the rater is a lead.
      * @param int|null $due The rater's own due date (an extension), or null for the round's.
-     * @param string|null $timezone The time zone of the date (a notice's recipient's, QA-03), or null for the current
-     *     user's.
+     * @param string|null $timezone The time zone of the date (a notice's recipient's), or null for the current user's.
      * @return string|null
      */
     public static function penalty_warning(stdClass $round, bool $islead, ?int $due = null, ?string $timezone = null): ?string {
@@ -144,8 +137,8 @@ class rate_page implements renderable, templatable {
     }
 
     /**
-     * Why the rater's submission failed the quality check and until when they may submit again (Section 9.7),
-     * or null: only for a submission set to low quality (the mode "flag" tells the teacher only).
+     * Why the rater's submission failed the quality check and until when they may submit again, or null: only for a
+     * submission set to low quality (the mode "flag" tells the teacher only).
      *
      * @return array|null {reasons: [{text}], until}
      */
@@ -173,7 +166,7 @@ class rate_page implements renderable, templatable {
         $context = $task->context;
         $cmid = (int)$context->instanceid;
         [$values, $notobserved, $texts] = $this->shown;
-        // Evidence first and the moment of rating (SPEC 23.3 to 23.5): as just posted, or as stored.
+        // Evidence first and the moment of rating: as just posted, or as stored.
         $extras = $this->shown[3] ?? submission::load_extras($task, $this->submission);
         $refusal = submission::refusal($task, $this->submission, $this->now);
         $submitted = $this->submission && submission::is_submitted((string)$this->submission->status);
@@ -182,7 +175,7 @@ class rate_page implements renderable, templatable {
         $status = status::round($task->contribution, $round, $context, (int)$USER->id, $this->now);
         $needed = array_flip(ranking_validator::justification_needed($task, $values, $notobserved));
         $skip = array_flip(array_map('intval', $notobserved));
-        // The outcomes of the round and its criteria, when the round shows them to students (CS7).
+        // The outcomes of the round and its criteria, when the round shows them to students.
         $this->outcomes = \mod_contribution\local\curriculum\tags::for_students($round);
         $rowerrors = [];
         foreach ($this->errors as $error) {
@@ -220,7 +213,7 @@ class rate_page implements renderable, templatable {
                 }
                 $prompts = [];
                 foreach ($task->policy->prompts as $prompt) {
-                    // What each person did well is required for everyone but oneself (P7).
+                    // What each person did well is required for everyone but oneself.
                     $welldone = $prompt === \mod_contribution\local\rating\task::WELLDONE && !$row->isself;
                     if ($prompt === \mod_contribution\local\rating\task::WELLDONE && $row->isself) {
                         continue;
@@ -256,21 +249,30 @@ class rate_page implements renderable, templatable {
                     ] : null,
                 ];
             }
-            // The help says the round's rule on equal points (SPEC 23.6: allowed, not everyone, no ties).
+            // The help says the round's rule on equal points (not everyone, no ties).
             $helpkey = 'rate_cardhelp_' . $widget . ($card->selfplacement ? '_self' : '');
             if ($widget === method_base::WIDGET_NUMBER && !$card->selfplacement) {
                 $byrule = ['allowed' => 'rate_cardhelp_number_equal', 'notall' => 'rate_cardhelp_number_notall'];
                 $helpkey = $byrule[(string)($task->config['equalrule'] ?? '')] ?? 'rate_cardhelp_number';
+            } else if (count($splitrows) >= 2 && ($task->config['levelrule'] ?? '') === 'notall') {
+                $helpkey = 'rate_cardhelp_scale_notall';
             }
             $points = $widget === method_base::WIDGET_NUMBER && !$card->selfplacement;
             $total = (int)($task->config['total'] ?? 0);
-            $flatrule = $points && $task->method->confirms_flat($task->config) && count($splitrows) >= 2;
+            $flatrule = $task->method->confirms_flat($task->config) && count($splitrows) >= 2;
+            // How far apart the highest and the lowest of the list must be, everyone observed counted.
+            $observed = count(array_filter($stored, fn($row) => !isset($skip[$row->allocationid])));
+            $apart = $points ? $task->method->least_apart($task->config, $observed) : 0;
+            $gaps = $task->gaps($card);
             $cards[] = [
                 'key' => $card->key,
                 'label' => $card->label,
                 'own' => $card->own,
                 'selfplacement' => $card->selfplacement,
                 'help' => get_string($helpkey, 'mod_contribution'),
+                // Under "no ties": the gap that applies to this list, and to a shorter one for the script.
+                'gap' => $gaps ? ['text' => array_column($gaps, 'text', 'people')[$observed] ?? '',
+                    'all' => json_encode($gaps)] : null,
                 'hastabs' => count($panels) > 1,
                 'panels' => $panels,
                 'people' => $persons,
@@ -278,13 +280,18 @@ class rate_page implements renderable, templatable {
                     fn($e) => ['message' => $e->message],
                     array_filter($this->errors, fn($e) => $e->key === 'card:' . $card->key || $e->key === 'flat:' . $card->key)
                 )),
-                // C1: the split against the equal share, drawn by the script, with its text here (SPEC 23.5).
-                'chart' => $points ? $this->chart($card, $splitrows, $values[0] ?? [], $total) : null,
+                // The split against the equal share, drawn by the script, with its text here.
+                'chart' => $points ? $this->chart($card, $splitrows, $values[0] ?? [], $total)
+                    + ['apart' => self::apart_text($apart, array_intersect_key($values[0] ?? [], $splitrows), count($splitrows))]
+                    : null,
+                // By how much a proposed split must be widened to meet the round's minimum spread.
+                'widen' => $points ? self::widen_text($apart, split::complete($task, $card, $extras->answers, $skip)
+                    ? $proposal : []) : '',
                 'proposes' => !empty($proposal) || ($points && split::proposes($task, $card)),
                 'total' => $total,
-                'nearequal' => $points ? (float)$task->method->near_equal($task->config) : 0,
+                'nearequal' => $flatrule ? split::near_equal($task) : 0,
                 'tolerance' => $points ? format_float(\mod_contribution\local\rating\evidence::tolerance($total), 2, false) : 0,
-                // C3: the line confirming a level split, asked when the split is level or nearly so.
+                // The line confirming a level split, asked when the split is level or nearly so.
                 'flat' => $flatrule ? [
                     'name' => 'flatreason[' . $card->key . ']',
                     'id' => 'mod_contribution-flat-' . $card->key,
@@ -298,10 +305,10 @@ class rate_page implements renderable, templatable {
         $calibration = trim(strip_tags((string)$round->calibration, '<img>')) !== ''
             ? format_text((string)$round->calibration, (int)$round->calibrationformat, ['context' => $context]) : null;
         $requiredcount = count($needed);
-        // Changing a submission after the due date makes it late (SPEC 6.2, M3-07): said before it happens (#65).
+        // Changing a submission after the due date makes it late: said before it happens.
         $latechange = $submitted && $this->editing && $this->now > (int)$task->dates->due
             && (int)($this->submission->lateminutes ?? 0) === 0;
-        // Someone who cannot rate in time is shown where to ask for an extension (audit item #59).
+        // Someone who cannot rate in time is shown where to ask for an extension.
         $cm = get_coursemodule_from_id('contribution', $cmid, 0, false, MUST_EXIST);
         $requesturl = !$submitted && \mod_contribution\local\features::can(
             'excusal_request',
@@ -319,6 +326,7 @@ class rate_page implements renderable, templatable {
             'requesturl' => $requesturl,
             'cmid' => $cmid,
             'roundid' => (int)$round->id,
+            'unsavedseconds' => $this->unsaved,
             'sesskey' => sesskey(),
             'actionurl' => (new moodle_url('/mod/contribution/rate.php'))->out(false),
             'editurl' => (new moodle_url('/mod/contribution/rate.php', ['id' => $cmid, 'roundid' => $round->id, 'edit' => 1]))
@@ -328,7 +336,7 @@ class rate_page implements renderable, templatable {
             'due' => userdate((int)$task->dates->due, $format),
             'timeleft' => (int)$task->dates->due > $this->now ? format_time((int)$task->dates->due - $this->now) : null,
             'cutoff' => userdate((int)$task->dates->cutoff, $format),
-            // The rater's own dates when an override moved them, earlier or later (SPEC 22.3 (b)).
+            // The rater's own dates when an override moved them, earlier or later.
             'extended' => !empty($task->dates->overridden) || !empty($task->dates->granted)
                 ? get_string('rate_extended', 'mod_contribution', (object)[
                     'due' => userdate((int)$task->dates->due, $format), 'cutoff' => userdate((int)$task->dates->cutoff, $format)])
@@ -336,16 +344,20 @@ class rate_page implements renderable, templatable {
             'penalty' => self::penalty_warning($round, $task->islead, (int)$task->dates->due),
             'gatewarning' => \mod_contribution\local\participation\reminders::gate_warning($round, $task->islead),
             'quality' => $this->quality_notice(),
-            'anonymity' => anonymity::sentence((string)$round->anonymity),
-            // A1: who sees what, from the round's real settings (SPEC 23.1).
+            'anonymity' => anonymity::sentence_for_task($task),
+            // Who sees what, from the round's real settings.
             'whoseeswhat' => array_map(
                 fn($text) => ['text' => $text],
-                \mod_contribution\local\rating\visibility_text::lines($round, !empty($task->questions))
+                \mod_contribution\local\rating\visibility_text::for_task($task)
             ),
-            // C2: how points become marks, built from the activity's settings (SPEC 23.5).
-            'explainer' => $widget === method_base::WIDGET_NUMBER
-                ? \mod_contribution\local\rating\explainer::example($task->contribution, (int)($task->config['total'] ?? 100))
-                : null,
+            // How ratings become marks, built from the activity's settings, with the way to the full page.
+            'explainer' => \mod_contribution\local\rating\explainer::example(
+                $task->contribution,
+                $round,
+                $widget,
+                $task->config,
+                (int)$USER->id
+            ) + ['links' => help_panel::links((int)$context->instanceid)],
             'nominations' => $this->nominations($extras, $readonly),
             'selectclass' => theme_classes::select(),
             'calibration' => $calibration,
@@ -381,7 +393,7 @@ class rate_page implements renderable, templatable {
      *
      * @param renderer_base $output The renderer.
      * @param stdClass $card The card.
-     * @param stdClass $criterion The criterion {id, name, description}.
+     * @param stdClass $criterion The criterion {id, name, description, weight}.
      * @param array $values Row key => value for this criterion.
      * @param array $skip Allocation id => true for rows marked "couldn't observe".
      * @param bool $readonly Whether the ratings can only be read.
@@ -443,6 +455,7 @@ class rate_page implements renderable, templatable {
             }
             $sum = array_sum(array_map('floatval', array_intersect_key($values, method_base::stored_keys($card))));
             $data += ['rows' => $items, 'total' => (int)($settings['total'] ?? 0), 'steps' => (int)($settings['steps'] ?? 0),
+                'weight' => format_float($criterion->weight ?? 1, 3, false),
                 'totaltext' => isset($settings['total']) && !$card->selfplacement
                     ? get_string('pointsleft', 'contributionrank_points', (object)['sum' => format_float($sum, -1),
                         'total' => $settings['total']]) : null,
@@ -466,7 +479,7 @@ class rate_page implements renderable, templatable {
     }
 
     /**
-     * The evidence questions about one person (SPEC 23.3): each with its four anchored levels as radio buttons.
+     * The evidence questions about one person: each with its four anchored levels as radio buttons.
      *
      * @param stdClass $row The person's row.
      * @param array $given questionid => level, as stored or posted.
@@ -493,7 +506,7 @@ class rate_page implements renderable, templatable {
     }
 
     /**
-     * The text version of C1's chart (SPEC 23.5): each person's points against the equal share.
+     * The text version of the chart: each person's points against the equal share.
      *
      * @param stdClass $card The card.
      * @param stdClass[] $rows The rows of its split.
@@ -524,7 +537,41 @@ class rate_page implements renderable, templatable {
     }
 
     /**
-     * The two nominations (SPEC 23.4), when the round asks for them: a choice of team-mate or "I would rather not say".
+     * How far apart the highest and the lowest points of a card must be, and how far they are once everyone has some;
+     * the page's script keeps it up to date with the same strings.
+     *
+     * @param int $apart The least difference, 0 for none.
+     * @param array $values Row key => points given.
+     * @param int $count The people of the split.
+     * @return string Empty when the round asks for no difference.
+     */
+    protected static function apart_text(int $apart, array $values, int $count): string {
+        if ($apart < 2) {
+            return $apart ? get_string('rate_apart_one', 'mod_contribution') : '';
+        }
+        $given = array_filter($values, 'is_numeric');
+        if ($count < 2 || count($given) < $count) {
+            return get_string('rate_apart', 'mod_contribution', $apart);
+        }
+        return get_string('rate_apart_now', 'mod_contribution', (object)['points' => $apart,
+            'given' => format_float(max($given) - min($given), -1)]);
+    }
+
+    /**
+     * By how much the split the answers propose must be widened to meet the round's minimum spread.
+     *
+     * @param int $apart The least difference, 0 for none.
+     * @param int[] $proposal The points proposed, once every question is answered.
+     * @return string Empty when the proposal meets it, or there is none.
+     */
+    protected static function widen_text(int $apart, array $proposal): string {
+        $given = count($proposal) < 2 ? $apart : max($proposal) - min($proposal);
+        return $given >= $apart ? '' : get_string('proposal_widen', 'mod_contribution', (object)['points' => $apart,
+            'given' => $given, 'more' => $apart - $given]);
+    }
+
+    /**
+     * The two nominations, when the round asks for them: a choice of team-mate or "I would rather not say".
      *
      * @param \mod_contribution\local\rating\extras $extras What the rater gave.
      * @param bool $readonly Whether the ratings can only be read.

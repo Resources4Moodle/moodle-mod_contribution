@@ -22,10 +22,8 @@ use mod_contribution\local\refused;
 use mod_contribution\local\round\activity_lock;
 
 /**
- * Works out again the results of some people's teams after a change that concerns them only (Section 15.5,
- * "recalculate_user"): an extension or excusal approved, granted or revoked after their round finished. The
- * teams' results are written under the activity's lock, released results reach the gradebook, and the grade
- * gates follow.
+ * Works out again the results of some people's teams after a change that concerns them only ("recalculate_user"): an
+ * extension or excusal approved, granted or revoked after their round finished.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -57,8 +55,8 @@ class recalculate_user extends \core\task\adhoc_task {
     }
 
     /**
-     * Works out the people's teams again; when another change holds the activity's lock, the task fails and
-     * Moodle runs it again later.
+     * Works out the people's teams again; when another change holds the activity's lock, the task fails and Moodle runs
+     * it again later.
      *
      * @return void
      */

@@ -22,30 +22,29 @@ use core\output\templatable;
 use mod_contribution\local\results\breakdown;
 
 /**
- * The grade breakdown of a student's results page (Section 12.4, item 1), rendered with the
- * mod_contribution/results_breakdown template: one line a step, in plain words, each penalty set in under the grade
- * before penalties with its reason, the grade last and in bold. The kind of a line is said in its words ("minus"),
- * never by its look alone.
+ * The grade breakdown of a student's results page (item 1), rendered with the mod_contribution/results_breakdown
+ * template: one line a step, in plain words, each penalty set in under the grade before penalties with its reason, the
+ * grade last and in bold.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class results_breakdown implements renderable, templatable {
-    /** @var \stdClass[] The lines (local\results\breakdown::lines()). */
+    /** @var \stdClass[] The lines (local\results\breakdown:lines()). */
     protected $lines;
 
     /**
      * Sets up the section.
      *
-     * @param \stdClass[] $lines The lines, {key, kind, text} (local\results\breakdown::lines()).
+     * @param \stdClass[] $lines The lines, {key, kind, text} (local\results\breakdown:lines()).
      */
     public function __construct(array $lines) {
         $this->lines = array_values($lines);
     }
 
     /**
-     * The lines' words only, one item each, as the results page gave them before M6 (its "lines").
+     * The lines' words only, one item each, as the results page gave them (its "lines").
      *
      * @return array[] [{text}]
      */

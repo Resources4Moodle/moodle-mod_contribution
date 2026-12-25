@@ -24,9 +24,9 @@ use moodle_url;
 use stdClass;
 
 /**
- * The same override for several students or teams of a round (SPEC 23.11): the round's students or teams the teacher
- * may give one, checked on the list, then the override's form once; each saved as the page saves one (an existing
- * override of that student or team is replaced, as quiz does), each checked against that student's or team's own dates.
+ * The same override for several students or teams of a round: the round's students or teams the teacher may give one,
+ * checked on the list, then the override's form once; each saved as the page saves one (an existing override of that
+ * student or team is replaced, as quiz does), each checked against that student's or team's own dates.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

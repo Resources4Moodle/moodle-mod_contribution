@@ -15,10 +15,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * A student's contribution statement (Section 8.5): written before the first cross-team round opens,
- * shown beside their alias to the people who rate them across teams.
- *
- * Needs mod/contribution:writestatement. The work is done by local\rating\statement.
+ * A student's contribution statement: written before the first cross-team round opens, shown beside their alias to the
+ * people who rate them across teams.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -29,7 +27,7 @@ use mod_contribution\local\rating\statement;
 
 require(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
-// A refusal or an address that leads nowhere shows a plain page, not an error page (LK-01).
+// A refusal or an address that leads nowhere shows a plain page, not an error page.
 \mod_contribution\local\page_guard::start();
 
 $id = required_param('id', PARAM_INT);
@@ -38,7 +36,7 @@ $contribution = $DB->get_record('contribution', ['id' => $cm->instance], '*', MU
 require_login($course, false, $cm);
 $context = context_module::instance($cm->id);
 require_capability('mod/contribution:writestatement', $context);
-// In an activity with a cross-team round (docs/FEATURES.md).
+// In an activity with a cross-team round.
 \mod_contribution\local\features::require_feature('statement', $contribution, $cm, $context, (int)$USER->id);
 
 $url = new moodle_url('/mod/contribution/statement.php', ['id' => $cm->id]);
@@ -77,7 +75,7 @@ if ($reason === null) {
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('statement', 'mod_contribution'));
 echo $OUTPUT->render(new \mod_contribution\output\help_panel('statement'));
-// A statement entered on the student's behalf from the command line is marked (SPEC 21.8).
+// A statement entered on the student's behalf from the command line is marked.
 $onbehalf = $existing ? \mod_contribution\local\onbehalf\entries::for_entry(
     \mod_contribution\local\onbehalf\entries::STATEMENT,
     (int)$existing->id

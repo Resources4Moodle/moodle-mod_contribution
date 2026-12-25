@@ -28,20 +28,7 @@ use mod_contribution\local\table_statistics;
 use stdClass;
 
 /**
- * The stored preview of a round that has not opened (owner's decision D21, DECISIONS M3.1-02).
- *
- * Before a round opens, its pairs exist only as the allocator's answer to the course's groups now.
- * The allocation page lists them in tables built on report builder, which reads SQL, so the preview
- * is stored: the pairs in contribution_preview, and in contribution_preview_team one row per team
- * (members, fewest and most raters, its checks) plus one row with team 0 for the round as a whole
- * (the summary and every check, as JSON).
- *
- * Each row carries a fingerprint of what the preview was made from: the round's settings that decide
- * the pairs and the checks, its rules, its membership (teams with their names and members, leads,
- * people in two teams, the people of every group, grouping or role a rule names), the site's limit of
- * pairs per rater and the plugin's version. The preview is made again, under the activity's lock,
- * only when that fingerprint changed, so a page reads the summary and the checks without running the
- * allocator. It is emptied when the round opens (lifecycle::open()).
+ * The stored preview of a round that has not opened.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -86,7 +73,8 @@ class preview_store {
         $data = [
             'version' => (int)get_config('mod_contribution', 'version'),
             'round' => [(int)$round->id, (string)$round->roundtype, (int)$round->countsforgrade, (int)$round->minraters,
-                (int)($round->allowmutual ?? 1)],
+                (int)($round->allowmutual ?? 1), (string)$round->rankmethod, (string)$round->rankconfig,
+                (string)$round->anonymity],
             'activity' => [membership::grouping_of($contribution, $round), (string)$contribution->leadsource,
                 (int)$contribution->leadroleid],
             'rules' => array_map(fn(rule $r) => array_merge($r->signature(), [(int)$r->enabled]), $rules),
@@ -96,13 +84,12 @@ class preview_store {
             'sets' => $sets,
             'max' => (int)(get_config('mod_contribution', 'maxratingsperrater') ?: validator::MAX_RATINGS_DEFAULT),
         ];
-        return sha1(json_encode($data));
+        // The salt decides the random teams: a round that gets one before it opens is previewed again.
+        return sha1(json_encode($data) . salt::of($round));
     }
 
     /**
-     * The preview of a round that has not opened: read back when it is up to date, otherwise made again
-     * and stored. When another change holds the activity's lock, the preview is made in memory and not
-     * stored ('stored' is then false and the tables may show the earlier preview).
+     * The preview of a round that has not opened: read back when it is up to date, otherwise made again and stored.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round (draft or scheduled).

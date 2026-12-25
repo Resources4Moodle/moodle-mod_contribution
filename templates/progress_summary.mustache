@@ -19,21 +19,9 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    A round's progress at a glance (M5.2, the owner's look OL-3): the raters counted by the mark of their
-    status, each with a small bar in the mark's colour, and, when the team grade comes from a linked
-    activity, the teams whose grades have come in. The bars only repeat the numbers beside them, so screen
-    readers skip them.
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * none
-
-    Context variables required for this template:
-    * raterstext - How many raters are counted (in the round, or in the viewer's groups).
-    * lines - key, glyph, class, label, counttext, percent of each mark.
-    * teamgrades - null, or label, counttext, percent, problem (bool: the linked activity gives no grades).
+    A round's progress at a glance: the raters counted by the mark of their status, each with a small bar in the mark's
+    colour, and, when the team grade comes from a linked activity, the teams whose grades have come in. The bars only
+    repeat the numbers beside them, so screen readers skip them.
 
     Example context (json):
     {

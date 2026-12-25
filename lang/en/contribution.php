@@ -24,7 +24,7 @@
 
 $string['aboutthispage'] = 'About this page';
 $string['ack_actionplan'] = 'Your action plan (optional)';
-$string['ack_actionplan_help'] = 'What you will keep doing, or do differently, in your next team work, in your own words. Your teachers read it; the other students do not. Plain text, up to 2000 characters.';
+$string['ack_actionplan_help'] = 'What you will keep doing or do differently next time, in your own words. Only your teachers read it. At most 2000 characters.';
 $string['ack_button'] = 'Acknowledge my results';
 $string['ack_done'] = 'You acknowledged your results on {$a}.';
 $string['ack_heading'] = 'Acknowledge your results';
@@ -37,6 +37,7 @@ $string['action_duplicate'] = 'Copy {$a}';
 $string['action_edit'] = 'Edit {$a}';
 $string['action_movedown'] = 'Move {$a} down';
 $string['action_moveup'] = 'Move {$a} up';
+$string['action_newrules'] = 'Use the current rules for {$a}';
 $string['action_open'] = 'Open {$a} now';
 $string['action_opennow'] = 'Open this round now';
 $string['action_release'] = 'Release the results of {$a}';
@@ -54,11 +55,13 @@ $string['addroundtitle'] = 'Add a round: {$a}';
 $string['addrule'] = 'Add a rule';
 $string['aliaslabel'] = 'Alias {$a}';
 $string['aliasstyle'] = 'Aliases';
-$string['aliasstyle_help'] = 'How the people rated are named on the rating page, so that raters do not see names in the list order. Each person keeps one alias for the whole round, the same for every rater, and gets a different one in the next round.
+$string['aliasstyle_help'] = 'How raters see the people whose names are hidden. Letters, the default, suit most rounds.
 
-* Letters: A, B, C ... then AA, AB ...
+* Letters: A, B, C ...
 * Numbers: 1, 2, 3 ...
-* Word pairs: Amber Falcon, Blue Heron ...';
+* Word pairs: Amber Falcon, Blue Heron ...
+
+Each person keeps one alias for the round and gets another in the next.';
 $string['aliasstyle_letters'] = 'Letters (A, B, C ...)';
 $string['aliasstyle_numbers'] = 'Numbers (1, 2, 3 ...)';
 $string['aliasstyle_words'] = 'Word pairs (Amber Falcon ...)';
@@ -68,49 +71,55 @@ $string['aliaswords_second'] = 'Falcon,Heron,Otter,Badger,Lynx,Robin,Panda,Koala
 $string['allocation'] = 'Allocation';
 $string['allocation_backup'] = 'Add backup raters';
 $string['allocation_matrix'] = 'Who rates whom';
-$string['allocation_matrix_help'] = 'Raters are the rows, the people rated the columns. A tick means the rater must rate that person; "(may)" means they may. Once the round is open, each tick shows by its colour and its shape how far the rater has got (see the legend at the top of the matrix).';
+$string['allocation_matrix_help'] = 'Each row is a rater, each column a person rated. A tick means that the rater must rate that person; "(may)" means that they can choose to.
+
+Once the round is open, the ticks also show how far each rater has got. The legend above the matrix explains them.';
 $string['allocation_norules'] = 'This round has no rules yet. Edit the round and choose a preset or add rules.';
 $string['allocation_notready'] = 'This round is a draft: it needs dates and at least one rule that adds pairs before it can open.';
 $string['allocation_nowarnings'] = 'No problems found. The round can open as it is.';
 $string['allocation_pairs'] = 'Pairs';
-$string['allocation_pairs_help'] = 'One row per pair: who rates whom. Use Filters to find a person or a team, the column titles to sort, and Download to save the table.';
+$string['allocation_pairs_help'] = 'One row for each rater and person rated. Use Filters to find a person or a team, and Download to save the table.';
 $string['allocation_remind'] = 'Remind pending now';
 $string['allocation_rules'] = 'Rules';
 $string['allocation_summary'] = 'Summary';
 $string['allocation_teammatrix'] = 'Who rates whom, one team at a time';
 $string['allocation_teammatrix_empty'] = 'The members of {$a} rate nobody in this round.';
-$string['allocation_teammatrix_help'] = 'This round has too many people for one matrix. Choose a team: its members are the rows, and the people they rate are the columns.';
+$string['allocation_teammatrix_help'] = 'The round is too large for one matrix. Choose a team: its members are the rows, the people they rate are the columns.';
 $string['allocation_teammatrix_notfound'] = 'That team is not in this round, or is not one of your groups.';
 $string['allocation_teammatrix_of'] = 'Who the members of {$a} rate';
 $string['allocation_teams'] = 'Teams';
-$string['allocation_teams_help'] = 'One row per team: its members, the pairs they give and receive, the fewest and most raters of a member, and the teams it rates and is rated by.';
+$string['allocation_teams_help'] = 'One row for each team. Look for a team whose members have few raters: their results rest on few opinions.';
 $string['allocation_warnings'] = 'Checks';
 $string['allocationof'] = 'Allocation: {$a}';
 $string['allowmutual'] = 'Teams may rate each other both ways';
-$string['allowmutual_help'] = 'When people rate members of other teams, two teams can end up rating each other: team A rates team B while team B rates team A. Such teams can agree to rate each other well ("you scratch my back, I scratch yours"). Untick this to stop it: the round then cannot open while two teams would rate each other both ways, and a teacher cannot add a pair or move a person so that they do.
+$string['allowmutual_help'] = 'Whether two teams may rate each other. Leave it ticked when every team rates every other team. Untick it if you fear that two teams could agree to rate each other well.
 
-Round robin never pairs two teams both ways when there are three teams or more, nor does "N random teams" when N is below half the number of teams. "Every other team" and "paired teams" always rate both ways. With the box ticked, the allocation page still notes which teams rate each other.
-
-Rounds made before this setting existed allow it, as they always did.';
+Unticked, the round does not open while two teams would rate each other; the preview names them, and you cannot add such a pair by hand. "Cross-team, round robin" with three teams or more never pairs two teams both ways, nor does "N random teams" when it draws fewer than half of them. "Cross-team, paired" always does.';
 $string['allownotobserved'] = 'Allow "couldn\'t observe"';
-$string['allownotobserved_help'] = 'Lets a rater mark a person they could not observe instead of placing them. That person is then left out of the rater\'s ranking. Useful in cross-team rounds, where raters may not have seen every member at work.';
+$string['allownotobserved_help'] = 'Whether a rater can mark a person as "Couldn\'t observe" instead of rating them. Useful when teams rate other teams; leave it off within a team. The person is then left out of that rater\'s list.';
 $string['anonymity'] = 'Anonymity';
 $string['anonymity_anon_all'] = 'Hidden from students and teachers';
 $string['anonymity_anon_students'] = 'Hidden from students';
-$string['anonymity_help'] = 'Who can see who wrote a rating or comment.
+$string['anonymity_help'] = 'Who can see who rated whom and who wrote comments. "Hidden from students" suits most classes.
 
 * Visible: students and teachers see who rated them.
-* Hidden from students (default): students never see who rated them; teachers do.
-* Hidden from students and teachers: teachers see the ratings a person received numbered 1, 2, 3 ..., never who wrote them.
+* Hidden from students: teachers, assistants and managers still see who rated whom.
+* Hidden from students and teachers: only with "Points". You see results and how many rated, never a single rating, and cannot leave out one rater. With an order or a scale the results would tell who gave what, as they can in rounds made before release 1.0.5.
 
-Once the round has opened, only a stricter level can be chosen.';
-$string['anonymity_lockednote'] = 'The round has opened, so only a stricter level can be chosen: raters were told who would see their ratings.';
-$string['anonymity_sentence_anon_all'] = 'Your ratings are anonymous to other students and to your teachers: your teachers see them numbered, never with your name.';
+If only one person rates somebody, the result tells what they gave. So can a comment\'s words. Site administrators, and whoever restores a backup with user data, can find names.
+
+Once open, it can only become stricter.';
+$string['anonymity_sentence_anon_all'] = 'Your ratings are anonymous to other students and to your teachers: your teachers see the results made from everyone\'s ratings, never what you gave.';
+$string['anonymity_sentence_anon_all_results'] = 'Your ratings are anonymous to other students and to your teachers: your teachers see only results made from the ratings.';
+$string['anonymity_sentence_anon_all_tells'] = 'Your ratings are anonymous to other students and to your teachers: your teachers see only results made from the ratings. In a small team these results can show who rated how.';
 $string['anonymity_sentence_anon_students'] = 'Your ratings are anonymous to other students. Your teachers can see who wrote them.';
+$string['anonymity_sentence_lead'] = 'You are your team\'s only rater in this round, so your team and your teachers will know that these ratings are yours.';
 $string['anonymity_sentence_visible'] = 'Your ratings are not anonymous: other students and your teachers can see who wrote them.';
 $string['anonymity_visible'] = 'Visible';
 $string['appealdays'] = 'Days for appeals after the release';
-$string['appealdays_help'] = 'How many days after a result is released the student can appeal against it, with a text and a file: 7 for a new activity, and 0 turns appeals off. Released round by round, each round\'s release opens its own days, as it changes the result. A result can be adjudicated only once these days have passed and no appeal or proposed change waits, so it does not become final while the student may still appeal. Adjudicating makes a result final: it no longer changes and its grade is locked in the gradebook.';
+$string['appealdays_help'] = 'For how many days after a release a student can appeal against the result. The default is 7; 0 turns appeals off.
+
+When you release round by round, each release starts its own days. You can make a result final only after these days, and once no appeal waits.';
 $string['appeals_change_notmade'] = '(not made)';
 $string['appeals_change_waiting'] = '(waiting for a second teacher\'s approval)';
 $string['appeals_changed'] = 'Your teacher changed your result: your results show the new values.';
@@ -132,7 +141,7 @@ $string['appeals_do_uphold'] = 'Uphold';
 $string['appeals_err_adjudicate'] = 'An appeal against this result waits for a decision: decide the appeal first.';
 $string['appeals_err_busy'] = 'Someone else is changing this appeal right now. Wait a moment and try again.';
 $string['appeals_err_closed'] = 'The days for appeals against your result have passed.';
-$string['appeals_err_final'] = 'Your result is final: it was adjudicated, so it takes no appeal.';
+$string['appeals_err_final'] = 'Your result is final, so it takes no appeal.';
 $string['appeals_err_groups'] = 'This appeal is from a student outside your groups, so you cannot decide it. Ask a teacher who sees their team.';
 $string['appeals_err_notopen'] = 'This appeal is not open: a teacher has taken it into review already, or it is decided.';
 $string['appeals_err_notreleased'] = 'You can appeal once your result in this activity is released.';
@@ -150,11 +159,15 @@ $string['appeals_explain_open'] = 'Your appeal waits for a teacher.';
 $string['appeals_explain_rejected'] = 'Your teacher did not agree with your appeal, so your result stays as it was. Their response is below.';
 $string['appeals_explain_upheld'] = 'Your teacher agreed with your appeal. Their response, and any change to your result, are below.';
 $string['appeals_factor'] = 'New factor';
-$string['appeals_factor_help'] = 'The contribution factor the student gets, within the activity\'s factor limits. It starts at the factor the student has now, to two decimals: left as it is, upholding changes nothing. Change it to what the appeal shows is fair; the grade is worked out again with it, and the worked-out factor stays on record.';
+$string['appeals_factor_help'] = 'The student\'s new contribution factor, between the lowest and highest of the activity. It starts at the one they have now; change it to what the appeal shows is fair, and the grade is worked out again.
+
+The factor from the ratings stays on record.';
 $string['appeals_file'] = 'A file (optional)';
-$string['appeals_file_help'] = 'A document or an image that supports your appeal, for example the notes of a team meeting or a record of your work: one file, of at most the size shown. Only you and the teachers who decide appeals can open it, and it is always downloaded, never opened in the browser.';
+$string['appeals_file_help'] = 'One document or image that supports your appeal, such as notes of a team meeting. Only you and the teachers who decide appeals can open it.';
 $string['appeals_grade'] = 'New grade';
-$string['appeals_grade_help'] = 'The grade the student gets in this activity, from 0 to the maximum. It starts at the grade the student has now, to two decimals: left as it is, upholding changes nothing. A new grade replaces the grade worked out, and stays through later calculations until a teacher takes it away on the review page.';
+$string['appeals_grade_help'] = 'The student\'s new grade, from 0 to the maximum. It starts at the grade they have now.
+
+It replaces the grade worked out from the ratings, and stays until a teacher takes it away on the review page.';
 $string['appeals_heading'] = 'Your appeals';
 $string['appeals_made'] = 'Your appeal is sent. Your teachers are told, and you will be told of their decision.';
 $string['appeals_make'] = 'Appeal against your result';
@@ -175,9 +188,11 @@ $string['appeals_proposal'] = 'Change to the result';
 $string['appeals_proposal_intro'] = 'Upholding the appeal changes the student\'s result as you set it here, filled in from the result as it stands; a value left as it is shown changes nothing. A change is made as on the review page: it is recorded with your reason, the results are worked out again and, once released, the gradebook and the student follow; under the four-eyes rule it is a proposal that a second teacher approves. If the result changes while you decide, nothing is changed and the form shows the result again. Choose "No change here" if you changed the result on the review page already.';
 $string['appeals_proposal_reason'] = 'Upheld appeal of {$a}.';
 $string['appeals_reason'] = 'Reason for the record';
-$string['appeals_reason_help'] = 'Why the result changes, kept in the record of changes to the result with your name and the time: at least 20 characters. It starts with the date of the appeal; add what the appeal showed. Do not name raters: the record is part of the student\'s own data.';
+$string['appeals_reason_help'] = 'Why you change the result, in at least 20 characters. It is kept with your name and the time.
+
+Do not name raters: the student can ask for a copy of this record.';
 $string['appeals_response'] = 'Response to the student';
-$string['appeals_response_help'] = 'What the student reads with your decision, on their results page and in the notice they get. Explain the decision in plain words, and do not name raters.';
+$string['appeals_response_help'] = 'What the student will read with your decision. Explain it in plain words, and do not name raters.';
 $string['appeals_result'] = 'The result now';
 $string['appeals_result_now'] = 'Factor {$a->factor}, grade {$a->grade} ({$a->state})';
 $string['appeals_reviewlink'] = 'Review page';
@@ -200,11 +215,11 @@ $string['appeals_takenbywhen'] = 'Taken into review by {$a->name} on {$a->time}'
 $string['appeals_target'] = 'Change';
 $string['appeals_target_factor'] = 'Adjust the factor';
 $string['appeals_target_grade'] = 'Set the grade';
-$string['appeals_target_help'] = 'How upholding the appeal changes the result: adjust the student\'s contribution factor, set their grade, or no change here (for example when you left a rating out on the review page first).';
+$string['appeals_target_help'] = 'What changes when you uphold the appeal: the student\'s contribution factor, or their grade. Choose "No change here" if you have already made the change on the review page.';
 $string['appeals_target_none'] = 'No change here';
 $string['appeals_team'] = 'Team';
 $string['appeals_text'] = 'Appeal';
-$string['appeals_text_help'] = 'What you ask your teachers to look at again, and why: at least 20 characters. Say what you think is wrong with your result and what shows it. Only you and the teachers who decide appeals can read it.';
+$string['appeals_text_help'] = 'What you think is wrong with your result, and what shows it: at least 20 characters. Only you and the teachers who decide appeals can read it.';
 $string['appeals_theresponse'] = 'Response';
 $string['appeals_title'] = 'Appeals';
 $string['appeals_until'] = 'You can appeal until';
@@ -218,21 +233,24 @@ $string['appeals_window_until'] = 'You can appeal against your result until {$a}
 $string['appeals_window_waiting'] = 'Your appeal waits for a decision: you can send another one once it is decided.';
 $string['appeals_yourtext'] = 'Your appeal';
 $string['askack'] = 'Ask students to acknowledge their results';
-$string['askack_help'] = 'When ticked, a student whose results are released, and shown to them, sees "Acknowledge my results" on their results page, with an optional action plan in their own words. You can then make it a completion condition: "Student must acknowledge their results". Off by default.';
-$string['askwelldone'] = 'Also ask what each person did well';
-$string['askwelldone_help'] = 'Off (the default): raters write a justification and the prompts chosen above.
+$string['askack_help'] = 'Whether students are asked to press "Acknowledge my results" after the release, and may add an action plan. Leave it off unless you want to know who has read them.
 
-On: raters also write, for every person they rate (not themselves, and not someone marked "couldn\'t observe"), one thing that person did well. It is required to submit, with its own minimum length. Teachers see it with the justification. The person rated never sees who wrote it; whether they see the text at all follows the round\'s anonymity and the release of results.';
+You can also make it a condition for completing the activity.';
+$string['askwelldone'] = 'Also ask what each person did well';
+$string['askwelldone_help'] = 'Whether raters must write one thing that each person they rate did well. Tick it to make sure that everyone gets something kind and useful; it takes raters a minute or two for each person.
+
+You choose the shortest length below. The person reads it as they read the round\'s other comments.';
 $string['backtorounds'] = 'Back to the rounds';
 $string['backup_added'] = 'Backup raters added: {$a->raters} raters for {$a->teams} teams, {$a->pairs} pairs. {$a->notified} raters were told.';
 $string['breakdown_beforepenalties'] = 'Grade before penalties: {$a}';
 $string['breakdown_blend'] = 'Grade before penalties: {$a->weight}% review mark ({$a->review}) and the rest contribution mark ({$a->contribution}): {$a->grade}';
 $string['breakdown_contributionmark'] = 'Contribution mark (the team grade and your factor): {$a}';
 $string['breakdown_factor'] = 'Contribution factor: {$a}';
-$string['breakdown_factoradjusted'] = 'Your teacher adjusted your contribution factor to {$a}.';
-$string['breakdown_factorcap'] = 'Your factor is capped at {$a->cap} because you did not rate on time in {$a->rounds}: {$a->grade}';
-$string['breakdown_factorcapblend'] = 'Your factor is capped at {$a->cap} because you did not rate on time in {$a->rounds}: contribution mark {$a->contribution}, with the review mark {$a->grade}';
-$string['breakdown_factorlimited'] = 'Factor before the limits: {$a}';
+$string['breakdown_factor_toofew'] = 'Your contribution factor is not shown: too few people rated you to show it without revealing who gave what.';
+$string['breakdown_factoradjusted'] = 'Your teacher changed your contribution factor to {$a}.';
+$string['breakdown_factorcap'] = 'Highest factor for someone who did not rate on time in {$a->rounds}: {$a->cap}, which gives {$a->grade}';
+$string['breakdown_factorcapblend'] = 'Highest factor for someone who did not rate on time in {$a->rounds}: {$a->cap}, a contribution mark of {$a->contribution}, with the review mark {$a->grade}';
+$string['breakdown_factorlimited'] = 'Factor from the ratings alone: {$a}';
 $string['breakdown_final'] = 'Grade: {$a}';
 $string['breakdown_floor'] = 'Raised to the grade floor: {$a}';
 $string['breakdown_formula'] = 'Formula: {$a}';
@@ -255,13 +273,13 @@ $string['breakdown_pen_quality'] = 'Ratings in {$a->round} did not pass the qual
 $string['breakdown_pen_qualitymissed'] = 'Ratings in {$a->round} did not pass the quality check and count as missed: -{$a->value}%';
 $string['breakdown_pen_qualitymissed_lead'] = 'Ratings in {$a->round} did not pass the quality check and count as missed, as a team lead: -{$a->value}%';
 $string['breakdown_penalty'] = 'Penalties: {$a}%';
-$string['breakdown_penaltyreview'] = 'Penalties on the review mark\'s part (the calculation took them off the contribution mark already): {$a}%';
+$string['breakdown_penaltyreview'] = 'Penalties on the part from the review mark: {$a}%';
 $string['breakdown_ratersweighted'] = 'Ratings your teacher gave less weight: {$a}.';
 $string['breakdown_ratingsleftout'] = 'Ratings your teacher left out: {$a}.';
-$string['breakdown_reviewmark'] = 'Cross-team review mark in {$a->round}: mean of the reviews {$a->m}, spread {$a->s}, {$a->n} reviewers, ranked score {$a->r}, {$a->f} of the best in your team: {$a->mark}';
-$string['breakdown_reviewmarkclass'] = 'Cross-team review mark (compared with the whole class): mean of the reviews {$a->m}, spread {$a->s}, {$a->n} reviewers, ranked score {$a->r}, {$a->f} of the best: {$a->mark}';
+$string['breakdown_reviewmark'] = 'Review mark in {$a->round}: mean of the reviews {$a->m}, spread {$a->s}, {$a->n} reviewers, ranked score {$a->r}, {$a->f} of the best in your team: {$a->mark}';
+$string['breakdown_reviewmarkclass'] = 'Review mark (compared with the whole class): mean of the reviews {$a->m}, spread {$a->s}, {$a->n} reviewers, ranked score {$a->r}, {$a->f} of the best: {$a->mark}';
 $string['breakdown_roundgone'] = 'a round that was deleted';
-$string['breakdown_share'] = 'Peer-assessed share: {$a}%';
+$string['breakdown_share'] = 'Share of the grade that follows the ratings: {$a}%';
 $string['breakdown_teamgrade'] = 'Team grade: {$a}';
 $string['breakdown_teamgrade_missing'] = 'The team has no team grade yet.';
 $string['bulk_action'] = 'The action';
@@ -305,13 +323,13 @@ $string['bulk_moderation_approve'] = 'Approve (a withheld comment is shown again
 $string['bulk_moderation_withhold'] = 'Withhold, with the note';
 $string['bulk_next'] = 'Next';
 $string['bulk_note'] = 'Note';
-$string['bulk_note_help'] = 'Needed to decline, revoke, reject or withhold, and for a factor or a grade (at least 20 characters for a change of results); otherwise optional.';
+$string['bulk_note_help'] = 'Your reason, in at least 20 characters when a result changes. You need it to decline, revoke, reject or withhold; otherwise you may leave it empty.';
 $string['bulk_override_add'] = 'Add the same override';
 $string['bulk_override_delete'] = 'Delete';
 $string['bulk_pair_remove'] = 'Remove the pair (only pairs with no rating yet are listed)';
 $string['bulk_refused'] = 'Not done ({$a}):';
 $string['bulk_refused_item'] = '{$a->item}: {$a->reason}';
-$string['bulk_review_adjudicate'] = 'Adjudicate (make the result final)';
+$string['bulk_review_adjudicate'] = 'Make final';
 $string['bulk_review_factor'] = 'Set this factor (a decision)';
 $string['bulk_review_grade'] = 'Set this grade (the teacher\'s mark)';
 $string['bulk_review_reviewed'] = 'Accept as reviewed';
@@ -325,13 +343,14 @@ $string['bulk_title_overrides'] = 'Overrides: delete several';
 $string['bulk_title_overrides_add'] = 'Overrides: the same override for several';
 $string['bulk_title_review'] = 'Results: several at once';
 $string['bulk_value'] = 'Value';
-$string['bulk_value_help'] = 'The factor or the grade to set, for those two actions.';
+$string['bulk_value_help'] = 'The factor or the grade that everyone you have ticked will get.';
 $string['bulk_willpropose'] = '(proposed for another teacher\'s approval)';
 $string['calculation'] = 'Calculation';
 $string['calculator'] = 'Calculator';
-$string['calculator_help'] = 'How the ratings become grades. Every calculator starts from the same factors: each rating becomes a relative score (1.0 is an average contribution), the scores of a round give each person a round factor, and the rounds that count give one combined factor within the factor limits.
+$string['calculator_help'] = 'How ratings become grades. Leave it at WebPA unless you want to write a formula of your own.
 
-WebPA (the default) scales the team grade by the factor. Formula works out the grade from your own formula of the team grade, the factors and the other values of each round.';
+* WebPA: the team\'s grade times the person\'s contribution factor. A factor of 1.00 is an equal share of the work.
+* Formula: your own formula of the team\'s grade, the contribution factor and other values.';
 $string['calendar_action_cutoff'] = 'Closes';
 $string['calendar_action_due'] = 'Ratings due';
 $string['calendar_action_open'] = 'Opens';
@@ -340,21 +359,58 @@ $string['calendar_due'] = '{$a->round} is due ({$a->activity})';
 $string['calendar_open'] = '{$a->round} opens ({$a->activity})';
 $string['calendar_rate'] = 'Rate your team';
 $string['calibration'] = 'Guidance for raters';
-$string['calibration_help'] = 'Text shown to raters at the top of the rating page: what good contribution looks like in this project, so that everyone ranks by the same standard.';
-$string['capfactor'] = 'Cap the factor at';
-$string['capfactor_help'] = 'A person who misses this round (or is late, when "Also cap a late submission" is ticked) has their own contribution factor capped at this value: 0.9, for example, means at most 90% of the team grade with WebPA\'s full share. 0 turns the cap off. The lowest cap of the rounds that apply wins. A cap below the activity\'s minimum factor works as the minimum, so nobody gets less than the minimum; a cap above the maximum changes nothing. With a formula, the cap acts on [[factor]] and on every round factor [[f_X]] of the rounds in the grade; a formula that names no factor cannot be used with a cap. An excused person is never capped.';
-$string['capfactor_limits'] = 'This activity\'s factors lie between {$a->min} and {$a->max}: a cap below {$a->min} works as {$a->min}, so nobody gets less than the minimum, and a cap above {$a->max} changes nothing.';
-$string['capfactorlate'] = 'Also cap a late submission';
-$string['capfactorlate_help'] = 'Ticked, the factor cap also applies to someone who submits after their due date. Unticked, only someone who does not submit at all is capped.';
+$string['calibration_help'] = 'What good contribution looks like in this project. Raters read it at the top of the rating page. A few examples make their ratings easier to compare; leave it empty if your class knows this already.';
+$string['capfactor'] = 'Highest factor for someone who misses this round';
+$string['capfactor_help'] = 'The highest contribution factor for someone who does not rate in this round: with 0.9 they get at most 90% of the team\'s grade. Leave it at 0 for no such limit.
+
+It never raises anyone\'s factor, takes nobody below the activity\'s lowest factor, and does not apply to someone who is excused. When several rounds set one, the lowest counts.
+
+With a formula of your own, it acts on [[factor]] and on [[f_a]], the factor in a round named a; the formula must use one of them.';
+$string['capfactor_limits'] = 'This activity\'s factors lie between {$a->min} and {$a->max}. A value below {$a->min} works as {$a->min}, so nobody gets less than the lowest factor; a value above {$a->max} changes nothing.';
+$string['capfactorlate'] = 'Also for a late submission';
+$string['capfactorlate_help'] = 'Whether the limit above also applies to someone who submits after their due date. Leave it off if only those who never submit should feel it.';
+$string['chain_blend'] = 'Your grade is {$a->rest}% contribution mark ({$a->contribution}) and {$a->weight}% review mark ({$a->review}): {$a->grade}.';
+$string['chain_blend_toofew'] = 'Your grade is {$a->rest}% contribution mark and {$a->weight}% review mark ({$a->review}).';
+$string['chain_factor'] = 'Your team-mates\' ratings put your contribution at {$a} of an equal share.';
+$string['chain_factor_received'] = 'The ratings you received put your contribution at {$a} of an equal share.';
+$string['chain_factoradjusted'] = 'Your teacher changed your contribution factor to {$a}.';
+$string['chain_factorcap'] = 'You did not rate on time in {$a->rounds}, so your contribution factor can be at most {$a->cap}. That makes {$a->grade}.';
+$string['chain_final'] = 'Your grade: {$a}.';
+$string['chain_floor'] = 'No grade in your team goes below {$a}, so yours is raised to it.';
+$string['chain_formula'] = 'Your teacher\'s own formula turns these into {$a}.';
+$string['chain_formula_error'] = 'Your teacher\'s formula could not be worked out. Your teacher can see why.';
+$string['chain_formula_mark'] = 'Your teacher\'s own formula turns these into a contribution mark of {$a}.';
+$string['chain_fullmarks'] = 'Every team starts from full marks: {$a}.';
+$string['chain_gradeset'] = 'Your teacher set your grade to {$a}.';
+$string['chain_limited_high'] = 'This activity counts at most {$a}, so your contribution factor is {$a}.';
+$string['chain_limited_low'] = 'This activity counts at least {$a}, so your contribution factor is {$a}.';
+$string['chain_nograde'] = 'No grade could be worked out.';
+$string['chain_nopenalties'] = 'No penalties.';
+$string['chain_noround'] = 'No round has a result that counts for you yet, so your contribution counts as an equal share: a factor of 1.';
+$string['chain_of'] = '{$a->grade} of {$a->max}';
+$string['chain_penalties_informula'] = 'Your teacher\'s formula takes these off by itself.';
+$string['chain_penalty'] = 'Penalties in total: {$a->total}% of {$a->before}, which leaves {$a->after}.';
+$string['chain_penalty_toofew'] = 'Penalties in total: minus {$a->total}%.';
+$string['chain_penaltyreview'] = 'The same penalties come off the review mark\'s part: minus {$a}%.';
+$string['chain_percent'] = '{$a}%';
+$string['chain_product'] = '{$a->team} × {$a->by} = {$a->gives}.';
+$string['chain_product_mark'] = '{$a->team} × {$a->by} = {$a->gives}: your contribution mark.';
+$string['chain_product_over'] = '{$a->team} × {$a->by} is more than the highest grade, so it counts as {$a->gives}.';
+$string['chain_product_over_mark'] = '{$a->team} × {$a->by} is more than the highest grade, so your contribution mark is {$a->gives}.';
+$string['chain_reviewmark'] = 'Reviews of your work by other teams in {$a->round}: {$a->n}. Compared with the others in your team, that gives you a review mark of {$a->mark}.';
+$string['chain_reviewmarkclass'] = 'Reviews of your work by other teams: {$a->n}. Compared with the whole class, that gives you a review mark of {$a->mark}.';
+$string['chain_share'] = 'Only {$a->share}% of the grade follows the ratings. The other {$a->rest}% is your team\'s grade as it is.';
+$string['chain_teamgrade'] = 'Your team\'s grade: {$a}.';
+$string['chain_teamgrade_missing'] = 'Your team has no grade yet, so yours cannot be worked out.';
 $string['change_exclude'] = 'Exclude from this round';
 $string['change_joined'] = 'joined {$a->to}';
-$string['change_keep'] = 'Keep the snapshot';
+$string['change_keep'] = 'Keep the teams as they were';
 $string['change_left'] = 'left {$a->from}';
 $string['change_moved'] = 'moved from {$a->from} to {$a->to}';
 $string['change_reallocate'] = 'Re-allocate the people affected';
 $string['changes_excluded'] = '{$a} is excluded from this round.';
-$string['changes_kept'] = 'The snapshot is kept as it is. These changes will not be reported again.';
-$string['changes_reallocated'] = 'The snapshot is updated. Pairs added: {$a}.';
+$string['changes_kept'] = 'The round keeps its teams as they were when it opened. These changes will not be reported again.';
+$string['changes_reallocated'] = 'The round has the teams as they are now. Pairs added: {$a}.';
 $string['chart_above'] = '{$a->name}: {$a->points} points, {$a->diff} above an equal share';
 $string['chart_below'] = '{$a->name}: {$a->points} points, {$a->diff} below an equal share';
 $string['chart_equal'] = '{$a->name}: {$a->points} points, an equal share';
@@ -365,6 +421,7 @@ $string['checklabel_belowmin'] = 'Too few raters';
 $string['checklabel_disabledrules'] = 'Rule not in use';
 $string['checklabel_emptyteam'] = 'No members';
 $string['checklabel_leadcrosscheck'] = 'Lead rates own team';
+$string['checklabel_listtoolong'] = 'List too long for the points';
 $string['checklabel_multigroup'] = 'In two teams';
 $string['checklabel_mutual'] = 'Rates both ways';
 $string['checklabel_noleads'] = 'No lead';
@@ -395,24 +452,57 @@ $string['chip_state_scheduled'] = 'Ready';
 $string['chip_submitted'] = '{$a->done} of {$a->raters} raters submitted';
 $string['chip_submitted_excused'] = '{$a->done} of {$a->raters} raters submitted, {$a->excused} excused';
 $string['cli_actions'] = 'Actions (one per run):';
-$string['cli_allocation_help'] = 'Who rates whom in a round: preview the allocation and its checks, list membership changes since the round opened and answer them (reallocate, keep, exclude), add or remove a single pair, move a person to another team, or choose the primary team of someone in two teams. Re-allocating and excluding need --confirm.';
-$string['cli_calculate_help'] = 'Results of a Contribution 360 activity: a dry run that shows every person\'s round factors, combined factor, team grade and grade without storing anything (--action=dryrun, --teamid for one team), the calculation stored (--action=apply), the calculation queued as a task (--action=queue), the stored results (--action=results, --roundid for one round), releasing and withdrawing results (--action=release or unrelease, with --roundid for one round when results are released round by round, without it for the activity\'s one final release), and the team grades typed in the activity (--action=teamgrades lists them; --action=teamgrade --teamid=... --grade=... sets one, an empty --grade removes it).';
-$string['cli_common'] = 'Every action takes --asuser (required: the id or username of the user the command acts as, whose capabilities and groups apply), --operator (required: the id or username of the person running it, who must hold a capability the action needs in the activity; the logs name them as the real user, with the system account and host the script ran under), --json (print the result as JSON) and --help. Exit codes: 0 done, 1 refused (the reason is printed), 2 wrong use.';
+$string['cli_allocation_help'] = 'Who rates whom in a round: preview it with its checks, answer the changes of membership since the round opened, and change single pairs.
+
+The changes are: reallocate, keep, exclude, add or remove a pair, move a person to another team, choose the primary team of someone in two teams. Re-allocating and excluding need --confirm.';
+$string['cli_calculate_help'] = 'The results of a Contribution 360 activity: work them out, store them, release them, and type team grades.
+
+* --action=dryrun shows everything and stores nothing (--teamid for one team); apply stores it; queue queues it.
+* --action=results shows the stored results (--roundid for one round).
+* --action=release and unrelease, with --roundid for one round.
+* --action=stricterpreview and strictercount, with --roundid: the stricter count of an older round.
+* --action=teamgrades lists the team grades; teamgrade with --teamid and --grade sets one, an empty --grade removes it.';
+$string['cli_common'] = 'Every action takes --asuser (required: the username or id of the user the command acts as, whose capabilities and groups apply), --operator (required: the username or id of the person running it, who must hold a capability the action needs in the activity; the logs name them as the real user, with the system account and host the script ran under), --json (print the result as JSON) and --help. Digits only are looked up as a username first and as an id next; id:123 always means the id. Exit codes: 0 done, 1 refused (the reason is printed), 2 wrong use.';
 $string['cli_error'] = 'Refused: {$a}';
 $string['cli_leads_help'] = 'Team leads of a Contribution 360 activity: list them, or set or unset one member of a team as a lead.';
-$string['cli_lifecycle_help'] = 'Open, close or reopen a round of a Contribution 360 activity, as the buttons on the Rounds page do. Reopening takes the new due date and cut-off (--timedue and --timecutoff, Unix times); without them the round keeps its own, and a cut-off that has passed is refused.';
-$string['cli_onbehalf_help'] = 'Entries on a student\'s behalf (this script acts as the student named by --asuser): the site setting "Entries on a student\'s behalf from the command line" must be on, and --operator must hold mod/contribution:enteronbehalf in the activity, given by a role (also for a site administrator). An entry needs --reason (a sentence of at least 10 characters) and --evidence=<path> (a document or image on the server, for example a scan of the student\'s own paper entry or signed request), unless the site makes the evidence optional. The entry counts at once, is recorded with who, why and the evidence, and the student is told and may dispute it. A student\'s own entry is never overwritten.';
-$string['cli_participation_help'] = 'Taking part in a Contribution 360 activity: the raters\' statuses in a round; excusals and requests for more time (list, grant an excusal, request, approve, reject, revoke); the overrides of a round\'s dates and network address (overrides: list; override: add or replace one for --userid or --groupid, with --timeopen, --timedue, --timecutoff, 0 for "as the round", --subnetmode round, none or own with --subnet, --reason; deleteoverride); reminding the raters who have not submitted; adding backup raters to a cross-team round (a dry run without --confirm=1); and applying the cut-offs now. Dates are Unix times; --userids and --groupids are lists of ids separated by commas.';
-$string['cli_rating_help'] = 'Ratings on a student\'s behalf: show the task of the student named by --asuser (people to rate, method, criteria, what is saved), or submit ratings for them (--order as names or aliases, most first, separated by commas, for the ordered methods; or --ratings as JSON), with --comments as JSON for justifications and answers. A draft is refused: an entry made for a student is submitted.';
-$string['cli_review_help'] = 'Review the results of an activity: list the results flagged for review or every result, show one person\'s result with the ratings received and the record of changes, adjust a factor, set a grade, leave a rating out or count it again, take an override away, mark results as reviewed, adjudicate, and reopen an adjudicated result. Changes of a value and reopening need --reason (at least 20 characters).';
-$string['cli_rounds_help'] = 'Rounds of a Contribution 360 activity: list, show, create, update, copy, move, reorder and delete them, or apply a rule preset. --cmid is the activity\'s course module id. Round fields for create and update come as JSON in --data, for example --data=\'{"name":"Peer round","rankmethod":"points","rankconfig":{"total":100}}\'. Deleting needs --confirm.';
+$string['cli_lifecycle_help'] = 'Open, close or reopen a round, as the buttons on the Rounds page do.
+
+Reopening takes the new due date and cut-off (--timedue and --timecutoff, Unix times). Without them the round keeps its own, and a cut-off that has passed is refused.';
+$string['cli_onbehalf_help'] = 'Enter a student\'s ratings or statement for them, for example from a paper form. The script acts as the student named by --asuser.
+
+The site setting "Entries on a student\'s behalf from the command line" must be on, and --operator must hold mod/contribution:enteronbehalf in the activity, given by a role. An entry needs --reason (at least 10 characters) and --evidence=<path>, unless the site makes the evidence optional.
+
+The entry counts at once and is recorded with who, why and the evidence. The student is told and may dispute it. A student\'s own entry is never overwritten.';
+$string['cli_participation_help'] = 'Who takes part: the raters\' statuses, extensions and excusals, a round\'s dates for one student or team, reminders and backup raters.
+
+* Excusals: list, grant, request, approve, reject, revoke.
+* Overrides: overrides, override (--userid or --groupid; --timeopen, --timedue, --timecutoff, 0 for "as the round"; --subnetmode, --subnet; --reason), deleteoverride.
+* remind, backup raters (a dry run without --confirm=1), and applying the cut-offs now.
+
+Dates are Unix times; --userids and --groupids are lists of ids separated by commas.';
+$string['cli_rating_help'] = 'Show the rating task of the student named by --asuser, or submit ratings for them. A draft is refused: an entry made for a student is submitted.
+
+The ratings come as --order (names or aliases, most first, separated by commas) for the ordered methods, or as --ratings in JSON; the justifications and answers as --comments in JSON.';
+$string['cli_review_help'] = 'Review the results of an activity: list them, show one person\'s with the ratings received, and change, approve or make them final.
+
+You can adjust a factor, set a grade, leave a rating out or count it again, take a change away, mark results as reviewed, make them final and reopen a final one. Changes of a value and reopening need --reason (at least 20 characters).';
+$string['cli_rounds_help'] = 'The rounds of an activity: list, show, create, update, copy, move, reorder and delete them, or apply a rule preset. --cmid is the activity\'s course module id.
+
+The fields for create and update come as JSON in --data, for example --data=\'{"name":"Peer round","rankmethod":"points","rankconfig":{"total":100}}\'. Deleting needs --confirm.';
 $string['cli_statement_help'] = 'The contribution statement of the student named by --asuser: show it, or write it on their behalf (--action=write --text="..."), as the statement page does. Statements can be written while the activity has a cross-team round and none has opened.';
 $string['cli_status_help'] = 'The status chips and the next step of a Contribution 360 activity or one of its rounds, as a user sees them: the user acting, or another user (--userid) for staff.';
-$string['cli_tags_help'] = 'Outcome tags of a round of a Contribution 360 activity: show them with the curriculum the course follows, list the entries the curriculum offers, set the tags of the round (or of a criterion with --criterionid) as --tags=\'course:co:CO1=60,course:co:CO2\' (a key without a share shares what is left equally; empty removes them all), show the outcomes to students (--value=1 or 0), move outdated tags to the current curriculum, and print the activity\'s evidence for outcome reports. Once the round\'s results are released a change needs --reason (at least 20 characters).';
-$string['cli_teams_help'] = 'Create teams in a course: a new grouping with one group per team, at random (--by=members or --by=teams with --number), from a list file of "team name,username" lines, or empty. --onexisting=refuse (the default) stops when a team name is already a group of the course; --onexisting=suffix adds a number instead.';
-$string['cli_templates_help'] = 'The templates of an activity\'s setup (Section 17.2): list the templates the activity\'s course offers, save the activity\'s setup as a template (--level=course or site), use a template for an activity without rounds (--confirm), export one as JSON, import one from a .json file (--file), rename, delete (--confirm) and share one with the site. Each action needs what the templates page needs.';
+$string['cli_tags_help'] = 'The outcome tags of a round: show them, set them, move outdated ones to the current curriculum, and print the evidence for outcome reports.
+
+The tags come as --tags=\'course:co:CO1=60,course:co:CO2\' (a key without a share shares what is left equally; empty removes them all), for the round or for one criterion with --criterionid. --value=1 or 0 shows or hides the outcomes to students. Once the round\'s results are released a change needs --reason (at least 20 characters).';
+$string['cli_teams_help'] = 'Create teams in a course: a new grouping with one group per team.
+
+They are made at random (--by=members or --by=teams with --number), from a file of "team name,username" lines, or empty. When a team name is already a group of the course, --onexisting=refuse (the default) stops and --onexisting=suffix adds a number.';
+$string['cli_templates_help'] = 'The templates of an activity\'s setup: list, save, use, export, import, rename, delete, or share one with the site.
+
+Saving takes --level=course or site; using one needs an activity without rounds and --confirm; importing takes a .json file (--file); deleting needs --confirm. Each action needs what the templates page needs.';
 $string['cluster_checks'] = 'Checks: {$a}.';
 $string['cluster_heading'] = '{$a->size} students, {$a->flags} flags, {$a->rounds} rounds';
+$string['cluster_heading_unnamed'] = 'Nobody is named: {$a} flag of a round that hides its raters from teachers too';
 $string['cluster_heatmap'] = 'Who gave whom what in {$a}, against the other raters (in equal shares for points, steps for a scale, places for an order; "+" above them, "-" below them)';
 $string['cluster_heatmap_rater'] = 'Rater, then the person rated';
 $string['cluster_members'] = 'Students:';
@@ -421,22 +511,28 @@ $string['cluster_select'] = 'Select every flag of this cluster';
 $string['clusters_shown'] = 'Showing {$a->shown} of {$a->total} clusters.';
 $string['commentvisibility'] = 'Comments seen by the person rated';
 $string['commentvisibility_anonymous'] = 'Shown, without the rater\'s name';
-$string['commentvisibility_help'] = 'Whether the person rated sees the comments their raters wrote about them once their results are released: shown without the rater\'s name (the default), not shown at all, or shown with the rater\'s name. "With the rater\'s name" is a choice of the round only: the site\'s default for new rounds never names the raters, and a round anonymous to the students or to everyone never names them either. A comment a teacher withheld is never shown; the person sees that a comment was withheld, with the teacher\'s note, once the round shows them its comments. The ratings themselves follow the round\'s anonymity.';
+$string['commentvisibility_help'] = 'Whether students see the comments written about them after the release. "Shown, without the rater\'s name", the default, suits most rounds.
+
+"Not shown" keeps comments for teachers. The rater\'s name can be shown only in a round that does not hide its raters. If a teacher withholds a comment, the student reads that, with the teacher\'s note.
+
+Once the round has opened you can only make this stricter: raters were promised it.';
 $string['commentvisibility_hidden'] = 'Not shown';
 $string['commentvisibility_named'] = 'Shown, with the rater\'s name';
 $string['commentvisibility_sitehelp'] = 'What new rounds start with: comments shown without the rater\'s name, or not shown. A round can still choose to show the rater\'s name; the site default never does.';
 $string['completionack'] = 'Student must acknowledge their results';
-$string['completionack_help'] = 'The activity is complete for a student once they have acknowledged their released results on their results page. Offered when "Ask students to acknowledge their results" is ticked in the results page settings.';
+$string['completionack_help'] = 'The student must acknowledge their results after the release. You can use this when "Ask students to acknowledge their results" is ticked above.';
 $string['completiondetail:completionack'] = 'Acknowledge the results';
 $string['completiondetail:completionontime'] = 'Submit every round you rate in on time';
 $string['completiondetail:completionstatement'] = 'Write your contribution statement';
 $string['completiondetail:completionsubmitall'] = 'Submit every round you rate in';
 $string['completionontime'] = 'None of them late';
-$string['completionontime_help'] = 'With "Submit every round" ticked, the student must also have submitted each round by its due date: a late submission does not count. A round in which the student is excused still counts as done.';
+$string['completionontime_help'] = 'The student must also submit each round by its due date. A round they are excused from counts as done.';
 $string['completionstatement'] = 'Write a contribution statement';
-$string['completionstatement_help'] = 'The student must write their contribution statement. Offered once the activity has a cross-team round, where statements are read; if the activity later has no cross-team round, the condition counts as met.';
+$string['completionstatement_help'] = 'The student must write their contribution statement. It is for activities in which other teams rate them; without such a round it counts as done.';
 $string['completionsubmitall'] = 'Submit every round they rate in';
-$string['completionsubmitall_help'] = 'The student must have submitted their ratings in every round where they have people to rate, late or not (a round in which they are excused counts as done), and no round may still be waiting to open, since it will ask for more. Optional pairs do not count. A student with nobody to rate meets the condition once every round has opened. Rounds that are not enabled, or still drafts, do not count.';
+$string['completionsubmitall_help'] = 'The student must submit their ratings in every round where they have someone to rate. Late ratings count, and so does a round they are excused from.
+
+The activity is not complete before the last round has opened. Drafts and rounds that are turned off do not count.';
 $string['concernsmore'] = '{$a->names} and {$a->more} more';
 $string['confirm_backup'] = 'In {$a->round}, {$a->people} people have fewer raters who submitted than the round\'s minimum, in {$a->teams} teams. {$a->raters} raters from teams that do not rate them yet will be added and told at once; they have until the cut-off. Add them?';
 $string['confirm_button_backup'] = 'Add backup raters';
@@ -444,9 +540,10 @@ $string['confirm_button_close'] = 'Close now';
 $string['confirm_button_delete'] = 'Delete';
 $string['confirm_button_duplicate'] = 'Copy';
 $string['confirm_button_exclude'] = 'Exclude';
-$string['confirm_button_keep'] = 'Keep the snapshot';
+$string['confirm_button_keep'] = 'Keep the teams as they were';
 $string['confirm_button_movedown'] = 'Move down';
 $string['confirm_button_moveup'] = 'Move up';
+$string['confirm_button_newrules'] = 'Use the current rules';
 $string['confirm_button_open'] = 'Open now';
 $string['confirm_button_reallocate'] = 'Re-allocate';
 $string['confirm_button_recalculate'] = 'Recalculate';
@@ -464,25 +561,30 @@ $string['confirm_exclude'] = '{$a->name} will neither rate nor be rated in {$a->
 $string['confirm_keep'] = 'The membership changes since {$a} opened are noted and not reported again. Nobody\'s pairs change.';
 $string['confirm_movedown'] = 'Move {$a} one place down? A round can depend only on rounds before it, so moving a round can remove dependencies.';
 $string['confirm_moveup'] = 'Move {$a} one place up? A round can depend only on rounds before it, so moving a round can remove dependencies.';
-$string['confirm_open'] = 'Open {$a} now? The membership snapshot is taken, the allocation is made and frozen, and raters can start. Its rules and opening can no longer be changed.';
+$string['confirm_newrules'] = 'These things will change in {$a}. Nothing else changes, no student is told, and you can still change each rule in the round\'s settings until the round opens.';
+$string['confirm_open'] = 'Open {$a} now? Its teams are recorded as they are now, who rates whom is worked out and fixed, and raters can start. Its rules and opening can no longer be changed.';
 $string['confirm_reallocate'] = 'Newcomers join as late joiners (they are rated, they do not rate this round), people who left are withdrawn, and people who moved change team; their pairs without a rating are made again from the rules. This cannot be undone.';
 $string['confirm_recalculate'] = 'Work out every result of "{$a}" again from the ratings and team grades now? Released grades in the gradebook follow.';
 $string['confirm_release_final'] = 'Release the results of "{$a}"? Students see their results, their grades reach the gradebook, and they are told.';
 $string['confirm_release_round'] = 'Release the results of "{$a}"? Students see their results of this round, the activity\'s grade takes this round in, and they are told.';
 $string['confirm_remind'] = 'Send a reminder now to every rater of {$a} who has not submitted? Each gets their own due date, the penalty for missing it and what stays hidden until they submit.';
 $string['confirm_reopen'] = 'Reopen {$a}? Raters can submit again with the same allocation, until the new cut-off below. Penalties will be worked out again when the round closes.';
+$string['confirm_strictercount'] = 'Use the stricter count in {$a}? The results are worked out again now, each student whose released result changes is told, and it cannot be set back.';
 $string['confirm_unrelease_final'] = 'Withdraw the release of "{$a}"? Students no longer see their results, and the grades are taken out of the gradebook (overridden grades stay).';
 $string['confirm_unrelease_round'] = 'Withdraw the release of "{$a}"? Students no longer see their results of this round, and the activity\'s grade is worked out without it.';
 $string['confirmrecalculate'] = 'Work the released results out again with these settings';
-$string['confirmrecalculate_help'] = 'Results of this activity are released. A change to the team grouping, the team grade, the grade, the calculator or its formula, what a missing rater counts as, the factor limits, the grade floor or the total penalty cap works out every result again from the ratings and team grades, as Recalculate on the Results page does. Released grades in the gradebook follow, and students whose released grade changes are told ("Changes to your results"). Adjudicated results stay as they are; the difference shows on their review page. Tick this to save such a change.';
+$string['confirmrecalculate_help'] = 'Students have already seen their results, and a change to how they are worked out works every result out again. Tick the box to save such a change.
+
+It is asked for a change to the teams, the team grade, the grade, the calculator, what a missing rater counts as, the limits, or the most that penalties take off. Released grades then change in the gradebook, and each student whose grade changes is told. Final results stay as they are.';
 $string['confirmtitle_backup'] = 'Add backup raters to {$a}';
 $string['confirmtitle_close'] = 'Close {$a}';
 $string['confirmtitle_delete'] = 'Delete {$a}';
 $string['confirmtitle_duplicate'] = 'Copy {$a}';
 $string['confirmtitle_exclude'] = 'Exclude {$a->name} from {$a->round}?';
-$string['confirmtitle_keep'] = 'Keep the snapshot of {$a}?';
+$string['confirmtitle_keep'] = 'Keep the teams of {$a} as they were?';
 $string['confirmtitle_movedown'] = 'Move {$a} down';
 $string['confirmtitle_moveup'] = 'Move {$a} up';
+$string['confirmtitle_newrules'] = 'Use the current rules for {$a}?';
 $string['confirmtitle_open'] = 'Open {$a}';
 $string['confirmtitle_reallocate'] = 'Re-allocate the people affected in {$a}?';
 $string['confirmtitle_recalculate'] = 'Recalculate the results of {$a}';
@@ -490,10 +592,11 @@ $string['confirmtitle_release_final'] = 'Release the results of {$a}';
 $string['confirmtitle_release_round'] = 'Release the results of {$a}';
 $string['confirmtitle_remind'] = 'Remind the raters of {$a} who have not submitted';
 $string['confirmtitle_reopen'] = 'Reopen {$a}';
+$string['confirmtitle_strictercount'] = 'The stricter count of raters in {$a}';
 $string['confirmtitle_unrelease_final'] = 'Withdraw the release of {$a}';
 $string['confirmtitle_unrelease_round'] = 'Withdraw the release of {$a}';
 $string['contribution:addinstance'] = 'Add a new Contribution 360 activity';
-$string['contribution:adjudicate'] = 'Adjudicate results';
+$string['contribution:adjudicate'] = 'Make results final';
 $string['contribution:appeal'] = 'Appeal against one\'s own released result';
 $string['contribution:approveoverride'] = 'Override results and mark them as reviewed';
 $string['contribution:enteronbehalf'] = 'Enter ratings and statements on a student\'s behalf from the command line';
@@ -508,7 +611,7 @@ $string['contribution:moderate'] = 'Moderate comments and review integrity flags
 $string['contribution:proposeoverride'] = 'Propose changes of results';
 $string['contribution:rate'] = 'Rank team members';
 $string['contribution:release'] = 'Release and withdraw results';
-$string['contribution:reopenadjudicated'] = 'Reopen adjudicated results';
+$string['contribution:reopenadjudicated'] = 'Reopen final results';
 $string['contribution:requestexcusal'] = 'Ask for an extension or to be excused';
 $string['contribution:view'] = 'View Contribution 360';
 $string['contribution:viewownresults'] = 'See one\'s own released results';
@@ -516,10 +619,12 @@ $string['contribution:viewreports'] = 'View reports';
 $string['contribution:writestatement'] = 'Write a contribution statement';
 $string['copyof'] = 'Copy of {$a}';
 $string['countsforgrade'] = 'Counts towards the grade';
-$string['countsforgrade_help'] = 'Yes: this round\'s rankings change each person\'s contribution factor. No: the round gives feedback only (the default for self-placement rounds). In a cross-team round this governs the factor only: whether its reviews go into the cross-team review mark is the round\'s own switch "Used for the review mark".';
+$string['countsforgrade_help'] = 'Whether this round\'s ratings change the students\' contribution factor. Choose "No" for a round that is only for feedback.
+
+A round rated by other teams can still count for the review mark: see "Used for the review mark".';
 $string['createteams'] = 'Create teams...';
 $string['createteams_by'] = 'Split by';
-$string['createteams_by_help'] = 'Make a given number of teams, or teams of a given size. Students are shuffled first; teams differ in size by at most one.';
+$string['createteams_by_help'] = 'Whether you give the number of teams or the size of each. Students are shuffled; teams differ in size by at most one.';
 $string['createteams_by_members'] = 'Members per team';
 $string['createteams_by_teams'] = 'Number of teams';
 $string['createteams_defaultgrouping'] = 'Project teams';
@@ -527,28 +632,30 @@ $string['createteams_defaultpattern'] = 'Team @';
 $string['createteams_done'] = 'Created the grouping {$a->grouping} (teams: {$a->teams}; members: {$a->members}). It is now the team grouping.';
 $string['createteams_emptycount'] = 'Number of teams';
 $string['createteams_groupingname'] = 'Grouping name';
-$string['createteams_groupingname_help'] = 'The new grouping that holds the teams. It becomes the activity\'s team grouping. The name must not be in use in this course.';
+$string['createteams_groupingname_help'] = 'A name for this set of teams, not used yet in the course. The activity will use it as its team grouping.';
 $string['createteams_intro'] = 'Makes a new grouping with one group per team, using the course\'s groups. You can change the groups later on the course\'s Groups page.';
 $string['createteams_list'] = 'Teams list';
-$string['createteams_list_help'] = 'One line per student: the team name, a comma, then the username, e-mail address or ID number. For example:
+$string['createteams_list_help'] = 'Type one line for each student: the team, a comma, then the student\'s username, e-mail address or ID number. For example:
 
 Team A,jdoe
 Team A,asmith@example.com
 Team B,S1234567
 
-A first line "team,user" is ignored. Every line that cannot be used is skipped and listed with its reason: no team name, nobody named, nobody with that username, e-mail address or ID number, someone not enrolled in the course, or more than one enrolled person with that e-mail address or ID number. Team names are compared without regard to capitals. A team name that is already a group of the course uses that group, and the result says so; a group that is not marked for participation cannot be a team and is refused. One run makes at most 500 teams.';
+A first line team,user is ignored. A line that cannot be used is skipped and listed with its reason. If the course already has a group of that name, the student joins it. One list makes at most 500 teams.';
 $string['createteams_method'] = 'How';
 $string['createteams_method_empty'] = 'Empty teams, for students to join later';
-$string['createteams_method_help'] = 'Random: shuffle the students who can rate in this course into teams. From a list: paste team names and usernames. Empty: make the teams only; students join them later (for example with a group self-selection activity).';
+$string['createteams_method_help'] = 'Random: the students of the course are shuffled into teams. From a list: you paste who is in which team. Empty: only the teams are made, and students join them later.';
 $string['createteams_method_list'] = 'From a list';
 $string['createteams_method_random'] = 'Random';
 $string['createteams_number'] = 'Number';
 $string['createteams_onexisting'] = 'When a team name is already a group';
-$string['createteams_onexisting_help'] = 'Team names come from the pattern. If a name is already a group of the course, the default is to stop and say which names are taken, so that an earlier set of teams is never merged into the new one. Choose "Add a number" to get names such as "Team A (2)" instead.';
+$string['createteams_onexisting_help'] = 'What happens when the course already has a group with a team\'s name. "Stop", the default, makes nothing and tells you the names.
+
+"Add a number" makes "Team A (2)" beside it.';
 $string['createteams_onexisting_refuse'] = 'Stop and say which names are taken';
 $string['createteams_onexisting_suffix'] = 'Add a number to the name';
 $string['createteams_pattern'] = 'Team names';
-$string['createteams_pattern_help'] = 'A pattern for the team names: @ becomes A, B, C ...; # becomes 1, 2, 3 .... Without either, a number is added: "Team" gives Team 1, Team 2 ....';
+$string['createteams_pattern_help'] = 'How the teams are named. @ becomes a letter and # a number: "Team #" gives Team 1, Team 2 and so on. Without either, a number is added.';
 $string['createteams_reused'] = 'The list named {$a->count} groups that exist already; they were used as they are: {$a->names}.';
 $string['createteams_skip_ambiguous'] = 'Line {$a->line}: more than one person enrolled in this course has "{$a->who}"; use their username.';
 $string['createteams_skip_noperson'] = 'Line {$a->line}: no username, e-mail address or ID number ("{$a->text}").';
@@ -559,9 +666,9 @@ $string['createteams_skipped'] = '{$a} lines were skipped:';
 $string['createteams_suffix'] = '{$a->name} ({$a->n})';
 $string['critdescription'] = 'Criterion {$a}: description';
 $string['crithelp_name'] = 'Criterion';
-$string['crithelp_name_help'] = 'A criterion is one aspect of contribution, such as "Technical work" or "Communication". With a ranking method that uses criteria (order per criterion, or a scale per criterion), raters rate everyone once for each criterion. Leave a name empty or tick Remove to drop a criterion.';
+$string['crithelp_name_help'] = 'One side of the work that raters judge, such as "Technical work" or "Communication". Two to four are enough. Leave a name empty, or tick Remove, to drop it.';
 $string['crithelp_weight'] = 'Criterion weight';
-$string['crithelp_weight_help'] = 'How much this criterion counts in the round\'s score, compared with the others. Equal weights count equally.';
+$string['crithelp_weight_help'] = 'How much this criterion counts beside the others. With weights 2 and 1 the first counts twice as much. Leave them equal if all matter the same.';
 $string['critname'] = 'Criterion {$a}: name';
 $string['critremove'] = 'Criterion {$a}: remove';
 $string['critweight'] = 'Criterion {$a}: weight';
@@ -572,15 +679,16 @@ $string['decision_done'] = '{$a->kind}: {$a->flags} flags linking {$a->members} 
 $string['decision_go'] = 'Decide';
 $string['decision_item_flag'] = 'Flag {$a}';
 $string['decision_item_rating'] = 'The rating of {$a->person} by {$a->rater}';
+$string['decision_item_unnamed'] = 'A student (this round does not name its raters)';
 $string['decision_kind'] = 'Decision';
 $string['decision_kind_dismiss'] = 'Dismiss with a note';
 $string['decision_kind_excludeall'] = 'Leave out every rating the students gave';
 $string['decision_kind_excludemutual'] = 'Leave out the students\' ratings of each other';
 $string['decision_kind_lessweight'] = 'Give the students\' ratings less weight';
 $string['decision_kind_message'] = 'Write to the students';
-$string['decision_kind_reviewfactor'] = 'Take their grades from the cross-team review mark';
+$string['decision_kind_reviewfactor'] = 'Take their grades from the review mark';
 $string['decision_kind_teammark'] = 'Enter a teacher mark for each member';
-$string['decision_kind_teamreviews'] = 'Take the team\'s grades from the cross-team review mark';
+$string['decision_kind_teamreviews'] = 'Take the team\'s grades from the review mark';
 $string['decision_kind_teamweight'] = 'Give the ratings of those who split equally less weight';
 $string['decision_note'] = 'Note (the reason of every change, or the words of the message; at least 20 characters for a change of results). The students a change concerns read it with their result and can obtain it through a data request, so write it for them; changes to other students\' results carry a neutral reason instead.';
 $string['decision_propose'] = 'Propose the changes for another teacher\'s approval';
@@ -611,18 +719,19 @@ $string['dep_onmissed_allowpenalty'] = 'Allow, with an extra penalty';
 $string['dep_onmissed_block'] = 'Block from this round';
 $string['dep_onmissed_excluderesults'] = 'Allow to rate, but hide their results from this round';
 $string['dephelp_extrapenalty'] = 'Extra penalty for a missed earlier round';
-$string['dephelp_extrapenalty_help'] = 'The percentage of the contribution grade a student who missed the earlier round loses in this round, on top of this round\'s own penalties. It counts towards the total penalty cap.';
+$string['dephelp_extrapenalty_help'] = 'How much of the contribution grade someone who missed the earlier round loses in this one, in %. It comes on top of this round\'s own penalties, and counts towards the most that all penalties take off together.';
 $string['dephelp_latepenalty'] = 'Extra penalty for being late in an earlier round';
-$string['dephelp_latepenalty_help'] = 'The percentage of the contribution grade a student who was late in the earlier round loses in this round. It counts towards the total penalty cap.';
+$string['dephelp_latepenalty_help'] = 'How much of the contribution grade someone who was late in the earlier round loses in this one, in %. It counts towards the most that all penalties take off together.';
 $string['dephelp_onlate'] = 'If late in an earlier round';
-$string['dephelp_onlate_help'] = 'What happens in this round to a student who submitted an earlier round late: take part normally, or take part with an extra penalty (a percentage of the contribution grade, counted towards the total penalty cap).';
+$string['dephelp_onlate_help'] = 'What happens here to someone who was late in the earlier round. "Allow normally", the default, suits most rounds; the other choice takes off a percentage.';
 $string['dephelp_onmissed'] = 'If an earlier round was missed';
-$string['dephelp_onmissed_help'] = 'What happens in this round to a student who did not submit an earlier round (missed it; an excused student never counts as missing it):
+$string['dephelp_onmissed_help'] = 'What happens here to someone who missed the earlier round. Leave it at "Allow normally" unless this round builds on that one.
 
-* Allow normally (the default).
-* Allow, with an extra penalty: a percentage of the contribution grade, counted towards the total penalty cap.
-* Block from this round: they do not rate in this round (they are not required, so it costs them nothing more), and see "You cannot take part in this round because you did not submit" the earlier round. Blocking is checked when this round opens and on each page load; ratings they submitted before it applied still count.
-* Allow to rate, but hide their results from this round: the results gate stays closed for them until the final release date.';
+* Allow, with an extra penalty: they rate, and lose a percentage of their grade.
+* Block from this round: they cannot rate here, and read why. It costs them nothing more, and what they had rated before still counts.
+* Allow to rate, but hide their results: they see their results of this round only at the final release date.
+
+Someone who was excused has not missed it.';
 $string['depsremoved'] = '{$a} dependencies were removed, because a round can only depend on rounds before it.';
 $string['depsummary_late_allowpenalty'] = 'Those late in {$a->earlier} lose an extra {$a->latepenalty}%.';
 $string['depsummary_missed_allow'] = 'Students who missed {$a->earlier} can take part in {$a->this} normally.';
@@ -649,16 +758,22 @@ $string['distribution_yours'] = 'Your factor among the class';
 $string['done_close'] = '{$a} is closed.';
 $string['done_delete'] = '{$a} is deleted.';
 $string['done_duplicate'] = 'A copy of {$a} was added at the end of the list, as a draft.';
+$string['done_newrules'] = '{$a} now has the current rules.';
 $string['done_open'] = '{$a} is open. Its allocation is frozen.';
 $string['done_recalculate'] = 'Results worked out again for {$a->people} people in {$a->teams} teams.';
 $string['done_release'] = 'Results released. {$a} students were told.';
 $string['done_release_deferred'] = 'Results released for {$a} students. Their grades go to the gradebook, and they are told, within a few minutes.';
+$string['done_release_held'] = 'The results of {$a} teams are held back until you decide their flags.';
+$string['done_release_held_one'] = 'The results of 1 team are held back until you decide its flag.';
 $string['done_reopen'] = '{$a} is open again.';
+$string['done_strictercount'] = '{$a->round} now counts only the raters who really submitted. Results changed: {$a->changed}.';
 $string['done_unrelease'] = 'The release was withdrawn.';
 $string['done_unrelease_deferred'] = 'The release was withdrawn. The grades leave the gradebook within a few minutes.';
 $string['duedate'] = 'Due: {$a}';
 $string['editafter'] = 'Changes after submitting';
-$string['editafter_help'] = 'Whether raters may change their ranking after submitting it: not at all ("Not allowed"), until the due date, or until the cut-off. With "Until the cut-off", a change submitted after the person\'s due date counts as late, even when the first submission was on time: the rating page says so before the change is made. New rounds start with "Not allowed", so a rating once given stays as it was given; a site administrator can choose another default for new rounds. Rounds made before keep their own setting.';
+$string['editafter_help'] = 'Whether raters may change their ratings after submitting. "Not allowed", the default, keeps a rating as it was first given.
+
+"Until the due date" suits a round in which people should be able to think again. "Until the cut-off" also allows late changes; a change after the due date makes the ratings late, and the page warns them.';
 $string['editafter_locked'] = 'Not allowed';
 $string['editafter_untilcutoff'] = 'Until the cut-off';
 $string['editafter_untildue'] = 'Until the due date';
@@ -669,9 +784,10 @@ $string['effect_must'] = 'must rate';
 $string['err_ack_gate'] = 'Your results stay hidden until you have rated, so there is nothing to acknowledge yet.';
 $string['err_ack_notreleased'] = 'Your results are not released yet, so there is nothing to acknowledge.';
 $string['err_ack_toolong'] = 'The action plan may have up to {$a} characters.';
-$string['err_adjudicate_notreleased'] = 'Results can be adjudicated once they are released and every enabled round of the activity is released.';
+$string['err_adjudicate_notreleased'] = 'Results can be made final once they are released and every enabled round of the activity is released.';
 $string['err_adjudicate_proposal'] = 'A change proposed for this result waits for a decision: approve it, reject it or withdraw it first.';
-$string['err_adjudicate_window'] = 'This result can be adjudicated once the days after its release have passed.';
+$string['err_adjudicate_window'] = 'This result can be made final once the days for appeals after its release have passed.';
+$string['err_anonymity_method'] = 'With "{$a->method}" the results of a team can tell teachers who gave what, so this round cannot hide its raters from them. Choose "{$a->hiding}" as the ranking method, or choose "Hidden from students", where teachers see who rated.';
 $string['err_anonymity_weaker'] = 'This round has opened, so its anonymity can only become stricter: raters were told who would see their ratings.';
 $string['err_appealdays'] = 'Enter a number of days from 0 to 365.';
 $string['err_backup_notcross'] = 'Backup raters can be added only to a round rated across teams.';
@@ -689,19 +805,21 @@ $string['err_cannotopen_cutoff'] = 'The round\'s cut-off has passed, so it canno
 $string['err_cannotopen_notready'] = 'The round cannot open yet: it needs to be enabled, with valid dates and at least one rule that adds pairs.';
 $string['err_cannotopen_status'] = 'This round has already opened.';
 $string['err_cannotreopen'] = 'Only a closed round can be reopened.';
-$string['err_capfactor'] = 'Give 0 for no cap, or a factor above 0 and at most 10.';
-$string['err_capfactor_formula'] = 'The activity\'s formula names no factor ([[factor]] or [[f_...]]), so a factor cap would change nothing. Leave the cap at 0, or use the factor in the formula.';
+$string['err_capfactor'] = 'Give 0 for no limit, or a factor above 0 and at most 10.';
+$string['err_capfactor_formula'] = 'The activity\'s formula uses neither [[factor]] nor [[f_...]], so a highest factor for someone who misses the round would change nothing. Leave it at 0, or use the factor in the formula.';
 $string['err_cli_action'] = 'Unknown action: {$a}. Run with --help.';
-$string['err_cli_asuser'] = 'Name the user the command acts as with --asuser (an id or a username of an active account). The command checks that user\'s capabilities and groups, and the logs name them.';
+$string['err_cli_ambiguous'] = '{$a->value} is the username of one account and the id of another. Name the one you mean by its id: id:{$a->nameid} (the account with the username {$a->value}) or id:{$a->value} (the account with the username {$a->idname}).';
+$string['err_cli_asuser'] = 'Name the user the command acts as with --asuser (the username or id of an active account; id:123 always means the id). The command checks that user\'s capabilities and groups, and the logs name them.';
 $string['err_cli_cmid'] = 'There is no Contribution 360 activity with course module id {$a}.';
 $string['err_cli_confirm'] = 'This action changes or removes data that cannot be restored. Repeat it with --confirm.';
 $string['err_cli_json'] = 'The option --{$a} must be a JSON object.';
 $string['err_cli_missing'] = 'The option --{$a} is needed for this action.';
-$string['err_cli_operator'] = 'Name the person running the command with --operator (an id or a username of an active, confirmed account). The logs name them as the real user.';
+$string['err_cli_operator'] = 'Name the person running the command with --operator (the username or id of an active, confirmed account; id:123 always means the id). The logs name them as the real user.';
 $string['err_cli_order'] = 'This round\'s ranking method does not put people in order; give the values with --ratings.';
 $string['err_cli_roundid'] = 'The activity has no round with id {$a}.';
 $string['err_cli_teamid'] = 'The round has no team with id {$a}.';
 $string['err_cli_value'] = 'The option --{$a} has a value that cannot be used.';
+$string['err_commentvisibility_weaker'] = 'This round has opened, and its raters were told who reads their comments. This setting can only be made stricter now.';
 $string['err_confirmrecalculate'] = 'Results are released: these changes work every result out again and may change released grades. Tick "Work the released results out again with these settings" to save them.';
 $string['err_createteams_count'] = 'Enter a number of teams from 1 to 500.';
 $string['err_createteams_emptylist'] = 'The list has no usable line.';
@@ -714,6 +832,7 @@ $string['err_createteams_sitecourse'] = 'Teams cannot be made on the site\'s fro
 $string['err_critweight'] = 'Enter a weight above 0 and at most 1000.';
 $string['err_cutoff_afterrelease'] = 'The cut-off must not be after the activity\'s final release date ({$a}).';
 $string['err_cutoff_beforedue'] = 'The cut-off must not be before the due date.';
+$string['err_decision_hidden'] = 'This flag is of a round that hides its raters from teachers too. You can dismiss it with a note or write to the team. To change results, adjust a person\'s factor or grade, or decide for the team, on the review page.';
 $string['err_decision_kind'] = 'Choose a decision.';
 $string['err_decision_none'] = 'Select at least one flag you may decide.';
 $string['err_decision_noteam'] = 'There is no such team in this activity.';
@@ -722,7 +841,7 @@ $string['err_decision_notyours'] = 'Not a flag of a finished round in your group
 $string['err_decision_undo_notproposer'] = 'This decision only proposed changes: the teacher who proposed them, or a teacher who may approve changes, can withdraw them.';
 $string['err_decision_undo_partial'] = 'This decision cannot be undone as a whole, so nothing was changed: {$a}.';
 $string['err_decision_undo_propose'] = 'Undoing this decision changes results at once, which your changes may not do (you propose changes, or the four-eyes rule is on). Propose each change back on the review page, where another teacher approves it.';
-$string['err_delete_adjudicated'] = 'Results of this round are adjudicated: the round cannot be deleted. Reopen the adjudicated results first.';
+$string['err_delete_adjudicated'] = 'Results of this round are final: the round cannot be deleted. Reopen the final results first.';
 $string['err_disable_open'] = 'An open round cannot be disabled: close it first, or leave it enabled.';
 $string['err_disable_released'] = 'A released round cannot be disabled: withdraw its release first.';
 $string['err_due_beforeopen'] = 'The due date must be after the opening date.';
@@ -755,27 +874,30 @@ $string['err_excusal_revoke_folded'] = 'A later extension of this student took t
 $string['err_excusal_round'] = 'Extensions and excusals can be given only in an enabled round that is ready, open or finished.';
 $string['err_excusal_toolong'] = 'Keep it to {$a} characters.';
 $string['err_excusal_unknown'] = 'There is no such extension or excusal in this activity.';
-$string['err_factorcapmax'] = 'The maximum factor must be at least 1 and at most 10.';
-$string['err_factorcapmin'] = 'The minimum factor must be between 0 and 1.';
-$string['err_factorlimits'] = 'The maximum factor must be higher than the minimum factor.';
+$string['err_factorcapmax'] = 'The highest factor must be at least 1 and at most 10.';
+$string['err_factorcapmin'] = 'The lowest factor must be between 0 and 1.';
+$string['err_factorlimits'] = 'The highest factor must be above the lowest factor.';
 $string['err_feature_capability'] = 'You are not allowed to do this in this activity.';
 $string['err_feature_noaccess'] = 'You cannot reach this activity.';
 $string['err_feature_state'] = 'This is not available at this stage of the activity or the round.';
 $string['err_feedbackmin'] = 'The privacy minimum must be a whole number from 1 to 10.';
+$string['err_feedbackmin_weaker'] = 'This round has opened, and its raters were told that their feedback is shown only once at least {$a} people gave some. The privacy minimum cannot be lowered now.';
 $string['err_finished_dates'] = 'This round has finished: its due date and cut-off no longer change. Reopen it with new dates, or give one student or team more time with an override.';
 $string['err_flag_exclude_anonymous'] = 'This round is anonymous to everyone: its raters are not named to teachers, so none can be left out from a flag.';
-$string['err_flag_exclude_none'] = 'No rating could be left out: the rater\'s ratings are left out already, or the results they concern are ones you cannot change (another group, or adjudicated).';
+$string['err_flag_exclude_none'] = 'No rating could be left out: the rater\'s ratings are left out already, or the results they concern are ones you cannot change (another group\'s, or final).';
 $string['err_flag_exclude_rater'] = 'Choose one of the raters this flag names.';
 $string['err_flag_message'] = 'Write the message, at least {$a} characters.';
 $string['err_flag_message_nobody'] = 'Nobody this flag concerns can be reached: they are not in your groups, or no longer reach the activity.';
 $string['err_flag_note'] = 'Write a note saying why the flag is dismissed.';
 $string['err_flag_notopen'] = 'This flag is not open, or not about a team you can see.';
-$string['err_formula_nofactor'] = 'Rounds of this activity cap the factor, but this formula names no factor ([[factor]] or [[f_...]]), so the caps would change nothing. Use the factor in the formula, or set the rounds\' caps to 0.';
+$string['err_formula_nofactor'] = 'Rounds of this activity set a highest factor for someone who misses them, but this formula uses neither [[factor]] nor [[f_...]], so it would change nothing. Use the factor in the formula, or set it to 0 in the rounds.';
 $string['err_groupslimited'] = 'You see only your own groups in this activity, so you cannot change the whole round. Ask a teacher who sees all groups.';
 $string['err_hardreleasedate_beforecutoff'] = 'The final release date must not be before the latest round cut-off ({$a}).';
 $string['err_hardreleasedate_past'] = 'The final release date has passed. Choose a date to come: every grade is released by it at the latest.';
 $string['err_hardreleasedate_required'] = 'A final release date is required.';
+$string['err_hold_clash'] = 'Nothing was released: a student of a team whose results are held back would have seen them. Please tell your site administrator.';
 $string['err_justifymin'] = 'Enter a number of characters from 0 to 2000.';
+$string['err_justifyprivate_weaker'] = 'This round has opened, and its raters were told that only teachers read their justifications. This cannot be switched off now.';
 $string['err_lead_justifylength'] = 'A lead\'s minimum length (the round\'s minimum times this multiplier) must be at most {$a} characters.';
 $string['err_lead_range'] = 'From {$a->min} to {$a->max}.';
 $string['err_leadroleid_required'] = 'Choose the role to copy team leads from.';
@@ -788,10 +910,13 @@ $string['err_locked_extendonly'] = 'The round is open: this date can only move l
 $string['err_locked_open'] = 'The round has opened: its opening cannot change.';
 $string['err_lockeddefault'] = 'The site locks the setting "{$a}" to a value no round can have. Ask a site administrator to correct the round defaults.';
 $string['err_minraters'] = 'Enter a number from 0 to 100.';
+$string['err_minraters_weaker'] = 'This round has opened and hides its raters: the minimum number of raters cannot be lowered below {$a} now.';
+$string['err_minraterspct_weaker'] = 'This round has opened and hides its raters, and its minimum number of raters is below two: the percentage cannot be lowered below {$a} now.';
 $string['err_moderation_comment'] = 'This comment cannot be moderated: it is not in a finished round, or not about a team you can see.';
 $string['err_moderation_note'] = 'Write a note for the person rated and the rater saying why the comment is withheld.';
 $string['err_move_mutual'] = 'The move would make {$a->a} and {$a->b} rate each other both ways, which this round does not allow.';
 $string['err_move_team'] = 'Choose a team of this round.';
+$string['err_newrules'] = 'This round cannot take the current rules: it has them already, or it has opened.';
 $string['err_nomination_missing_most'] = 'Say who contributed most, or choose "I would rather not say".';
 $string['err_nomination_missing_next'] = 'Say who you would most want on your next team, or choose "I would rather not say".';
 $string['err_nomination_who'] = 'You can name only a team-mate you rate in this round.';
@@ -828,7 +953,7 @@ $string['err_page_expired'] = 'This form was open for too long and has expired. 
 $string['err_pair_exists'] = 'This pair already exists.';
 $string['err_pair_missing'] = 'This pair does not exist.';
 $string['err_pair_mutual'] = '{$a->a} and {$a->b} would rate each other both ways, which this round does not allow.';
-$string['err_pair_notinround'] = 'That person is not in this round\'s snapshot.';
+$string['err_pair_notinround'] = 'That person is not in this round.';
 $string['err_pair_notopen'] = 'Pairs can only be changed while the round is open or closed, before review.';
 $string['err_pair_rated'] = 'This pair cannot be removed: the rater has already rated this person.';
 $string['err_pair_self'] = 'Nobody can rate themselves in this type of round.';
@@ -888,18 +1013,20 @@ $string['err_releasemode_released'] = 'Results are released, so the release mode
 $string['err_reminder_aftercutoff'] = 'A reminder after the cut-off can never arrive: the round closes at the cut-off. Choose a time before it.';
 $string['err_reopen_cutoffpast'] = 'The new cut-off has passed: choose a cut-off still to come.';
 $string['err_reopen_dates'] = 'The round was not reopened: {$a}';
-$string['err_reopen_notadjudicated'] = 'This result is not adjudicated.';
+$string['err_reopen_notadjudicated'] = 'This result is not final.';
 $string['err_reorder'] = 'The new order must list every round of the activity once.';
 $string['err_reorder_locked'] = 'This order would change rounds that have opened: {$a}. An opened round keeps its place among the opened rounds and its dependencies on earlier rounds; only rounds not yet opened can move past them.';
+$string['err_results_held'] = 'Your teacher is reviewing your team\'s results.';
 $string['err_results_notreleased'] = 'Your results are not released yet.';
-$string['err_review_adjudicated'] = 'This result is adjudicated: it no longer changes. It can be reopened by someone with the permission to reopen adjudicated results.';
+$string['err_review_adjudicated'] = 'This result is final: it no longer changes. Someone with the permission to reopen final results can reopen it.';
 $string['err_review_changed'] = 'The result changed while you were deciding, so nothing was changed. The form now shows the result as it stands: check the change and send it again.';
-$string['err_review_factor'] = 'The factor must be between the activity\'s factor limits, {$a->min} and {$a->max}.';
+$string['err_review_factor'] = 'The factor must be between the activity\'s lowest and highest factor, {$a->min} and {$a->max}.';
 $string['err_review_grade'] = 'The grade must be from 0 to {$a}.';
 $string['err_review_nooverride'] = 'There is nothing to take away: no such change is in effect.';
 $string['err_review_norating'] = 'There is no submitted rating of this person by that rater in a finished round.';
 $string['err_review_noresult'] = 'This person has no result in the activity yet.';
 $string['err_review_notcalculated'] = 'Only a result that is calculated and not yet released can be marked as reviewed.';
+$string['err_review_onerater'] = 'This round hides its raters from teachers too, so the ratings of one rater cannot be left out, given less weight or counted again: the change in the result would tell what that rater gave. Adjust the person\'s factor or grade, or decide for the team.';
 $string['err_review_range'] = 'Enter a value from {$a->min} to {$a->max}.';
 $string['err_review_reason'] = 'Give a reason of at least {$a} characters.';
 $string['err_review_weight'] = 'The weight must be between {$a->min} and {$a->max}.';
@@ -927,6 +1054,7 @@ $string['err_statement_name'] = 'Your statement contains your name ({$a}). It is
 $string['err_statement_network'] = 'Your contribution statement can only be written from the network your teacher set for the cross-team rounds: write it from there.';
 $string['err_statement_nocrossteam'] = 'This activity has no cross-team round, so it uses no contribution statements.';
 $string['err_statement_toolong'] = 'Your statement has {$a->length} characters; at most {$a->max} are allowed.';
+$string['err_strictercount'] = 'This round already counts only the raters who really submitted.';
 $string['err_subnet'] = 'This is not a list of network addresses: give full addresses (192.168.10.1, 2001:db8::1), beginnings (192.168), ranges of the last part (192.168.10.1-50) or blocks (192.168.0.0/16), separated by commas.';
 $string['err_subnet_empty'] = 'Give the override\'s own list of network addresses, or choose another of the three.';
 $string['err_subnet_toolong'] = 'The list is too long: keep it to 255 characters.';
@@ -943,6 +1071,7 @@ $string['err_teamgrouping_open'] = 'A round that takes its teams from the activi
 $string['err_teamgrouping_required'] = 'Choose the grouping that holds the teams. If the course has none yet, press "Create teams..." to make one.';
 $string['err_template_calculator'] = 'The template uses the calculator "{$a}", which is not installed on this site. Install it, or choose another template.';
 $string['err_template_hasrounds'] = 'This activity has rounds already. A template sets up an activity that has no rounds; to reuse a round, copy it on the Rounds page.';
+$string['err_template_hiding'] = 'One of the rounds of this template cannot be made. {$a}';
 $string['err_template_json'] = 'This file is not a template: it is not valid JSON.';
 $string['err_template_level'] = 'You may not change the templates of this level.';
 $string['err_template_missing'] = 'The template no longer exists.';
@@ -957,7 +1086,7 @@ $string['err_template_toolarge'] = 'The template is larger than {$a}.';
 $string['err_unknowncalculator'] = 'Unknown calculator: {$a}.';
 $string['err_unknownmethod'] = 'Unknown ranking method: {$a}.';
 $string['err_unknowntype'] = 'Unknown round type: {$a}.';
-$string['err_unrelease_adjudicated'] = 'A result is adjudicated: the release can no longer be withdrawn.';
+$string['err_unrelease_adjudicated'] = 'A result is final: the release can no longer be withdrawn.';
 $string['err_unrelease_notreleased'] = 'Nothing is released.';
 $string['err_varname'] = 'Use a lower-case letter, then up to 29 lower-case letters, digits or underscores.';
 $string['err_varname_taken'] = 'Another round of this activity already uses this variable name.';
@@ -973,7 +1102,7 @@ $string['event_excusal_decided'] = 'Extension or excusal decided';
 $string['event_excusal_requested'] = 'Extension or excusal asked for';
 $string['event_flag_created'] = 'Integrity flag raised';
 $string['event_flag_reviewed'] = 'Integrity flag acted on';
-$string['event_gate_released'] = 'Grade gates opened at the final release date';
+$string['event_gate_released'] = 'Grades hidden from students who did not rate shown at the final release date';
 $string['event_group_override_created'] = 'Team override created';
 $string['event_group_override_deleted'] = 'Team override deleted';
 $string['event_group_override_updated'] = 'Team override updated';
@@ -986,16 +1115,18 @@ $string['event_outcome_tags_updated'] = 'Outcome tags changed';
 $string['event_override_decided'] = 'Proposed change of a result decided';
 $string['event_override_proposed'] = 'Change of a result proposed';
 $string['event_penalty_applied'] = 'Participation penalty applied';
-$string['event_result_adjudicated'] = 'Result adjudicated';
+$string['event_result_adjudicated'] = 'Result made final';
 $string['event_result_overridden'] = 'Result changed by a teacher';
-$string['event_result_reopened'] = 'Adjudicated result reopened';
+$string['event_result_reopened'] = 'Final result reopened';
 $string['event_result_reviewed'] = 'Result marked as reviewed';
 $string['event_round_created'] = 'Round added';
 $string['event_round_deleted'] = 'Round deleted';
 $string['event_round_released'] = 'Round results released';
+$string['event_round_rules_taken'] = 'Round given the current rules';
 $string['event_round_status_changed'] = 'Round status changed';
 $string['event_round_updated'] = 'Round changed';
 $string['event_statement_updated'] = 'Contribution statement saved';
+$string['event_stricter_count_used'] = 'Stricter count of raters used';
 $string['event_submission_created'] = 'Ratings started';
 $string['event_submission_submitted'] = 'Ratings submitted';
 $string['event_submission_updated'] = 'Ratings changed';
@@ -1007,7 +1138,7 @@ $string['evidence_level0'] = 'Never';
 $string['evidence_level1'] = 'Sometimes';
 $string['evidence_level2'] = 'Mostly';
 $string['evidence_level3'] = 'Always';
-$string['evidence_note'] = 'Before giving their points or places, raters answer these questions about each person they rate, on four levels: never, sometimes, mostly and always, each with one line of what it means. In a round ranked by points the answers propose a split the rater can change; a person whose points differ from it by more than the site\'s tolerance needs a line saying why. Leave every question empty to ask none. Teachers read the answers; students never do.';
+$string['evidence_note'] = 'Before giving their points or places, raters answer these questions about each person they rate, on four levels: never, sometimes, mostly and always, each with one line of what it means. In a round ranked by points the answers propose a split the rater can change; a person whose points differ from it by more than the site\'s tolerance needs a line saying why. Leave every question empty to ask none. No student ever sees the answers. Teachers read the lines saying why, and a flag tells them when a rater\'s points do not fit the answers.';
 $string['evidence_q1'] = 'Delivered the part they agreed to';
 $string['evidence_q1_a0'] = 'Did not deliver what they took on';
 $string['evidence_q1_a1'] = 'Delivered some of it, others finished the rest';
@@ -1049,7 +1180,7 @@ $string['excusal_approved_extension_body'] = 'You have more time in {$a->round} 
 $string['excusal_approved_extension_subject'] = 'Your dates in {$a->round} are extended';
 $string['excusal_ask'] = 'Ask for an extension or to be excused';
 $string['excusal_askdue'] = 'Due date asked for';
-$string['excusal_askdue_help'] = 'The due date you would like instead of the round\'s. Your teacher decides, and may give another date.';
+$string['excusal_askdue_help'] = 'The new due date you would like. Your teacher decides, and may give another.';
 $string['excusal_asked'] = 'Asked';
 $string['excusal_askeddates'] = 'Dates asked for';
 $string['excusal_cannotask'] = 'There is no round you can ask in now: you can ask while a round you rate in is ready or open, before your cut-off.';
@@ -1066,7 +1197,7 @@ $string['excusal_do_reject'] = 'Reject';
 $string['excusal_do_revoke'] = 'Revoke';
 $string['excusal_duelabel'] = 'Due date: {$a}';
 $string['excusal_file'] = 'A file (optional)';
-$string['excusal_file_help'] = 'A document or an image that supports your request, for example a note from a doctor: one file, of at most the size shown. Only you and your teachers can open it, and it is always downloaded, never opened in the browser.';
+$string['excusal_file_help'] = 'One document or image that supports your request, such as a doctor\'s note. Only you and your teachers can open it.';
 $string['excusal_filegiven'] = 'File';
 $string['excusal_grant'] = 'Grant';
 $string['excusal_granted'] = '{$a} extensions or excusals granted; the people concerned are told.';
@@ -1076,7 +1207,9 @@ $string['excusal_grantin'] = 'In {$a}';
 $string['excusal_kind'] = 'What';
 $string['excusal_kind_excused'] = 'Excused';
 $string['excusal_kind_extension'] = 'Extension';
-$string['excusal_kind_help'] = 'An extension gives new dates: the due date (after it a submission is late) and the cut-off (after it the person has missed the round). An excusal means the person does not need to rate in the round: they get no penalty and no gate hides anything from them. The latest one approved for a person decides; one for a person comes before one for their team.';
+$string['excusal_kind_help'] = 'Extension: more time. Excusal: the person does not have to rate in this round, loses nothing for it, and sees their results as usual.
+
+Choose an extension when they can still take part.';
 $string['excusal_kindasked'] = 'Asked for';
 $string['excusal_link'] = 'See the activity';
 $string['excusal_link_requests'] = 'See the requests';
@@ -1085,22 +1218,22 @@ $string['excusal_new_excused_subject'] = 'A request to be excused from {$a->roun
 $string['excusal_new_extension_body'] = '{$a->student} asks for an extension in {$a->round} of {$a->activity}. Decide on the page of extensions and excusals: {$a->url}';
 $string['excusal_new_extension_subject'] = 'A request for an extension in {$a->round}';
 $string['excusal_newcutoff'] = 'New cut-off';
-$string['excusal_newcutoff_help'] = 'The new cut-off: until then the person can still submit, late. Leave it off to keep the round\'s cut-off (or the new due date, when that is later). It cannot be after the final release date.';
+$string['excusal_newcutoff_help'] = 'The last moment this person can submit; after the due date it counts as late. Leave it off to keep the round\'s cut-off, or the new due date if that is later. It cannot be after the final release date.';
 $string['excusal_newdue'] = 'New due date';
-$string['excusal_newdue_help'] = 'The new due date: a submission after it is late. Leave it off to keep the round\'s due date. A person with an extension can still rate after the round has closed for everyone else, until their own cut-off.';
+$string['excusal_newdue_help'] = 'The person\'s new due date; ratings after it are late. Leave it off to keep the round\'s. They can rate until their own cut-off, even after the round has closed for the others.';
 $string['excusal_none'] = 'There are no extensions or excusals yet.';
 $string['excusal_noneyours'] = 'You have not asked for an extension or excusal, and none was given to you.';
 $string['excusal_norequests'] = 'No requests are waiting.';
 $string['excusal_norounds'] = 'There is no round to grant one in: a round must be enabled and ready, open or finished.';
 $string['excusal_note'] = 'A note to the student';
-$string['excusal_note_help'] = 'What the student is told with your decision. It is needed to reject or revoke. The student sees it in the notification and on the page of extensions and excusals.';
+$string['excusal_note_help'] = 'What the student will read with your decision. You need it to reject or revoke.';
 $string['excusal_otherdates'] = 'Other dates for a student or a team (an earlier or later opening, due date or cut-off) are given as overrides, on the Overrides page.';
 $string['excusal_otherdates_link'] = 'Other dates for a student or a team (an earlier or later opening, due date or cut-off) are given as overrides: <a href="{$a}">Overrides of this round</a>.';
 $string['excusal_people'] = 'People';
-$string['excusal_people_help'] = 'Type part of a name to find the people of this round. You can name several. Each gets their own extension or excusal.';
+$string['excusal_people_help'] = 'Type part of a name to find people of this round. You can choose several.';
 $string['excusal_peoplelater'] = 'People can be named once the round has opened. Before that, give it to whole teams.';
 $string['excusal_reason'] = 'Reason';
-$string['excusal_reason_help'] = 'Why it is given. The reason is kept with it and the people concerned can read it in their data; it is not sent to the other students.';
+$string['excusal_reason_help'] = 'Why you give it. The person concerned can read it in a copy of their data.';
 $string['excusal_reasongiven'] = 'Reason given';
 $string['excusal_rejected_excused_body'] = 'Your request to be excused from {$a->round} of {$a->activity} is rejected: {$a->note}
 
@@ -1113,11 +1246,11 @@ $string['excusal_rejected_extension_subject'] = 'Your request in {$a->round} is 
 $string['excusal_requested'] = 'Your request is sent to your teachers. You will be told of their decision.';
 $string['excusal_requesthead'] = 'Ask for an extension or to be excused';
 $string['excusal_requestkind'] = 'What you ask for';
-$string['excusal_requestkind_help'] = 'An extension gives you more time: a later due date. To be excused means you do not need to rate in the round. Your teacher decides.';
+$string['excusal_requestkind_help'] = 'Ask for an extension if you need more time, or to be excused if you cannot rate in this round at all. Your teacher decides.';
 $string['excusal_requestreason'] = 'Reason';
-$string['excusal_requestreason_help'] = 'Why you ask. Your teachers read it; the other students do not.';
+$string['excusal_requestreason_help'] = 'Why you ask. Only your teachers read it.';
 $string['excusal_requestround'] = 'Round';
-$string['excusal_requestround_help'] = 'The round you ask for. Only the rounds you rate in that are ready or open, before your cut-off, are listed.';
+$string['excusal_requestround_help'] = 'The round your request is about. The list holds the rounds you rate in. You can ask until your cut-off.';
 $string['excusal_requests'] = 'Requests waiting for a decision';
 $string['excusal_revoked_excused_body'] = 'You are no longer excused from {$a->round} of {$a->activity}: {$a->note} Your due date is {$a->due} and your cut-off {$a->cutoff}.
 
@@ -1135,22 +1268,32 @@ $string['excusal_status_requested'] = 'Asked for';
 $string['excusal_status_revoked'] = 'Revoked';
 $string['excusal_team'] = '{$a} (the whole team)';
 $string['excusal_teams'] = 'Teams';
-$string['excusal_teams_help'] = 'Type part of a team\'s name to find it. Everyone in the team gets the extension or excusal, unless one given to them alone says otherwise.';
+$string['excusal_teams_help'] = 'Type part of a team\'s name to find it. Everyone in the team gets the same, except someone who has one of their own.';
 $string['excusal_who'] = 'Who';
 $string['excusal_yours'] = 'Your extensions and excusals';
 $string['excusals'] = 'Extensions and excusals';
 $string['excusals_waiting'] = 'Extensions and excusals ({$a} waiting)';
 $string['explainer_cap'] = 'No mark goes above the maximum grade ({$a}).';
-$string['explainer_caption'] = 'An invented team of four, with a team grade of {$a}';
-$string['explainer_cell'] = '{$a->points} points, factor {$a->factor}';
-$string['explainer_cell_mark'] = '{$a->points} points, factor {$a->factor}, mark {$a->mark}';
-$string['explainer_differentsplit'] = 'If you split by what each did';
-$string['explainer_equal'] = 'An equal split gives everyone the same mark, the one who did little included: only a split that shows who did more and who did less changes the marks.';
-$string['explainer_equalsplit'] = 'If you give everyone the same';
-$string['explainer_factor'] = 'Each person\'s points over the mean of the points they were given make their factor: 1 is an equal share.';
+$string['explainer_caption'] = 'An invented team of four, whose team grade is {$a}';
+$string['explainer_caption_nograde'] = 'An invented team of four';
+$string['explainer_cell_factor'] = 'factor {$a}';
+$string['explainer_cell_mark'] = 'mark {$a}';
+$string['explainer_cell_place'] = 'place {$a}';
+$string['explainer_cell_points'] = '{$a} points';
+$string['explainer_cell_step'] = 'step {$a}';
+$string['explainer_differentsplit'] = 'If the ratings follow what each did';
+$string['explainer_equal'] = 'The same rating for everyone gives everyone the same, the one who did little included. Only ratings that show who did more and who did less make a difference.';
+$string['explainer_equalsplit'] = 'If everyone is rated the same';
+$string['explainer_factor'] = 'Each person\'s points, divided by the average of the points in the list, make their factor: 1 is an equal share.';
+$string['explainer_factor_other'] = 'Each person\'s ratings, compared with the average of the list they are in, make their factor: 1 is an equal share.';
+$string['explainer_fewer_otherrounds'] = 'this round is left out for that person and their other rounds decide.';
+$string['explainer_fewer_teacher'] = 'the teacher decides for that person.';
+$string['explainer_fewer_teamgrade'] = 'that person counts as having done an equal share.';
 $string['explainer_formula'] = 'Your teacher\'s formula then turns the factors into marks (at most the maximum grade, {$a}).';
 $string['explainer_limits'] = 'No factor goes below {$a->min} or above {$a->max} in this activity.';
-$string['explainer_missing_equal'] = 'A team-mate who does not rate counts as having given everyone the same: their part flattens the results, so rate honestly yourself.';
+$string['explainer_missing_equal'] = 'A team-mate who does not rate counts as having given everyone the same. This pulls every factor towards 1, so rate honestly yourself.';
+$string['explainer_missing_equal_n'] = 'A team-mate who does not rate counts as having given everyone the same, as long as at least {$a->n} people really rated the person. With fewer, {$a->fewer}';
+$string['explainer_missing_equal_one'] = 'A team-mate who does not rate counts as having given everyone the same, as long as at least 1 person really rated the person. With nobody, {$a->fewer}';
 $string['explainer_missing_leaveout'] = 'A team-mate who does not rate is left out: only the ratings given count.';
 $string['explainer_name1'] = 'Asha';
 $string['explainer_name2'] = 'Ben';
@@ -1158,27 +1301,34 @@ $string['explainer_name3'] = 'Chen';
 $string['explainer_name4'] = 'Dina (who did little)';
 $string['explainer_person'] = 'Team-mate';
 $string['explainer_share'] = 'Only {$a} per cent of the mark depends on the ratings; the rest is the team grade.';
+$string['explainer_show'] = 'Show me an example';
+$string['explainer_teamgrade_full'] = 'Every team starts from full marks, here {$a}.';
 $string['explainer_teamgrade_linked'] = 'The team\'s grade comes from the activity your teacher linked (here an invented {$a}).';
 $string['explainer_teamgrade_manual'] = 'Your teacher gives the team a grade (here an invented {$a}).';
-$string['explainer_title'] = 'How your points become marks';
-$string['factorcapmax'] = 'Maximum factor';
-$string['factorcapmax_help'] = 'The highest contribution factor anyone can receive. A factor of 1.15 means at most 15% above the team grade; 1.0 means nobody receives more than the team grade. Whatever the factor, no grade goes above the maximum grade. An administrator sets the default for new activities (1.15 as shipped); a teacher may change it for an activity, from 1 to 10.';
-$string['factorcapmin'] = 'Minimum factor';
-$string['factorcapmin_help'] = 'The lowest contribution factor anyone can receive. A factor of 0.85 means at most 15% below the team grade.';
-$string['fallback'] = 'Too few raters';
-$string['fallback_help'] = 'What happens to a person with fewer raters than the minimum in this round:
+$string['factorcapmax'] = 'Highest factor';
+$string['factorcapmax_help'] = 'The highest contribution factor anyone can get. The default, 1.15, means at most 15% above the team\'s grade; choose 1 if nobody should get more than it.
 
-* Use the other rounds: this round is left out of their factor.
-* Use the team grade: their factor for this round is 1.
-* Teacher decides: their result waits in the review queue.';
+It can be from 1 to 10. No grade goes above the maximum grade.';
+$string['factorcapmin'] = 'Lowest factor';
+$string['factorcapmin_help'] = 'The lowest contribution factor anyone can get. The default, 0.85, means at most 15% below the team\'s grade. Lower it if a person who did very little should lose more.';
+$string['fallback'] = 'Too few raters';
+$string['fallback_help'] = 'What happens to someone whom too few people really rated. "Use the other rounds" suits an activity with several rounds.
+
+* Use the other rounds: this round is left out for the person.
+* Use the team grade: the person counts as having done an equal share.
+* Teacher decides: the same, until you decide on the review page.
+
+In a team of two rated within the team, both get an equal share even with "Minimum raters" at 1.';
 $string['fallback_otherrounds'] = 'Use the other rounds';
 $string['fallback_teacher'] = 'Teacher decides';
 $string['fallback_teamgrade'] = 'Use the team grade';
 $string['feedbackmin'] = 'Privacy minimum';
-$string['feedbackmin_help'] = 'The feedback a person received in this round is shown to them as one list, without names, in random order, and only once at least this many raters gave them feedback; otherwise they read "Not enough feedback to show without revealing who wrote it." 2 (the default) keeps a single rater from being recognised. In a professional setting a teacher may choose 1. From 1 to 10.';
+$string['feedbackmin_help'] = 'How many people must have written feedback about a student before the student reads any of it. The default, 2, protects a single writer. Choose 1 only if it does not matter who wrote what.
+
+Students read the feedback as one list, without names and in random order. Once the round has opened, this can only go up.';
 $string['feedbackonly'] = 'Feedback only';
 $string['fillpreset'] = 'Fill the rules from the preset';
-$string['finalreleased_body'] = 'The final release date of {$a->activity} ({$a->date}) released its results. {$a->count} of them were flagged for a review that nobody made: {$a->names}. You can still review them, and change them until they are adjudicated: {$a->url}';
+$string['finalreleased_body'] = 'The final release date of {$a->activity} ({$a->date}) released its results. {$a->count} of them were flagged for a review that nobody made: {$a->names}. You can still review them, and change them until they are final: {$a->url}';
 $string['finalreleased_link'] = 'Review the results';
 $string['finalreleased_subject'] = 'The results of {$a->activity} were released with flags not reviewed';
 $string['flag_below_threshold'] = 'Factor below the review threshold';
@@ -1186,6 +1336,7 @@ $string['flag_blocs'] = '{$a->count} raters ({$a->names}) gave {$a->card} lists 
 $string['flag_blocs_anon'] = '{$a->count} raters gave {$a->card} lists far closer to each other than raters usually do: they may have agreed their ratings.';
 $string['flag_blocs_cannottell'] = '{$a->card}: a group of raters gave near-identical lists unlike the rest, but there are too few other raters to tell whether the group copied a list or the others are out of line. Nobody is named.';
 $string['flag_blocs_cannottell_anon'] = '{$a->card}: a group of raters gave near-identical lists unlike the rest, but there are too few other raters to tell whether the group copied a list or the others are out of line. Nobody is named.';
+$string['flag_card'] = 'The checks found something in the ratings on {$a} that is worth a question: for example, lists that agree too well, or somebody put far above or far below where the others put them. You are not told what it is: in a round that hides its raters from teachers too, that could tell who gave what.';
 $string['flag_consensus_rater'] = 'A rater in {$a->team} ordered the team nearly the other way round from the other raters (agreement {$a->value}).';
 $string['flag_consensus_rater_cross'] = 'A rater from {$a->raterteam} ordered {$a->team} nearly the other way round from its other raters (agreement {$a->value}).';
 $string['flag_consensus_rater_cross_named'] = '{$a->names} ({$a->raterteam}) ordered {$a->team} nearly the other way round from its other raters (agreement {$a->value}).';
@@ -1197,17 +1348,24 @@ $string['flag_evidence_nomination'] = '{$a->names} named {$a->person} "contribut
 $string['flag_evidence_nomination_anon'] = 'A rater named {$a->person} "contributed most" yet gave them less than an equal share.';
 $string['flag_evidence_proposal'] = '{$a->names} gave {$a->count} people of {$a->card} points that differ from what their own evidence answers proposed, beyond the tolerance; their reasons are in the review.';
 $string['flag_evidence_proposal_anon'] = 'A rater gave {$a->count} people of {$a->card} points that differ from what their own evidence answers proposed, beyond the tolerance.';
-$string['flag_favour'] = '{$a->names} rated {$a->person} far above how the other raters rated them ({$a->value} of an equal share), and not the others: a sign of favour.';
-$string['flag_favour_anon'] = 'A rater rated {$a->person} far above how the other raters rated them ({$a->value} of an equal share), and not the others: a sign of favour.';
+$string['flag_favour'] = '{$a->names} rated {$a->person} far above how the other raters rated them (by {$a->value}), and not the others: a sign of favour.';
+$string['flag_favour_anon'] = 'A rater rated {$a->person} far above how the other raters rated them (by {$a->value}), and not the others: a sign of favour.';
+$string['flag_favour_by_places'] = '{$a} places';
+$string['flag_favour_by_steps'] = '{$a} steps of the scale';
+$string['flag_favour_by_values'] = '{$a} of an equal share';
 $string['flag_favour_cannottell'] = '{$a->card}: some ratings stand out from the others\', but there are too few raters, or too few independent ones, to tell who is out of line. Nobody is named.';
 $string['flag_favour_cannottell_anon'] = '{$a->card}: some ratings stand out from the others\', but there are too few raters, or too few independent ones, to tell who is out of line. Nobody is named.';
 $string['flag_favour_mutual'] = '{$a->names} rated each other far above how the other raters rated them: favour both ways.';
 $string['flag_favour_mutual_anon'] = 'Two people rated each other far above how the other raters rated them: favour both ways.';
-$string['flag_fewraters'] = 'Fewer raters than the round\'s minimum: its fallback applied';
+$string['flag_fewraters'] = 'Too few people really rated them: the round\'s setting for that case applied';
+$string['flag_flatshares_lead'] = 'The lead of {$a->card} ({$a->names}) gave everyone (nearly) the same: a spread of {$a->value} in 100. The lead\'s ratings alone decide this round for the team.';
+$string['flag_flatshares_lead_anon'] = 'The lead of {$a->card} gave everyone (nearly) the same: a spread of {$a->value} in 100. The lead\'s ratings alone decide this round for the team.';
 $string['flag_flatshares_rater'] = '{$a->names} gave everyone in {$a->card} (nearly) the same: a spread of {$a->value} in 100.';
 $string['flag_flatshares_rater_anon'] = 'A rater gave everyone in {$a->card} (nearly) the same: a spread of {$a->value} in 100.';
+$string['flag_flatshares_silent'] = 'Of the {$a->of} raters of {$a->card}, {$a->silent} did not submit, which counts as equal shares, and {$a->count} gave everyone (nearly) the same: the team\'s ratings say little about who did what.';
+$string['flag_flatshares_silent_anon'] = 'Of the {$a->of} raters of {$a->card}, {$a->silent} did not submit, which counts as equal shares. With that, and with any list that gives everyone (nearly) the same, the team\'s ratings say little about who did what.';
 $string['flag_flatshares_team'] = '{$a->count} of the {$a->of} raters of {$a->card} gave everyone (nearly) the same ({$a->names}): the team\'s ratings say little about who did what.';
-$string['flag_flatshares_team_anon'] = '{$a->count} of the {$a->of} raters of {$a->card} gave everyone (nearly) the same: the team\'s ratings say little about who did what.';
+$string['flag_flatshares_team_anon'] = 'So many of the lists on {$a->card} give everyone (nearly) the same that the team\'s ratings say little about who did what.';
 $string['flag_formula_error'] = 'The formula could not be worked out';
 $string['flag_gradebook_locked'] = 'The grade item is locked in the gradebook: nothing was written';
 $string['flag_gradebook_overridden'] = 'Overridden in the gradebook: the override stays';
@@ -1243,6 +1401,10 @@ $string['flag_textsimilarity'] = 'Two raters wrote nearly the same justification
 $string['flag_textsimilarity_named'] = '{$a->names} wrote nearly the same justification about {$a->person} ({$a->team}; similarity {$a->value}).';
 $string['flag_timing'] = '{$a->count} raters of {$a->team} submitted within {$a->seconds} seconds of each other.';
 $string['flag_timing_named'] = '{$a->count} raters of {$a->team} submitted within {$a->seconds} seconds of each other: {$a->names}.';
+$string['flag_turns'] = 'The lists differ but cancel out: the {$a->count} raters of {$a->card} each put someone ahead, yet everyone ends at about an equal share. Team-mates may have taken turns at the top, or truly did the same. Ask them.';
+$string['flag_turns_anon'] = 'The lists differ but cancel out: the {$a->count} raters of {$a->card} each put someone ahead, yet everyone ends at about an equal share. Team-mates may have taken turns at the top, or truly did the same. Ask them.';
+$string['flag_turns_cannottell'] = '{$a->card}: each rater put someone ahead, yet everyone ends at about an equal share. Here this cannot be told apart from small honest differences: two raters have too few people in common, or there is no other team to compare with. Nobody is named, and you need decide nothing.';
+$string['flag_turns_cannottell_anon'] = '{$a->card}: each rater put someone ahead, yet everyone ends at about an equal share. Here this cannot be told apart from small honest differences: two raters have too few people in common, or there is no other team to compare with. Nobody is named, and you need decide nothing.';
 $string['flag_unnamed'] = '{$a} unnamed raters';
 $string['flagmessage_footer'] = 'Sent by your teacher from {$a->activity}: {$a->url}';
 $string['flagmessage_link'] = 'See the activity';
@@ -1250,6 +1412,7 @@ $string['flagmessage_subject'] = 'A message from {$a->teacher} about {$a->activi
 $string['flags_actions'] = 'Actions';
 $string['flags_button_open'] = 'Integrity flags ({$a} open)';
 $string['flags_check'] = 'Check';
+$string['flags_check_card'] = 'Something in the ratings on a team';
 $string['flags_dismiss'] = 'Dismiss';
 $string['flags_dismiss_title'] = 'Dismiss an integrity flag';
 $string['flags_dismissed'] = 'The flag is dismissed.';
@@ -1257,9 +1420,9 @@ $string['flags_exclude'] = 'Leave a rater out';
 $string['flags_exclude_applies'] = 'Each rating this rater gave the team in this round is left out at once, with your reason, as "Leave this rating out" does on the review page, and the team\'s results are worked out again. Each can be counted again from the person\'s review page.';
 $string['flags_exclude_proposes'] = 'Each rating this rater gave the team in this round is proposed to be left out, with your reason. Nothing changes until a teacher who approves changes approves it on the person\'s review page.';
 $string['flags_exclude_rater'] = 'Rater';
-$string['flags_exclude_rater_help'] = 'The rater whose ratings are left out: one of the raters this flag names. Every rating they gave the team in this round is left out, so the people they rated are worked out from the other raters.';
+$string['flags_exclude_rater_help'] = 'The rater whose ratings you leave out. Everything they gave in this team and round is left out, and the results are worked out from the other raters.';
 $string['flags_exclude_reason'] = 'Reason';
-$string['flags_exclude_reason_help'] = 'Why the rater\'s ratings are left out, at least 20 characters. The reason is kept with each change, in the person\'s record and in the flag\'s history, and the people rated see their results change when they are released.';
+$string['flags_exclude_reason_help'] = 'Why you leave these ratings out, in at least 20 characters. It is kept in the record of each result it changes.';
 $string['flags_exclude_title'] = 'Leave a rater out of the calculation';
 $string['flags_excluded'] = 'The rater\'s ratings are left out: {$a->applied}. The team\'s results are worked out again.';
 $string['flags_excluded_proposed'] = 'Proposed: leaving out the rater\'s ratings ({$a->proposed}). The changes wait for a teacher who approves changes.';
@@ -1292,13 +1455,15 @@ $string['flags_matrix'] = 'See the allocation of {$a}';
 $string['flags_message'] = 'Write to the people';
 $string['flags_message_count'] = 'The {$a} people this flag concerns (the round is anonymous to everyone, so their names are not shown)';
 $string['flags_message_sent'] = 'Message sent to {$a} people.';
+$string['flags_message_team'] = 'Every rater of {$a->team} ({$a->count} people), since the round hides its raters from teachers too';
 $string['flags_message_text'] = 'Message';
-$string['flags_message_text_help'] = 'Your own words, at least 10 characters, sent from you with a link to the activity. Nothing of the flag or of anyone\'s ratings is added: do not paste ratings, or what others wrote.';
+$string['flags_message_text_help'] = 'Your own words to these students, in at least 10 characters. They get only this text and a link to the activity, so do not quote ratings or comments.';
 $string['flags_message_title'] = 'Write to the people a flag concerns';
 $string['flags_message_to'] = 'To';
 $string['flags_none'] = 'No integrity flags. The checks run when a round closes.';
 $string['flags_note'] = 'Note';
-$string['flags_note_help'] = 'Why the flag is dismissed: what you looked at and what you found. The note stays with the flag for the other teachers; a dismissed finding is not raised again.';
+$string['flags_note_help'] = 'What you looked at and what you found. Other teachers read it, and the same finding is not raised again.';
+$string['flags_notescount'] = 'Notes that need no decision: {$a}.';
 $string['flags_opencount'] = 'Open: {$a}';
 $string['flags_people'] = 'People';
 $string['flags_round'] = 'Round';
@@ -1318,6 +1483,8 @@ $string['flags_state_cleared'] = 'No longer found when the checks ran again; kep
 $string['flags_state_dismissed'] = 'Dismissed by {$a->name} on {$a->time}: {$a->note}';
 $string['flags_state_open'] = 'Open';
 $string['flags_team'] = 'Team';
+$string['flags_waits'] = '{$a}: this round hides its raters from teachers too. Its flags say that something was found in a team, not what, how much or about whom. You can dismiss one with a note or write to the team; to change results, use the review page, for a person or for the whole team. Where only one rater has submitted, nothing is said.';
+$string['flags_waits_open'] = '{$a}: this round hides its raters from teachers too, so its checks run and its flags are shown once the round has closed for everyone.';
 $string['flags_title'] = 'Integrity flags';
 $string['flagsready_body'] = 'The integrity checks of {$a->round} in {$a->activity} raised {$a->count} new flags for your teams. A flag never changes a grade: look at them and decide what to do.
 
@@ -1347,148 +1514,228 @@ $string['gate_reason_results_release'] = 'Your results for {$a->round} are hidde
 $string['gate_reason_results_submit'] = 'Your results for {$a->round} are hidden until you submit your own ratings.';
 $string['gate_results'] = 'Results: rank, factor and breakdown are hidden';
 $string['gates'] = 'Give to get';
-$string['gates_help'] = 'What a student cannot see from this round until they have submitted their own ratings. Every gate opens at the final release date at the latest, so no grade is held back for ever. A site administrator can keep the feedback and results gates closed after that date for students who never submitted; the grade is shown in any case.';
+$string['gates_help'] = 'What students cannot see from this round until they have submitted their own ratings. It gives them a reason to rate; the policy\'s choice suits most rounds.
+
+At the final release date everything is shown, unless your site keeps comments and results from those who never rated. The grade is always shown then.';
 $string['gatewarning'] = 'Until you submit, these stay hidden from you: {$a}.';
 $string['gatewarning_feedback'] = 'the comments you receive';
 $string['gatewarning_grade'] = 'your grade';
 $string['gatewarning_results'] = 'your results';
-$string['gradefloor'] = 'Grade floor (% of team grade)';
-$string['gradefloor_help'] = 'A grade never falls below this percentage of the team grade, even after the activity\'s own penalties. 0 turns the floor off. Where the site uses Moodle\'s grade penalties for late work (Moodle 5.0 and later), the gradebook takes its late penalty off after the activity has applied the floor, and Moodle offers no way for an activity to limit that deduction: the gradebook grade can then fall below the floor by the gradebook\'s late penalty.';
+$string['glossary'] = 'What the words mean';
+$string['glossary_appeal'] = 'Appeal';
+$string['glossary_appeal_example'] = 'You were marked as late but have a doctor\'s note: you appeal, and the teacher takes the penalty off.';
+$string['glossary_appeal_text'] = 'An appeal asks a teacher to look at your result again. You write why, within the days allowed after the release, and a teacher decides.';
+$string['glossary_contributionmark'] = 'Contribution mark';
+$string['glossary_contributionmark_example'] = 'A team grade of 24 and a factor of 0.93 make a contribution mark of 22.32.';
+$string['glossary_contributionmark_text'] = 'The contribution mark is the team grade after your contribution factor. It is your grade before penalties, unless reviews by other teams count too.';
+$string['glossary_example'] = 'For example: {$a}';
+$string['glossary_factor'] = 'Contribution factor';
+$string['glossary_factor_example'] = 'With a team grade of 24 and a factor of 0.93, you receive 93% of the team grade.';
+$string['glossary_factor_text'] = 'The contribution factor is the number that raises or lowers the team grade for one person. 1 is an equal share of the work, more than 1 raises the grade and less than 1 lowers it.';
+$string['glossary_flag'] = 'Flag';
+$string['glossary_flag_example'] = 'Three of four people in a team gave everyone the same points, so the team has a flag.';
+$string['glossary_flag_text'] = 'A flag tells teachers that some ratings need a look. It changes no grade: a teacher decides what to do.';
+$string['glossary_hold'] = 'Hold';
+$string['glossary_hold_example'] = 'Team 3 has a flag nobody decided, so every team but Team 3 gets its results on Tuesday.';
+$string['glossary_hold_text'] = 'A hold keeps back one team\'s results at a release, because a flag on its ratings waits for a decision. The team gets its results at the next release after the decision.';
+$string['glossary_intro'] = 'The words this activity uses, each with an example. The examples are invented.';
+$string['glossary_limits'] = 'Lowest and highest factor';
+$string['glossary_limits_example'] = 'With a highest factor of 1.20, ratings that give 1.35 count as 1.20.';
+$string['glossary_limits_text'] = 'The lowest and highest factor are the limits a teacher sets for every contribution factor. They keep a few ratings from making or breaking a grade.';
+$string['glossary_link'] = 'What the words mean';
+$string['glossary_minimum'] = 'Privacy minimum';
+$string['glossary_minimum_example'] = 'Only one person rated you in a round where raters are hidden: you read "Too few ratings to show".';
+$string['glossary_minimum_text'] = 'The privacy minimum is how many people must have rated you before you are shown what they gave or wrote. It keeps pages from telling you who said what; a grade that rests on one rater can still tell you.';
+$string['glossary_penalty'] = 'Penalty';
+$string['glossary_penalty_example'] = 'A round takes off 5% for each day late: two days late cost 10% of the grade.';
+$string['glossary_penalty_text'] = 'A penalty takes a part off your grade because you did not rate, or rated late. Your results say which round it was for and how much it took off.';
+$string['glossary_rater'] = 'Rater';
+$string['glossary_rater_example'] = 'In a team of four, each person rates three team-mates and has three raters.';
+$string['glossary_rater_text'] = 'A rater is someone who is asked to rate others in a round. You rate the people on your list, and other people rate you.';
+$string['glossary_release'] = 'Release';
+$string['glossary_release_example'] = 'The round closes on Sunday, the teacher checks the results on Monday and releases them on Tuesday.';
+$string['glossary_release_text'] = 'The release is the moment students get to see their results. Until then only teachers see them.';
+$string['glossary_reviewmark'] = 'Review mark';
+$string['glossary_reviewmark_example'] = 'With a weight of 30%, the grade is made of 70% contribution mark and 30% review mark.';
+$string['glossary_reviewmark_text'] = 'The review mark comes from the ratings other teams gave your work. It is a part of the grade only when the teacher gives it a weight.';
+$string['glossary_round'] = 'Round';
+$string['glossary_round_example'] = 'Round 1 opens on Monday, is due on Friday and closes on Sunday.';
+$string['glossary_round_text'] = 'A round is a time in which people rate each other. It has an opening, a due date and a cut-off, after which no more ratings are taken.';
+$string['glossary_teachers'] = 'For teachers';
+$string['glossary_teamgrade'] = 'Team grade';
+$string['glossary_teamgrade_example'] = 'The team\'s report gets 24 of 30, so everyone in the team starts from 24.';
+$string['glossary_teamgrade_text'] = 'The team grade is the grade everyone in a team starts from. A teacher gives it, or it comes from another activity, such as the team\'s assignment.';
+$string['gradefloor'] = 'Lowest grade (% of the team\'s grade)';
+$string['gradefloor_help'] = 'The lowest grade anyone can get, as a percentage of the team\'s grade, whatever the ratings and penalties. Leave it at 0 for none.
+
+If your site uses Moodle\'s own penalties for late work, the gradebook takes them off afterwards, so the grade there can still be lower.';
 $string['groupingfromactivity'] = 'The activity\'s team grouping';
 $string['groupslimited'] = 'You see only your own groups in this activity: the pairs shown are those in which the rater or the person rated is in one of your groups.';
 $string['groupslimited_leads'] = 'You see only your own groups in this activity: the teams shown are yours.';
 $string['hardreleasedate'] = 'Final release date';
-$string['hardreleasedate_help'] = 'Every grade is released by this date at the latest, including grades held back because a student has not rated. When the date passes, the activity releases by itself within 15 minutes: with one final release, everything once every round has finished (the teachers are told when something stops it); round by round, every round that has closed. A round that finishes later is released as soon as it closes. The date must not be before the latest round cut-off, and a new activity cannot have a date that has passed.';
-$string['help_allocation_1'] = 'This page previews who will rate whom in this round, worked out from the round\'s rules and the course\'s groups as they are now. The preview is kept so that its tables can be filtered and sorted, and it is worked out again whenever the rules or the teams change. Nothing is fixed until the round opens.';
-$string['help_allocation_2'] = 'Read the checks first. A blocking problem (red) stops the round from opening; warnings (yellow) and notes (blue) do not. Fix a problem by changing the round\'s rules, the course\'s groups or the team leads, then come back here.';
-$string['help_allocation_3'] = 'Someone in two teams of the grouping must be given a primary team below before the round can open. The chips at the top show the round\'s state and its checks; the next step says what to do now. When the checks are clear, open the round from the next step or from the rounds page; you confirm before it opens.';
-$string['help_allocation_4'] = 'Below the summary, the matrix shows who rates whom: everyone, for rounds of up to 60 people, or else one team at a time (type part of a team\'s name to choose it). The Pairs table lists every pair and the Teams table every team, each with filters, sorting by any column title, pages and a download in Moodle\'s formats. A teacher who sees only their own groups sees only the pairs and teams of those groups.';
-$string['help_allocation_5'] = 'Once the round is open, you can add or remove single pairs and move a person to another team. A person you move keeps that team: their course group no longer counts as a change, so re-allocating never moves them back. Only leaving every team is shown as a change.';
-$string['help_allocationopen_1'] = 'This round is open. The pairs below were made when it opened and are frozen, with an alias for each person rated; changes to the course\'s groups no longer change them by themselves.';
-$string['help_allocationopen_2'] = 'If group membership changed since the round opened, the changes are listed. Keep the snapshot as it is (done at once), or re-allocate the people affected or exclude a person from this round (each confirmed first). Only someone in the round can be excluded, and only while it is open.';
-$string['help_allocationopen_3'] = 'Single pairs can be changed at the bottom: add a pair, remove a pair that has no rating yet, or move a person to another team. Each change is logged. Tick "Tell the raters who get new people to rate" to send them a notice (it never names the people to rate). A teacher who sees only their own groups sees and changes only the pairs of those groups.';
-$string['help_allocationopen_4'] = 'The matrix shows who rates whom (everyone, or one team at a time in large rounds). The Pairs table adds each person\'s alias, whether the rules or a teacher made the pair, and how far the rater has got; the Teams table shows how many of each team\'s raters have submitted. Both can be filtered, sorted, paged and downloaded.';
-$string['help_allocationopen_5'] = 'Each tick of the matrix shows how far its rater has got: a green check when their ratings are submitted, an amber pencil for a draft saved, a grey empty circle when nothing is saved yet, a blue E when they are excused and a red cross when they missed their cut-off; a grey slashed circle means they need not rate (a dependency blocks them, or they no longer take part). The legend at the top of the matrix says the same, and screen readers read out each mark. While the matrix scrolls, its header row and the legend stay in view, and so does the raters\' column when it scrolls sideways. At the top of the page, Progress counts the raters with each mark, with a bar for each; when the team grade comes from a linked activity, it also counts the teams whose grades have come in from it. A teacher who sees only their own groups counts only those groups.';
-$string['help_appeals_1'] = 'Students can appeal against their released result within the days the activity sets after the release (0 days turns appeals off). An appeal has a text and, if the student has one, a file that supports it. Only the student and the teachers who decide appeals in the student\'s groups can read them.';
-$string['help_appeals_2'] = 'Teachers who change results decide the appeals of the students in their groups: take an appeal into review, so the student and the other teachers see that someone is on it, then uphold it or reject it. A response is always needed; the student reads it here, on their results page and in the notice they get.';
-$string['help_appeals_3'] = 'Upholding an appeal fills in a change of the result for you: the factor or the grade as it stands, and a reason naming the appeal; a value left as it is shown changes nothing. The change is made as on the review page and recorded with your reason (under the four-eyes rule, as a proposal that a second teacher approves). A result can be adjudicated only once the days for appeals have passed and no appeal or proposed change waits.';
-$string['help_appeals_4'] = 'Students see each of their appeals here with its status: open (waiting for a teacher), in review, upheld or rejected, and the response. A student may appeal again after a decision while the days for appeals last, one appeal at a time.';
-$string['help_appealsdecide_1'] = 'Uphold the appeal or reject it, with a response the student reads. Read the appeal and its file first, and see how the result was worked out on its review page.';
-$string['help_appealsdecide_2'] = 'Upholding fills in the change of the result: the factor or the grade as it stands now, to two decimals, and a reason naming the appeal. Change the value, complete the reason (at least 20 characters) and uphold: the result is changed as on the review page and the student is told. A value left as it is shown changes nothing, and a result that changed while you decided is not overwritten: the form shows it again. Choose "No change here" if you changed the result on the review page already.';
-$string['help_appealsdecide_3'] = 'Rejecting keeps the result as it is. Once decided, an appeal stays in the list of decided appeals with its response.';
-$string['help_appealsmake_1'] = 'Ask your teachers to look at your result again. Say what you think is wrong with it and what shows it, and add a file if you have one. Only you and the teachers who decide appeals can read your appeal and open the file.';
-$string['help_appealsmake_2'] = 'You can appeal until the date shown, one appeal at a time. Your teachers take it into review, then uphold or reject it with a response, which you see on your results page.';
-$string['help_appealstake_1'] = 'Taking an appeal into review tells the student and the other teachers that you are looking at it. You decide it afterwards: uphold it or reject it, with a response.';
-$string['help_bulkallocation_1'] = 'Remove several pairs of the round at once: filter by the team of the person rated, tick the pairs (or every pair that matches the filter) and confirm. Only pairs with no rating yet are listed, while the round is open or closed.';
-$string['help_bulkallocation_2'] = 'Each pair is removed as when you remove one: both people must be in your groups. The summary lists what was done and what was not, with the reason; each removal is logged on its own.';
-$string['help_bulkappeals_1'] = 'Take several waiting appeals into review, or reject several with one response (the note). Upholding stays one appeal at a time, because it carries that person\'s own change.';
-$string['help_bulkappeals_2'] = 'Each appeal is checked on its own, as on its own page: your capabilities, your groups and its status. The summary lists what was done and what was not, with the reason; each student is told as for a single decision.';
-$string['help_bulkexcusals_1'] = 'Decide several requests at once (approve them as asked, or decline them with a note), or revoke several extensions and excusals in effect with a note. Choose the status first: the actions follow it.';
-$string['help_bulkexcusals_2'] = 'Each one is decided as on its own: approving an extension needs the capability to manage overrides, and an approval that would move none of the student\'s dates is refused. The summary lists what was done and what was not, with the reason; each student is told as for a single decision.';
-$string['help_bulkmoderation_1'] = 'Approve or withhold several comments at once with one note. Filter the list as on the moderation page, tick the comments (or every comment that matches the filters) and confirm.';
-$string['help_bulkmoderation_2'] = 'Withholding needs a note; a withheld comment is shown again only with a note. Each comment is checked on its own, and each step is recorded with its note, as on the moderation page.';
-$string['help_bulkoverrides_1'] = 'Delete several overrides at once: filter by round and by students or teams, tick the overrides (or every one that matches the filters) and confirm. The dates of their people follow the round and their other overrides again.';
-$string['help_bulkoverrides_2'] = 'Each override is deleted as when you delete one, and logged on its own. The summary lists what was done and what was not, with the reason.';
-$string['help_bulkoverridesadd_1'] = 'Give several students or teams of a round the same override: choose the round and students or teams, tick them, then fill in the override\'s form once.';
-$string['help_bulkoverridesadd_2'] = 'Each one is checked against their own dates, as when you add one at a time; an override they have already is replaced. The summary lists what was done and what was not, with the reason.';
-$string['help_bulkreview_1'] = 'Act on many results at once: filter the list, tick the people (or every one that matches the filters), choose the action and, where it needs them, write a note and give the value. The next page asks you to confirm.';
-$string['help_bulkreview_2'] = 'Each result is checked on its own, as on the person\'s page: your capabilities, your groups and the result\'s state. A change you may only propose, or any change under the four-eyes rule, is proposed for another teacher\'s approval. The summary lists what was done and what was not, with the reason; each change is recorded on its own.';
-$string['help_excusaldecide_1'] = 'Approve a request, reject it, or revoke an extension or excusal in effect. The student is told of your decision with your note, which is needed to reject or revoke.';
-$string['help_excusaldecide_2'] = 'An approved extension can have other dates than those asked for. If the round has finished, the people concerned have their results worked out again, so penalties and gates follow at once.';
-$string['help_excusalgrant_1'] = 'Excuse people or whole teams of this round, several at once: they need not rate in it and get no penalty for it. Everyone named is told.';
-$string['help_excusalgrant_2'] = 'The latest excusal approved for a person decides; one for the person comes before one for their team. An excused person may still rate while the round lets them, and their ratings count.';
-$string['help_excusalgrant_3'] = 'To give a student or a team other dates (more time, or less), add an override on the Overrides page: an override may set an earlier or later opening, due date and cut-off, and a network address.';
-$string['help_excusalrequest_1'] = 'Ask your teachers for more time in a round, or to be excused from it. Give a reason and, if you have one, a document that supports it. Only you and your teachers can read them.';
-$string['help_excusalrequest_2'] = 'You can ask while a round you rate in is ready or open, before your cut-off, one request at a time per round. Until your teachers decide, the round\'s own dates apply, so rate if you can.';
-$string['help_excusals_1'] = 'Excusals mean people need not rate in a round; requests for more time are how students ask for other dates. Neither changes anyone else\'s factor: the people they would have rated are never harmed.';
-$string['help_excusals_2'] = 'Teachers excuse people or teams, and decide on the requests students send, which wait in the list here (and on the review page) until they are approved or rejected. Approving a request for more time gives the student at least the dates approved, on top of any override, and never takes time away (it needs the permission to manage overrides too); an approval that would move none of their dates is refused. An approved one can be revoked: the student then has exactly the dates they had before. Every change is logged and told to the student.';
-$string['help_excusals_3'] = 'Students see their own requests and the decisions here, and ask with the button while there is a round they can ask in.';
-$string['help_excusals_4'] = 'What a person\'s extension or excusal changes shows in their results: their dates, no penalty when excused, and the gates that open.';
-$string['help_flags_1'] = 'When a round closes, the integrity checks look at each team\'s ratings for signs of collusion or careless rating: pairs who put each other first, identical orders, raters who disagree with their team, inside and outside views that disagree, submissions at the same moment, copied justifications, equal and near-equal shares, favour for friends, blocs, a group marking one person down, points against the rater\'s own evidence answers, and patterns across rounds. The students the flags link are grouped into clusters: one card per cluster, the most severe first.';
-$string['help_flags_2'] = 'A flag never changes a grade and never blocks the release. Look at a cluster\'s students and its evidence (who gave whom what against the other raters), then decide once for the whole cluster or for any flags you select: dismiss with a note, leave out the students\' ratings of each other or all of their ratings, give their ratings less weight, take their factors from the other teams\' reviews, or write to them. Every change goes through the review\'s overrides (proposed when it needs approval), is shown to the students and open to appeal, and the whole decision can be undone in one step.';
-$string['help_flags_3'] = 'Filter by state, round, check, team, severity and the number of students linked, and choose the order; 50 clusters a page. "Select every flag that matches the filter" takes every flag the filters find, on every page. Each item is checked on its own: what you may not decide (another group, an adjudicated result) is listed with its reason, not done. Single flags keep their own actions in the table.';
-$string['help_flagsdecide_1'] = 'One decision for many flags: check what it will do and to how many, then confirm. The summary lists what was done, what was proposed for approval and what was not done, with each reason.';
-$string['help_flagsdecide_2'] = 'Undoing a decision takes away every change it made that is still in effect (a later change by another decision or a teacher stays), withdraws its proposals still waiting, and opens its flags again; students\' appeals made meanwhile stay open.';
-$string['help_flagsdismiss_1'] = 'Say why you dismiss the flag: what you looked at and what you found. The note is kept with the flag, and the same finding is not raised again when the checks run once more.';
-$string['help_flagsexclude_1'] = 'Leave out every rating the chosen rater gave the team in this round, for example a rater who ordered the team the other way round from everyone else for no reason you accept. Each rating left out is a change of the person rated, with your reason of at least 20 characters, as "Leave this rating out" on the review page.';
-$string['help_flagsexclude_2'] = 'If you may only propose changes, or the site\'s four-eyes rule is on, each is a proposal that a teacher who approves changes approves or rejects on the person\'s review page; nothing changes until then. Results that are adjudicated, or of people outside your groups, are not changed. The flag is marked as acted on, with your reason in its history.';
-$string['help_flagsmessage_1'] = 'Write to the people this flag concerns, for example to ask two raters to see you about justifications that read the same. Only your words are sent, from you, with a link to the activity: nothing of the flag or of anyone\'s ratings is added.';
-$string['help_flagsmessage_2'] = 'Only the people in your groups who still reach the activity receive it; in a round anonymous to everyone their names are not shown to you. The message is kept in the flag\'s history and the flag stays as it is: dismiss it, or leave a rater out, when you have decided.';
-$string['help_leads_1'] = 'Team leads follow a stricter participation policy and may have extra rights later, such as inspecting their team\'s results if the activity allows it.';
-$string['help_leads_2'] = 'Tick the leads of each team and save. A team can have more than one lead. Only team members who can rate in this activity are listed. The chips show how many teams have no lead yet. A teacher who sees only their own groups sets the leads of those teams.';
-$string['help_leads_3'] = 'If the activity copies leads from a course role, this page only shows who holds the role; change the role assignments in the course instead. When a round opens, its snapshot records who was a lead at that moment.';
-$string['help_leads_4'] = 'Each flag records who set it and when, and every change of a flag is logged, so the course logs show who made someone a lead.';
-$string['help_leads_5'] = 'With more than 25 teams the page shows them 25 at a time, in the order of their names. Move between the pages with the buttons under the teams: moving saves the ticks of the page first, so none is lost. To go straight to one team, type part of its name in "Find a team".';
-$string['help_moderation_1'] = 'The comments raters wrote: each submitted rating\'s justification and its answers to the round\'s prompts, from the finished rounds, about the people of the teams you see. Comments with words of the site\'s list are marked: the words are highlighted and named under the comment.';
-$string['help_moderation_2'] = 'A comment is never edited. Approve it, or withhold it with a note. Approval is the default: a comment nobody acted on is shown as written once the results are released, as the round\'s setting "Comments seen by the person rated" says. The rater\'s name is shown only in rounds that choose it and whose raters were told that other students see who wrote their ratings; otherwise comments are shown without it.';
-$string['help_moderation_3'] = 'A withheld comment is never shown. In its place, the person rated sees "A comment was withheld by your teacher" with your note, and the rater sees that their comment was withheld, with the note. The person rated reads the note too: do not name the rater or quote the comment. You can give it a new note, or show it again with a note saying why. The history keeps who acted, when and the note.';
-$string['help_moderation_4'] = 'Filter the list by round, team, marked words and state. "To look at" lists the comments with marked words that nobody approved or withheld, in rounds that show comments to the person rated: the review list counts these, and the release\'s confirmation names them, but releasing is never held back by them. "Approve the comments of this list not looked at yet" approves exactly the comments listed that wait. A teacher who sees only their own groups moderates the comments about their teams\' people.';
-$string['help_moderation_5'] = 'If a rater submits again after a comment was approved (the round was opened again, or the rater had an extension), the approval no longer covers it: the comment waits for a look again, with a line saying so. A withheld comment stays withheld until a teacher shows it again. In a round anonymous to everyone, raters are numbered as on the review page, never named.';
-$string['help_moderationapprove_1'] = 'Approving a comment means it is shown as written once the results are released, as the round\'s setting "Comments seen by the person rated" says. Approval is the default; approving records that a teacher looked at it.';
-$string['help_moderationapproveall_1'] = 'Approves every comment of the list you filtered that waits for a look: they are shown as written once the results are released, as their rounds show comments. Withheld and approved comments keep their state. If the list changed after you looked at it, nothing is approved and you are asked to look again.';
-$string['help_moderationnote_1'] = 'Give a withheld comment a new note: the person rated and the rater then see the new note. The person rated reads the note too: do not name the rater or quote the comment. The comment stays withheld, and the history keeps both notes.';
-$string['help_moderationshow_1'] = 'Show a withheld comment again: the person rated sees it as written, as the round shows comments, and the rater no longer sees it as withheld. A note saying why is required; it is kept in the history for the teachers.';
-$string['help_moderationwithhold_1'] = 'Withholding a comment keeps it from the person rated for good; the comment itself is never changed. Write a note: the person rated sees "A comment was withheld by your teacher" with your note in its place, and the rater sees that their comment was withheld, with the note. The person rated reads this note too: do not name the rater or quote the comment. Neither sees your name; the history keeps it for the teachers.';
-$string['help_onbehalf_1'] = 'This page lists the ratings and contribution statements entered on a student\'s behalf from the command line, for example from a paper form the student handed in. Each entry says who entered it, when, why, and links to the evidence. It counts as the student\'s own entry from the moment it is made.';
-$string['help_onbehalf_2'] = 'The student is told at once and can dispute an entry while they could still rate in its round (a statement: while a cross-team round has not finished). After that, the usual appeals apply once the results are released.';
-$string['help_onbehalf_3'] = 'Teachers who decide appeals decide disputes: keep the entry, with a reason the student reads, or void it. A voided entry stays recorded but no longer counts. Voiding changes results, so it follows the rules of every change of results: under the four-eyes rule a second teacher approves it.';
-$string['help_overrideedit_1'] = 'An override gives one student, or one team of the round, their own opening, due date and cut-off, earlier or later than the round\'s, and their own network address. Tick a date to set it; a date left unticked follows the round.';
-$string['help_overrideedit_2'] = 'The checks are made on the dates the student or team ends up with: the opening before the due date, the cut-off not before the due date and not after the activity\'s final release date. A student or team that already has an override has it replaced.';
-$string['help_overrideedit_3'] = 'Network address: "As the round" keeps the round\'s; "No restriction" lets them rate from anywhere; "Its own list" gives them their own addresses. The addresses are never shown to students on the activity\'s pages; a student\'s export of their own data holds their own override, with its list.';
-$string['help_overrides_1'] = 'Overrides give a student, or a whole team, other dates in a round: an earlier or later opening, due date and cut-off, and another network address. A date an override leaves out follows the round.';
-$string['help_overrides_2'] = 'Which one counts: a student\'s own override first, date by date; for a date it leaves out, the most lenient of their team\'s overrides (the earliest opening, the latest due date, the latest cut-off; for the network address, no restriction before a list, and lists joined); otherwise the round\'s date.';
-$string['help_overrides_3'] = 'What they change: a round opens as a whole at the earliest opening of the round and its overrides, but each student rates from their own opening. Each student\'s due date and cut-off count everywhere: late minutes, penalties, missed, reminders, completion and the calendar. With a later cut-off a student rates after the round has closed; with an earlier one they miss the round when it passes.';
-$string['help_overrides_4'] = 'A request for more time a teacher approves on the page of extensions and excusals gives the student at least its dates, on top of any override; such approvals are listed under each round here, and changed or revoked on that page. Choose a round in the list to see its overrides only. Every change is logged.';
-$string['help_ownresults_1'] = 'Your results in this activity, once your teacher has released them: your contribution factor, your grade and how it was worked out, and your factor in each released round.';
-$string['help_ownresults_2'] = 'A factor of 1.00 is an average contribution. How each person rated you is never shown, and the comments about you are shown without the rater\'s name unless the round told its raters that other students see who wrote their ratings.';
-$string['help_ownresults_3'] = 'Below your grade, as your teacher chooses: how your grade was worked out, line by line; your place in each round, as a band (top, middle or bottom third) or as the exact place; and a 360° comparison of where you placed yourself beside where your team, your team lead and the other teams placed you. Each part shows once the gates let you see your results, and the breakdown also waits until you may see your grade.';
-$string['help_ownresults_4'] = 'Comments you received: what your raters wrote about you in each released round, shown as the round says (usually without the rater\'s name). A comment your teacher withheld is replaced by a short notice and the teacher\'s note. Comments you wrote that a teacher withheld are listed with the note too.';
-$string['help_rate_1'] = 'Rate the people listed for this round. Within your own team you see names; people of other teams are shown by an alias, and their team by a team alias. The sentence under the dates says who will see your ratings.';
-$string['help_rate_2'] = 'Put people in order by dragging a row, with its arrow buttons, or with the keyboard: move to a row with Tab and press Alt with the up or down arrow. With points, share the total; with a scale, choose a step for each person. Where the round asks for it, explain your rating; the page marks the explanations that are needed.';
-$string['help_rate_3'] = 'Your work is saved as a draft every 20 seconds and when you leave a field; "Save draft" saves it at once. A draft never counts: press "Submit" before your due date, which an extension may have moved. After submitting you may change your ratings only as the round allows, and a change is submitted again. If your submission does not pass the quality check, the reasons show here and you may submit again before your cut-off.';
-$string['help_rate_4'] = 'Missing the round, or submitting late, may cost you part of your own contribution grade (the penalty is said under the dates), and the round may hide your own results or grade until you submit. The people you rate are never harmed by a missing rating. If you cannot rate in time, ask for an extension on the page of extensions and excusals.';
-$string['help_results_1'] = 'Everyone\'s results: one tab for the activity and one for each finished round. The table filters, sorts and downloads like any Moodle report.';
-$string['help_results_2'] = 'Results are worked out when a round closes; Recalculate works them out again at once. Release makes them visible to students and writes the grades to the gradebook; until then the gradebook has no grade for this activity. Review the flagged results first: the next step leads you there, and the release confirmation names any flagged result nobody has reviewed, though it never stops the release. Withdrawing a release takes them back.';
-$string['help_results_3'] = 'Flags point to results to look at: too few raters, a missing team grade, grades that differ in the linked activity, a grade overridden or locked in the gradebook. The comments a person received in a round open from the row\'s menu, without who wrote them.';
-$string['help_results_4'] = 'A student who has not submitted their own ratings may see some of their results hidden (the give-to-get gates of the round): the page says why, and what to do. Penalties for not taking part are lines of the breakdown, in plain words.';
-$string['help_review_1'] = 'This page lists the activity\'s results that ask for a look before they are released or made final: a factor below the review threshold, a round the person missed as a rater, a failed quality check, raters who did not submit, a grade overridden in the gradebook, too few raters, a team that did not take part, a missing or differing team grade, or a change a teacher made. "Everyone" lists every result. Once a round closes, the next step brings you here while flagged results wait for a review; "Mark as reviewed" or a change takes a result off that count.';
-$string['help_review_2'] = 'Open a person\'s result with "Review" to see the ratings they received, change the result with a reason, mark it as reviewed or adjudicate it. The life of a mark is: calculated, reviewed, released, adjudicated. Changes work until a result is adjudicated; an adjudicated result is final, and only someone with the permission to reopen adjudicated results can reopen it.';
-$string['help_reviewadjudicate_1'] = 'Adjudicating makes results final: a later calculation no longer changes them (the review page shows what it would give), no change can be made, and the grade is locked in the gradebook. Results can be adjudicated once every enabled round is released and the days after the release set in the activity have passed. A result waiting for an appeal or a proposed change is left out until that is decided.';
-$string['help_reviewapproveproposal_1'] = 'Approve a change another teacher proposed. The summary shows the change with its value before and after, and the result as it is now. It takes effect at once, as if you had made it: the result is worked out again and, when it is released, the student is told. The proposer is told too. A note is optional. A proposal made against a result that has changed since cannot be approved: reject it instead.';
-$string['help_reviewexclude_1'] = 'Leave out one rating the person received: their factor in that round is worked out from the other ratings. If too few ratings are left, the round\'s fallback applies. The student is told that a rating was left out, never whose.';
-$string['help_reviewfactor_1'] = 'Adjust the person\'s contribution factor, for example after looking at the evidence behind a low factor. The new factor replaces the one worked out from the ratings, within the activity\'s factor limits, and the grade is worked out again with it. The worked-out factor stays on record.';
-$string['help_reviewgrade_1'] = 'Set the person\'s grade in this activity, for example 0 for someone absent at a review. It replaces the grade worked out, and stays through later calculations until it is taken away.';
-$string['help_reviewinclude_1'] = 'Count again a rating that was left out: the person\'s factor in that round is worked out with it.';
-$string['help_reviewperson_1'] = 'One person\'s result: how it was worked out, the flags that ask for a look, the ratings they received in each finished round with each rating\'s relative score (1 is an average contribution), the changes in effect and the record of every change with who made it, when and why.';
-$string['help_reviewperson_2'] = 'Each change needs a reason and is recorded. Once the result is released, the student sees in plain words what a teacher changed, never who rated them or the reason. Changes work until the result is adjudicated.';
-$string['help_reviewproposals_1'] = 'The changes of results proposed and not yet decided, the oldest first, among the people whose results you see. Each shows the change with its value before and after, the result as it is now, the reason, and who proposed it and when.';
-$string['help_reviewproposals_2'] = 'Open a person to approve or reject a proposal, or to withdraw your own. A proposal made against a result that has changed since can only be rejected or withdrawn: propose the change again if it is still right. A result is not adjudicated while a change proposed for it waits.';
-$string['help_reviewrejectproposal_1'] = 'Reject a proposed change. Nothing changes in the result; the proposer is told, with your note, which is required.';
-$string['help_reviewremovefactor_1'] = 'Take away the adjusted factor: the factor worked out from the ratings applies again.';
-$string['help_reviewremovegrade_1'] = 'Take away the set grade: the grade worked out applies again.';
-$string['help_reviewreopen_1'] = 'Reopen an adjudicated result: it is released again, its grade is unlocked in the gradebook (when adjudicating locked it) and worked out again, and the student is told. The reason is recorded. Only holders of the permission to reopen adjudicated results can do this.';
-$string['help_reviewreviewed_1'] = 'Mark results as reviewed: you looked at them and their flags and accept them as they are. A later calculation that changes a result takes the mark away. Marking is optional: results can be released without it.';
-$string['help_reviewwithdraw_1'] = 'Withdraw a change you proposed and nobody has decided on yet. Nothing changes in the result.';
-$string['help_rounds_1'] = 'A round is one rating exercise: who rates whom, how they rank, and when. An activity can have any mix of rounds: within team, cross-team, self-placement and lead rounds.';
-$string['help_rounds_2'] = 'Add a round by choosing its type and pressing Add round; a dialogue opens with all its settings. A round is a Draft until it is enabled, with valid dates and at least one rule; then it is Ready. The chips in each row show its state, its allocation and its checks; the Next step column says what to do now.';
-$string['help_rounds_3'] = 'Each row has an Edit button (the round\'s settings, its dates first; the dates in the row open them too) and an Overrides button (other dates or network addresses for a student or a team). Its menu (the three dots) holds the other actions: preview the allocation, copy, move, open, close, reopen, delete and, once the round is finished, see its results, release them and withdraw the release. Every change is confirmed before it is made; reopening asks for the new due date and cut-off. Once open, a round\'s rules and opening are locked; its due date and cut-off can still move later.';
-$string['help_rounds_4'] = 'Drag rows, or use Move up and Move down, to change the order. The order matters for dependencies: a round can only depend on rounds before it.';
-$string['help_statement_1'] = 'Your contribution statement tells students of other teams, who rate you in a cross-team round, what you did in your team\'s work. They see it beside your alias, never with your name.';
-$string['help_statement_2'] = 'Write it before the first cross-team round opens; after that it cannot change. Do not include your name: the page refuses a statement that contains your first name, last name or username. You can add files, such as a picture of your part of the work.';
-$string['help_tags_1'] = 'Tag this round, and each criterion of a round ranked per criterion, with outcomes of the course\'s curriculum (course outcomes first, then the other levels the syllabus record offers, such as Bloom levels). Each tag has a share of the item\'s marks in %; left blank, the tags of one kind share what is left equally, so one tag alone gets 100%. A criterion without tags of its own takes its round\'s.';
-$string['help_tags_2'] = 'The tags are evidence for outcome reports: each student\'s grade before participation penalties, worked out from the item\'s factor, as a percentage of the maximum, once results are released. A tag keeps the curriculum revision it was made under, so results never change because a syllabus did; when the course moves to a newer revision, "Move tags to the current curriculum" moves them by code. Once the round\'s results are released, a change needs a reason, which is logged. Students see the outcomes only when "Show the outcomes to students" is ticked.';
-$string['help_teamdecision_1'] = 'The decisions for one team: its members with their factors and grades, how often each was named as most valuable or next, and whether they split their points equally. Choose one decision and write a note; the next page asks you to confirm.';
-$string['help_teamdecision_2'] = 'Every change is an override of a member\'s result, recorded with your note, shown to the student as a decision and open to appeal. Someone who may only propose changes, or any teacher under the four-eyes rule, proposes them for another teacher\'s approval.';
-$string['help_teamgrades_1'] = 'Type each team\'s grade, out of the activity\'s maximum. A team without a grade gets no grade in the results. Saving works the results out again.';
-$string['help_templateimport_1'] = 'Stores a template exported from this or another Moodle site, as a template of this course or of the site. The file is checked first: it must be a template of this plugin with "schema": 1, and every ranking method and calculator it names must be installed here; otherwise nothing is stored and the reason is shown.';
-$string['help_templaterename_1'] = 'Changes the name and the description teachers see in the template lists. Activities already set up from the template keep their setup: a template is copied, never linked.';
-$string['help_templates_1'] = 'Templates carry an activity\'s setup to other activities, courses and sites: its settings, its rounds with their criteria, rules, dependencies on earlier rounds and reminders, and its policy and calculator settings. They carry no dates, no people and no results.';
-$string['help_templates_2'] = '"Use for this activity" sets up an activity that has no rounds yet: the template\'s settings replace this activity\'s, and its rounds are made. "Save as template" keeps this activity\'s setup for this course or, with the permission, for the whole site. "Export" gives a .json file another site can import.';
-$string['help_templates_3'] = 'Groups, groupings and roles are stored by name and found by name when a template is used. A rule whose group, grouping or role is not found is kept but not in use, and the Rounds page asks you to mend it. Three site templates come with the plugin.';
-$string['help_templatesave_1'] = 'Saves this activity\'s settings and rounds as a template. Its dates, people, ratings and results are not saved. Keep the activity\'s name and description only when every activity set up from the template should start with them.';
+$string['hardreleasedate_help'] = 'The day on which all results come out by themselves, even if some students have not rated. Set it after your last round and before your marks are due.
+
+Rounds you have not closed by then come out as soon as they close. With one final release, teachers are told if something stops it. It cannot be before a round\'s cut-off, nor in the past for a new activity.';
+$string['held_notice_body'] = 'The results of {$a->activity} were released on their date, but not for {$a->count} teams: {$a->teams}. The ratings about each of them have a high flag on level ratings that nobody has decided yet. Decide or dismiss the flags, then release the results again for these teams: {$a->url}';
+$string['held_notice_body_one'] = 'The results of {$a->activity} were released on their date, but not for 1 team: {$a->teams}. The ratings about it have a high flag on level ratings that nobody has decided yet. Decide or dismiss the flag, then release the results again for this team: {$a->url}';
+$string['held_notice_link'] = 'See the flags';
+$string['held_notice_subject'] = 'Results of {$a->activity}: teams held back';
+$string['held_team_by'] = '{$a->team} (rated by {$a->raters})';
+$string['help_allocation_1'] = 'This page shows who will rate whom in this round, before it opens. Nothing is fixed yet: change the round\'s rules or the course\'s groups, and it is worked out again.';
+$string['help_allocation_2'] = 'Read the checks first. A red one stops the round from opening. Yellow and blue ones only tell you something: for example, that a team is very small. To put a problem right, change the round\'s rules, the course\'s groups or the team leads, then come back here.';
+$string['help_allocation_3'] = 'If someone is in two teams, choose below which one counts; the round does not open before that. When no red check is left, open the round here or on the Rounds page, or let it open by itself at its date.';
+$string['help_allocation_4'] = 'The matrix shows a tick for each rater and person. In a round of more than 60 people it shows one team at a time. You can also filter and download the lists "Pairs" and "Teams". If you see only your own groups, you see only their pairs.';
+$string['help_allocationopen_1'] = 'The round is open. Who rates whom was fixed when it opened, and later changes to the course\'s groups do not change it by themselves.';
+$string['help_allocationopen_2'] = 'If someone has joined, left or changed team since, you see it here and decide: keep the teams as they were, work it out again for these people, or leave a person out of the round. You can leave someone out only while the round is open.';
+$string['help_allocationopen_3'] = 'At the bottom you can add or remove a single pair, or move a person to another team. Someone you move stays in that team in this round, whatever the course\'s groups say later. Tick the box to tell raters who get new people. If you see only your own groups, you can change only their pairs.';
+$string['help_allocationopen_4'] = 'The marks in the matrix show how far each rater has got: green for submitted, amber for a draft, grey for nothing yet, blue for excused, red for missed, and a crossed circle for someone who need not rate. Each mark has its own shape, the legend names it, and a screen reader says it. "Progress" at the top counts them.';
+$string['help_appeals_1'] = 'Students can appeal against a released result for the number of days set in the activity: one appeal at a time, and again after a decision while the days last. Only the student and the teachers who decide can read an appeal and its file.';
+$string['help_appeals_2'] = 'Open an appeal and take it into review, so that the student and the other teachers know that someone is on it. Then uphold or reject it, with an answer for the student.';
+$string['help_appeals_3'] = 'When you uphold an appeal, you change the factor or the grade in the same step. A result cannot be made final while an appeal waits.';
+$string['help_appealsdecide_1'] = 'Read the appeal and its file, and look at the person\'s review page to see how the result was worked out. Then uphold or reject it, and write an answer the student can understand.';
+$string['help_appealsdecide_2'] = 'To uphold it, change the factor or the grade below and say why; the result changes at once and the student is told. If you have already made the change on the review page, choose "No change here".';
+$string['help_appealsmake_1'] = 'Ask your teachers to look at your result again. Say what you think is wrong and what shows it. You can add one file. Only you and the teachers who decide can read it.';
+$string['help_appealsmake_2'] = 'You can appeal until the date shown, one appeal at a time; after an answer you can appeal again while there are days left. You read the answer on your results page.';
+$string['help_appealstake_1'] = 'This tells the student and the other teachers that you are looking at the appeal. You decide it later.';
+$string['help_bulkallocation_1'] = 'Take several people off raters\' lists at once. Filter by team, tick the pairs, and confirm. Only pairs that have not been rated are listed.';
+$string['help_bulkallocation_2'] = 'Afterwards you see what was done, and what was not and why.';
+$string['help_bulkappeals_1'] = 'Take several appeals into review, or reject several with the same answer. You uphold appeals one at a time, since each changes a result in its own way.';
+$string['help_bulkappeals_2'] = 'Each student is told. Afterwards you see what was done, and what was not and why.';
+$string['help_bulkexcusals_1'] = 'Decide several requests at once, or revoke several extensions and excusals. Choose the status first: it decides which actions you can take.';
+$string['help_bulkexcusals_2'] = 'Each student is told. An approval that changes none of a student\'s dates is refused. Afterwards you see what was done, and what was not and why.';
+$string['help_bulkmoderation_1'] = 'Approve or withhold several comments at once. Filter the list, tick the comments, and confirm.';
+$string['help_bulkmoderation_2'] = 'To withhold comments you need a note. Both the writer and the person it is about read it, so name nobody.';
+$string['help_bulkoverrides_1'] = 'Delete several overrides at once. Filter by round, tick them, and confirm. These people then have the round\'s dates again.';
+$string['help_bulkoverrides_2'] = 'Afterwards you see what was done, and what was not and why.';
+$string['help_bulkoverridesadd_1'] = 'Give several students or teams the same dates in a round. Choose the round, tick the people, then fill in the dates once.';
+$string['help_bulkoverridesadd_2'] = 'An override that someone has already is replaced. Afterwards you see what was done, and what was not and why.';
+$string['help_bulkreview_1'] = 'Change or accept several results at once. Filter the list, tick the people, choose what to do, and confirm on the next page.';
+$string['help_bulkreview_2'] = 'If your changes need another teacher\'s approval, they are sent there. Afterwards you see what was done, and what was not and why.';
+$string['help_excusaldecide_1'] = 'Approve or reject the request, or take back what was given. The student reads your note, which you need to reject or take back.';
+$string['help_excusaldecide_2'] = 'You can give other dates than the student asked for. An approval never takes time away, and one that changes none of the student\'s dates is refused. If the round is over, the student\'s result is worked out again at once.';
+$string['help_excusalgrant_1'] = 'Excuse people who cannot rate in this round, for example because of illness. They lose nothing for it and see their results as usual. Each of them is told. Someone who is excused may still rate, and their ratings then count.';
+$string['help_excusalgrant_2'] = 'To give someone more time instead, add an override on the Overrides page.';
+$string['help_excusalrequest_1'] = 'Ask your teachers for more time, or to be excused from the round. Say why, and add a document if you have one. Only you and your teachers can read it.';
+$string['help_excusalrequest_2'] = 'You can ask until your cut-off, and make one request at a time for each round. Until your teachers decide, the round\'s dates still count for you, so rate if you can.';
+$string['help_excusals_1'] = 'Students ask here for more time in a round, or to be excused from it. Teachers decide, and can excuse people without a request.';
+$string['help_excusals_2'] = 'Neither changes anyone else\'s result. To give more time you also need the permission for overrides. You can take back what you gave, and the student then has the dates they had before. Each decision is told to the student.';
+$string['help_flags_1'] = 'After each round, the activity looks for signs that raters were careless or had agreed on their ratings: for example, everyone the same, or two friends who favour each other. People whose flags belong together are shown on one card, the most serious first.';
+$string['help_flags_2'] = 'A flag is a question, not a verdict, and changes no grade. Look at who gave whom what, talk to the students if you need to, and then decide: dismiss it with a note, leave ratings out, give them less weight, or write to the people. Students are told of a change to their result and can appeal. You can undo a decision in one step. In a round that hides its raters from you, only dismissing and writing are possible.';
+$string['help_flags_3'] = 'You can decide one card, or tick several flags and decide them together. "Select every flag that matches the filter" also takes the ones on the other pages.';
+$string['help_flagsdecide_1'] = 'Check how many flags this is about and what will happen to them, then confirm. Afterwards you see what was done, and what was not and why.';
+$string['help_flagsdecide_2'] = 'You can undo it later: the changes it made are taken away and the flags are open again. What a teacher changed since then stays, and so do appeals.';
+$string['help_flagsdismiss_1'] = 'Say what you looked at and what you found. The note stays with the flag, and the same finding is not raised again.';
+$string['help_flagsexclude_1'] = 'Leave out everything one rater gave the team in this round, for example because the ratings settle a quarrel. The results are worked out from the other raters.';
+$string['help_flagsexclude_2'] = 'The students concerned are told that ratings were left out, never whose. If your changes need approval, another teacher decides. Final results, and people outside your groups, are not changed.';
+$string['help_flagsmessage_1'] = 'Write to the people this flag is about, for example to ask them to see you. They get only your words and a link to the activity.';
+$string['help_flagsmessage_2'] = 'Only people of your groups who can still open the activity get it. The flag stays open: dismiss it or act on it when you have decided.';
+$string['help_leads_1'] = 'Choose the team leads. Leads get stricter rules for taking part, and can be asked to rate their teams. If your teams have no leads, you need nothing here.';
+$string['help_leads_2'] = 'Tick the leads of each team and save. A team can have more than one. The marks at the top show how many teams have none yet. If you see only your own groups, you choose the leads of those teams.';
+$string['help_leads_3'] = 'If leads come from a course role, change them in the course\'s participants instead. A round keeps the leads it had when it opened.';
+$string['help_moderation_1'] = 'These are the comments students wrote about each other in rounds that have finished. You can approve one, or withhold it with a note. You cannot edit it.';
+$string['help_moderation_2'] = 'You do not have to read them all: a comment nobody touched is shown to the student after the release. Start with "To look at": comments with words your site marks.';
+$string['help_moderation_3'] = 'If you withhold a comment, the student reads "A comment was withheld by your teacher" with your note, and the writer reads the note too. So do not name the writer or quote the comment. You can change the note, or show the comment again, later.';
+$string['help_moderation_4'] = 'If a rater changes a comment you have approved, it waits for you again. A withheld one stays withheld until a teacher shows it again. If you see only your own groups, you see the comments about their people.';
+$string['help_moderationapprove_1'] = 'The student reads the comment as it was written, after the release. Approving it records that a teacher has looked at it.';
+$string['help_moderationapproveall_1'] = 'Approves every comment in the list you filtered that nobody has looked at. Those already withheld stay withheld.';
+$string['help_moderationnote_1'] = 'Changes the note that the student and the writer of the comment read. Do not name the writer or quote the comment.';
+$string['help_moderationshow_1'] = 'The student will read the comment as it was written. Say why you show it again; only teachers read this note.';
+$string['help_moderationwithhold_1'] = 'The student does not read this comment, unless a teacher shows it again later. In its place they read "A comment was withheld by your teacher" and your note, and the writer of the comment reads the note too. So do not name the writer or quote the comment. Neither of them sees your name.';
+$string['help_onbehalf_1'] = 'These ratings and statements were entered for a student by someone else, for example from a paper form. Each says who did it, when and why, and links to the proof. They count like the student\'s own.';
+$string['help_onbehalf_2'] = 'The student is told at once and can dispute an entry while the round is still running for them. Afterwards they can appeal against their result.';
+$string['help_onbehalf_3'] = 'If a student disputes an entry, a teacher keeps it or voids it, with a reason the student reads. A voided entry stays in this list but no longer counts. If your changes need approval, another teacher decides first.';
+$string['help_overrideedit_1'] = 'Give one student or one team other dates in this round. Tick only the dates you want to change; the others follow the round.';
+$string['help_overrideedit_2'] = 'The opening must be before the due date, and the cut-off not before the due date, nor after the activity\'s final release date. If the student or team has an override already, this one replaces it.';
+$string['help_overrideedit_3'] = 'If the round can be rated only from some networks, you can also let this student or team rate from somewhere else.';
+$string['help_overrides_1'] = 'Give a student or a team other dates in a round, for example more time after an illness. A date you leave out follows the round.';
+$string['help_overrides_2'] = 'A student\'s own override counts before their team\'s. If several of their teams have one, the most generous date counts.';
+$string['help_overrides_3'] = 'With a later cut-off a student can still rate after the round has closed for the others; with an earlier one they miss the round sooner. Late penalties, reminders and the calendar follow the new dates.';
+$string['help_overrides_4'] = 'Requests for more time that a teacher approved are listed here too. Change them on the page of extensions and excusals.';
+$string['help_ownresults_1'] = 'Your results, once your teacher has released them. At the top: your contribution factor and your grade, and what they mean.';
+$string['help_ownresults_2'] = 'A factor of 1.00 is an equal share of the work. If your teacher shows how your grade was worked out, you can follow each step with your own numbers.';
+$string['help_ownresults_3'] = 'Nobody shows you who gave you what. You read the comments about you without names, unless raters were told that their names would be shown.';
+$string['help_ownresults_4'] = 'Some parts may stay hidden until you have submitted your own ratings; the page then says so.';
+$string['help_rate_1'] = 'Rate the people on this page. Say what they did, not how much you like them. In your own team you see names; people of other teams are shown by an alias. "Who sees what" on this page says who will read your ratings and your words.';
+$string['help_rate_2'] = 'In an ordered list, drag a person up or down, or use the arrows. With the keyboard, move to a row with Tab and press Alt with the up or down arrow; a screen reader says the new place. With points, share the total. On a scale, choose a step for each person. The page marks where you must give a reason.';
+$string['help_rate_3'] = 'Your work is saved as a draft while you type, and at once when you press "Save draft". But a draft does not count: press "Submit" before the due date.';
+$string['help_rate_4'] = 'Not rating, or rating late, may cost you part of your own grade, as the page says under the dates. Your own results may stay hidden until you have rated. If you cannot rate in time, go to the activity\'s page and press "Ask for an extension or to be excused".';
+$string['help_rate_5'] = 'After you submit, you can change your ratings only if the round allows it, and you must then submit them again. If they do not pass the quality check, the page says why: change them and submit again before your cut-off.';
+$string['help_results_1'] = 'Everyone\'s results: one tab for the whole activity and one for each round that has finished. You can filter, sort and download the table.';
+$string['help_results_2'] = 'Results are worked out when a round closes; "Recalculate" does it again at once. Students see nothing until you release, and until then the gradebook has no grade from this activity. Look at the flagged results first: the release reminds you of those nobody has reviewed. You can withdraw a release.';
+$string['help_results_3'] = 'A flag in the table means "please look": for example, too few people rated someone, or the team has no grade yet.';
+$string['help_results_4'] = 'A student who has not rated may not see all of their results. That is set in the round, under "Give to get".';
+$string['help_review_1'] = 'These results ask for a look before you release them: for example, a low factor, a student who did not rate, or a team with too few raters. "Everyone" shows all results.';
+$string['help_review_2'] = 'Press "Review" to see how a result came about and the ratings the person received, but not in a round that hides its raters from you. Accept it with "Mark as reviewed", or change it with a reason. After the release and the days for appeals you can make results final.';
+$string['help_reviewadjudicate_1'] = 'A final result does not change any more, and its grade is locked in the gradebook. You can do this once every round is released and the days for appeals are over. A result with an open appeal or a proposed change is left out. To change a final result, someone with the permission for it must reopen it.';
+$string['help_reviewapproveproposal_1'] = 'Another teacher proposed this change. Compare the values before and after. If you approve it, it takes effect at once and the student is told. If the result has changed since the proposal, you cannot approve it: reject it, and propose the change again if it is still right.';
+$string['help_reviewexclude_1'] = 'The person\'s factor is worked out without this rating. The student is told that a rating was left out, never whose. If too few are left, the round does what it is set to do then.';
+$string['help_reviewfactor_1'] = 'Give the person another contribution factor, between the lowest and highest of the activity. The grade is worked out again. The factor from the ratings stays on record.';
+$string['help_reviewgrade_1'] = 'Give the person another grade, whatever the ratings say: for example, 0 for someone who was absent from a review. It stays until you take it away.';
+$string['help_reviewinclude_1'] = 'The rating counts again, and the person\'s factor is worked out with it.';
+$string['help_reviewperson_1'] = 'How this person\'s result came about: each step of the grade, the ratings they received in each round, and every change a teacher made.';
+$string['help_reviewperson_2'] = 'A number beside a rating compares it with an equal share, which is 1. Each change you make needs a reason. The student reads what you changed, not why, and never who rated them. You can change a result until it is made final.';
+$string['help_reviewproposals_1'] = 'Changes that a teacher proposed and nobody has decided yet, the oldest first.';
+$string['help_reviewproposals_2'] = 'Open a person to approve or reject a change, or to withdraw your own. If the result has changed since, you can only reject or withdraw it.';
+$string['help_reviewrejectproposal_1'] = 'Nothing changes in the result. The teacher who proposed the change reads your note, which you have to write.';
+$string['help_reviewremovefactor_1'] = 'The factor from the ratings counts again.';
+$string['help_reviewremovegrade_1'] = 'The grade worked out from the ratings counts again.';
+$string['help_reviewreopen_1'] = 'The result can change again, its grade is unlocked in the gradebook, and the student is told. Your reason is recorded.';
+$string['help_reviewreviewed_1'] = 'Says that you have looked at these results and accept them. If a result changes later, the mark goes away. You can release results without it.';
+$string['help_reviewwithdraw_1'] = 'Takes back a change you proposed. Nothing changes in the result.';
+$string['help_rounds_1'] = 'A round is one time in which students rate. You can have several: for example one within teams, and one in which teams rate each other.';
+$string['help_rounds_2'] = 'Choose a type and press "Add round". Set its dates, look at "Preview allocation" to see who rates whom, and enable it. It then opens and closes by itself.';
+$string['help_rounds_3'] = 'The column "Next step" says what to do now. "Edit" opens a round\'s settings, "Overrides" gives a student or a team other dates, and the three dots hold everything else, such as opening, closing and releasing.';
+$string['help_rounds_4'] = 'Once a round has opened, you cannot change who rates whom by its rules, and its dates can only move later. Drag the rows to change the order, or use "Move up" and "Move down" behind the three dots, which also work with the keyboard. A round can depend only on rounds before it.';
+$string['help_statement_1'] = 'Say what you did in your team\'s work. People from other teams read it before they rate you. They do not see your name, so do not write it.';
+$string['help_statement_2'] = 'You can change it until the first round in which other teams rate you opens, but not after that. The page does not take a text with your first name, last name or username in it: take the name out and save again. You can add files, such as a picture of your part.';
+$string['help_tags_1'] = 'Say which learning outcomes of the course this round, or each of its criteria, gives evidence for. A criterion without outcomes of its own takes those of its round. You need this only if your department reports on outcomes.';
+$string['help_tags_2'] = 'If something is about several outcomes, give each its share of the marks; left blank, they share equally. After the release a change needs a reason. When the course moves to a new curriculum, "Move tags to the current curriculum" takes them along. Students see the outcomes only if "Show the outcomes to students" is ticked.';
+$string['help_teamdecision_1'] = 'Decide something for a whole team: for example, that raters who gave everyone the same count less. You see its members with their factors and how often each was named, except in rounds that hide their raters from you.';
+$string['help_teamdecision_2'] = 'Choose a decision, write a note, and confirm on the next page. Each student is told of the change to their own result and can appeal. If your changes need approval, another teacher decides first.';
+$string['help_teamgrades_1'] = 'Type each team\'s grade, out of the activity\'s maximum grade. Without it, nobody in the team gets a grade. Saving works out the results again.';
+$string['help_templateimport_1'] = 'Take in a template that someone saved from a Moodle site. If your site lacks something it needs, nothing is stored and you are told what.';
+$string['help_templaterename_1'] = 'Changes only what teachers see in the list. Activities made from the template stay as they are.';
+$string['help_templates_1'] = 'A template keeps the settings and rounds of an activity, so that you or others can start a new one from it. It holds no dates, no people and no results.';
+$string['help_templates_2'] = '"Use for this activity" fills an activity that has no rounds yet. "Save as template" keeps this activity\'s set-up. "Export" gives you a file for another Moodle site.';
+$string['help_templates_3'] = 'If a template names a group this course does not have, its rule is switched off and the Rounds page asks you to choose another.';
+$string['help_templatesave_1'] = 'Keeps this activity\'s settings and rounds for other activities, without its dates, people and results.';
+$string['holdflagged'] = 'Hold a team\'s results while a high flag on level ratings is undecided';
+$string['holdflagged_help'] = 'Whether a release leaves out a team in which most people, or the team lead, gave everyone the same, until you have looked at it. Leave it off unless you will look at the flags soon after each release.
+
+In reviews by other teams it leaves out the team whose people were all given the same, not the team that gave it.
+
+Everyone else gets their results. The team\'s students read "Your teacher is reviewing your team\'s results".
+
+Before a release you see which teams it holds. Decide the flag, then release again: nothing comes out by itself.
+
+Where review marks are compared within the whole class, your decision can change those of released teams a little; they are told.';
 $string['howmarks'] = 'How the marks are calculated';
+$string['howmarks_col_f'] = 'Share of the best (f)';
+$string['howmarks_col_m'] = 'Mean (m)';
+$string['howmarks_col_n'] = 'Reviewers (n)';
+$string['howmarks_col_r'] = 'Ranked score (r)';
+$string['howmarks_col_s'] = 'Spread (s)';
 $string['howmarks_contribution'] = 'Contribution mark';
 $string['howmarks_example'] = 'Six people, A to F, in two teams of three, are reviewed in one cross-team round by three people of a third team, X, Y and Z, on a scale of five steps with two criteria; the first criterion counts twice. The review weight is {$a->weight}%, the minimum is {$a->min} reviews, the weight of disagreement is {$a->k}, and the floor mark, when it is on, is {$a->floor} of {$a->max}.';
+$string['howmarks_factor1'] = 'Every value a rater gives becomes a score from 0 to 1: points are divided by the total; place p in an order of k people gives (k - p + 1) / k; a step on a scale is divided by the number of steps. The score is then divided by the mean score of that rater\'s list. So 1 is an equal share, however generous the rater.';
+$string['howmarks_factor1_title'] = 'What one rater\'s list says';
+$string['howmarks_factor1_why'] = 'A rater who gives everyone high values says no more than one who gives everyone low values: only the differences count.';
+$string['howmarks_factor2'] = 'The factor in a round is the mean of these numbers over the people who rated the person. With several criteria it is the mean over the criteria, by their weights. A rating a teacher left out does not count, and one a teacher gave less weight counts less.';
+$string['howmarks_factor2_title'] = 'The factor in a round';
+$string['howmarks_factor2_why'] = 'No single rater decides the factor.';
+$string['howmarks_factor3'] = 'Each round has a minimum number of raters, and only people who really submitted their ratings count towards it. With fewer, the round gives the person an equal share (a factor of 1), leaves the round out, or waits for the teacher, as the round is set.';
+$string['howmarks_factor3_title'] = 'Too few raters';
+$string['howmarks_factor3_why'] = 'One or two ratings can say more about the rater than about the person rated.';
+$string['howmarks_factor4'] = 'The contribution factor is the mean of the factors in the rounds that count for the grade, by the rounds\' weights; 1 when there is no such round. It is kept between the lowest and the highest factor of the activity, here {$a->min} and {$a->max}.';
+$string['howmarks_factor4_title'] = 'The contribution factor';
+$string['howmarks_factor4_why'] = 'The limits keep a few ratings from making or breaking a grade.';
+$string['howmarks_factor5'] = 'Contribution mark = team grade x (1 - s + s x contribution factor), where s is the part of the team grade the factor changes, here {$a->share}%. It is never above the maximum grade, here {$a->max}.';
+$string['howmarks_factor5_formula'] = 'The teacher\'s own formula makes the contribution mark from the team grade and the factors. It is never above the maximum grade, here {$a->max}.';
+$string['howmarks_factor5_title'] = 'The contribution mark';
+$string['howmarks_factor5_why'] = 'The team grade says how good the work is; the factor says who did how much of it.';
+$string['howmarks_factor6'] = 'Grade = grade before penalties x (1 - p / 100), where p is the sum of the person\'s penalties in %, here at most {$a->cap}. The grade before penalties is the contribution mark, or a mixture with the review mark. The activity\'s lowest grade, when it has one, applies after that, and a change made by a teacher comes last.';
+$string['howmarks_factor6_title'] = 'Penalties and the grade';
+$string['howmarks_factor6_why'] = 'Penalties are for not rating or rating late; they never depend on what others said about the person.';
 $string['howmarks_flooron'] = 'On, at {$a}';
 $string['howmarks_grade'] = 'Grade before penalties';
 $string['howmarks_gradefloor'] = 'Grade before penalties, with the floor';
@@ -1496,14 +1743,17 @@ $string['howmarks_habit_x'] = 'generous';
 $string['howmarks_habit_y'] = 'strict';
 $string['howmarks_habit_z'] = 'wide apart';
 $string['howmarks_input'] = 'The steps each reviewer gave (first criterion, second criterion)';
-$string['howmarks_intro'] = 'When the activity gives a weight to the cross-team review mark, each person\'s grade before penalties is part contribution mark (the team grade and the person\'s factor, as always) and part review mark: what the other teams\' reviews say about the person, compared with the others of the pool. The steps below are exactly what the activity works out, and the worked example is worked out by the same code.';
 $string['howmarks_mark'] = 'Review mark';
 $string['howmarks_markfloor'] = 'Review mark with the floor';
 $string['howmarks_person'] = 'Person';
 $string['howmarks_pool_class'] = 'Everyone compared together (the whole class)';
 $string['howmarks_pool_team'] = 'Each team compared on its own (each team in each round)';
+$string['howmarks_ratings'] = 'From the ratings to the grade';
 $string['howmarks_reading'] = 'Reading the tables: m, s and n are the mean, the spread and the number of each person\'s reviews once the reviewers\' habits are taken out (steps 1 to 3); r is the ranked score (step 4); f is the share of the best of the pool (step 5). Compared within their teams, A and D are each the best of their own team and get the full review mark; compared with the whole class, only D does. C is below the floor either way, so with the floor on, C\'s review mark is the floor mark.';
+$string['howmarks_review'] = 'The review mark, from the ratings of other teams';
 $string['howmarks_reviewer'] = 'Reviewer';
+$string['howmarks_reviewintro'] = 'When the activity gives the review mark a weight, each person\'s grade before penalties is part contribution mark and part review mark: what the other teams\' ratings say about the person, compared with the others of the pool. The steps below are exactly what the activity works out, and the worked example is worked out by the same code.';
+$string['howmarks_start'] = 'How the ratings become a grade, with the formulas. You do not need this page to use the activity: the results page says the same in words, with each person\'s own numbers.';
 $string['howmarks_step1'] = 'Every score is the rating\'s own score from 0 to 1 (on a scale of five steps, step 4 is 0.8). For each reviewer and criterion, over the people that reviewer rated in the pool, the score becomes z = (score - the reviewer\'s mean) / the reviewer\'s spread; a reviewer who gave everyone the same has z = 0. Each z is put back on the scale: the pool\'s mean for that criterion plus z times the pool\'s spread for it, kept between 0 and 1. Compared with the whole class, each reviewer is taken over everyone they reviewed in the activity. The reviews come from the cross-team rounds whose switch "Used for the review mark" is on (the default), whether or not the round counts towards the contribution factor, so a practice round can be left out; people withdrawn from a round or excluded from it neither review nor are reviewed there.';
 $string['howmarks_step1_title'] = 'Reviewers\' habits taken out';
 $string['howmarks_step1_why'] = 'Some reviewers give high scores to everyone and others low ones. Comparing each reviewer with themselves keeps what they saw (who did more, who did less) and takes the habit away, so nobody gains or loses by who happened to review them.';
@@ -1519,58 +1769,67 @@ $string['howmarks_step4_why'] = 'Of two people with the same mean, the one the r
 $string['howmarks_step5'] = 'f = r / the highest r in the pool, so the best of the pool gets 1 (people tied for the best all get 1); with the floor on, f is at least the floor mark divided by the maximum grade. The review mark is the maximum grade times f.';
 $string['howmarks_step5_title'] = 'Scaled to the best of the pool';
 $string['howmarks_step5_why'] = 'Each mark is within its pool only: the best of the pool reaches the full mark and the others are placed fairly below, pushed up together rather than held to an absolute standard.';
-$string['howmarks_step6'] = 'Grade = (1 - w) x contribution mark + w x review mark, where w is the activity\'s weight of the cross-team review mark; never above the maximum grade. The contribution mark is taken after a factor cap for missing a round and after any penalties the calculation took off itself; the penalties for not taking part come off every part of the grade once. The grade floor, the teachers\' changes, adjudication and release then act on it as before.';
+$string['howmarks_step6'] = 'Grade = (1 - w) x contribution mark + w x review mark, where w is the activity\'s weight of the review mark; never above the maximum grade. The contribution mark is taken after the highest factor for someone who missed a round and after any penalties the calculation took off itself; the penalties for not taking part come off every part of the grade once. The lowest grade, the teachers\' changes, making results final and their release then act on it as before.';
 $string['howmarks_step6_title'] = 'Blended with the contribution mark';
 $string['howmarks_step6_why'] = 'The team\'s own view of who did what stays the larger part unless the teacher decides otherwise; with a weight of 0 the grade is exactly what it was without the review mark.';
 $string['howmarks_steps'] = 'The steps';
 $string['howmarks_team'] = 'team {$a}';
+$string['howmarks_team4'] = 'An example: a team of four with this activity\'s settings';
 $string['howmarks_thisactivity'] = 'This activity';
 $string['howmarks_workedexample'] = 'A worked example';
+$string['itemised_open'] = 'Shown once the round has closed for everyone';
+$string['itemised_waits'] = 'Shown once two raters have submitted';
 $string['justify'] = 'Justification';
 $string['justify_all'] = 'For every position';
 $string['justify_extremes'] = 'For the top and bottom positions';
-$string['justify_help'] = 'Whether raters must explain their ranking: not at all, for the people they placed first and last, or for everyone.';
+$string['justify_help'] = 'Whether raters must give reasons for their ratings. "For the top and bottom positions" is a good balance; "For every position" gives you more to go by when someone appeals.';
 $string['justify_none'] = 'Not required';
 $string['justifymin'] = 'Minimum characters';
-$string['justifymin_help'] = 'The shortest justification accepted, counted after removing spaces at the ends and any formatting. The default is 30.';
+$string['justifymin_help'] = 'The shortest reason accepted, in characters. The default, 30, is about one short sentence.';
 $string['justifyprivate'] = 'Justifications read by teachers only';
-$string['justifyprivate_help'] = 'On (the default for new rounds): the justifications raters write are read by teachers only; the people rated never see them. The feedback the round asks for (its prompts) still reaches the person rated, consolidated and without names.
+$string['justifyprivate_help'] = 'Whether only teachers read the reasons raters give. On, the default for new rounds, lets raters be frank; other feedback still reaches the person rated, without names.
 
-Off: the justifications reach the person rated after release, as the setting "Comments seen by the person rated" says (rounds made before release 1.0.3 keep this).';
-$string['latecap'] = 'Late penalty cap (%)';
-$string['latecap_help'] = 'The most a late submission can cost in this round, as a percentage of the contribution grade.';
+Off: the person rated reads them after the release, as "Comments seen by the person rated" says.';
+$string['latecap'] = 'Most a late submission can lose (%)';
+$string['latecap_help'] = 'The most that being late can cost in this round, in % of the contribution grade. The policy you chose has set it; 5 is what Standard takes.';
 $string['latecorenote'] = 'Late penalty from the gradebook';
-$string['latecorenote_help'] = 'This site uses Moodle\'s grade penalties for Contribution 360 (Site administration > Grades > Grade penalties). The gradebook takes off the late penalty after its own rules, from each person\'s latest late submission among the rounds of the grade. The round\'s own late penalty is not used, so its fields are not shown. Missed, quality and dependency penalties stay in the round. The gradebook takes its late penalty off after the activity\'s grade floor and total penalty cap: Moodle offers no way for an activity to limit that deduction.';
+$string['latecorenote_help'] = 'Your site takes late penalties off in the gradebook, so this round has no late penalty of its own. Penalties for missing a round still belong to the round.
+
+The gradebook counts each person\'s latest late submission. It takes the penalty off last, so a grade can end below the activity\'s lowest grade. An administrator can change this under Site administration > Grades > Grade penalties.';
 $string['latetype'] = 'Late penalty';
-$string['latetype_help'] = 'What a student loses from their own contribution grade for submitting after the due date (but before the cut-off): nothing, a percentage per hour late, or a percentage per day late, up to the cap.';
+$string['latetype_help'] = 'What a student loses for submitting after the due date and before the cut-off: nothing, or a percentage for each hour or each day late. A small one for each day is usual.';
 $string['latetype_none'] = 'None';
 $string['latetype_perday'] = 'Per day late';
 $string['latetype_perhour'] = 'Per hour late';
 $string['latevalue'] = 'Late penalty per hour or day (%)';
-$string['latevalue_help'] = 'The percentage of the contribution grade taken off for each hour or day late.';
+$string['latevalue_help'] = 'How much each hour or day late costs, in % of the contribution grade. The policy you chose has set it; 1 for each day is what Standard takes.';
 $string['lead_allownotobserved'] = 'Leads may use "couldn\'t observe"';
-$string['lead_allownotobserved_help'] = 'Leads are expected to know their whole team, so by default they may not mark anyone as not observed.';
-$string['lead_gates'] = 'Gates for leads';
-$string['lead_gates_help'] = 'What a lead cannot see until they have submitted. By default all three gates apply to leads, including the grade.';
+$string['lead_allownotobserved_help'] = 'Whether a team lead can mark someone as "Couldn\'t observe". Off is the default: a lead is expected to know the whole team.';
+$string['lead_gates'] = 'What leads do not see until they rate';
+$string['lead_gates_help'] = 'What a team lead cannot see until they have submitted. By default everything, the grade too.';
 $string['lead_justifyall'] = 'Leads justify every position';
-$string['lead_justifyall_help'] = 'Leads must write a justification for every person they place, whatever the round\'s own justification setting.';
+$string['lead_justifyall_help'] = 'Whether team leads must give a reason for everyone they rate, whatever the round asks of the others. On is the default.';
 $string['lead_justifyminmultiplier'] = 'Minimum characters for leads (times)';
-$string['lead_justifyminmultiplier_help'] = 'Leads\' justifications must be this many times as long as the round\'s minimum: from 1 to 10, and the result at most 5000 characters. The default is 2.';
+$string['lead_justifyminmultiplier_help'] = 'How much longer a lead\'s reasons must be than the others\'. The default, 2, asks for twice the round\'s shortest length.';
 $string['lead_latemultiplier'] = 'Late penalty for leads (times)';
-$string['lead_latemultiplier_help'] = 'Leads\' late penalty and its cap are this many times the members\' values: from 0 to 10. With 1 a lead loses the same as the other members; with 0 a lead loses nothing for submitting late. The default is 2 unless your site sets another. Whether a lead is penalised, and how much, remains the teacher\'s decision.';
+$string['lead_latemultiplier_help'] = 'How many times the members\' penalty a team lead loses for being late. The default is 2; with 1 a lead loses the same as the others, with 0 nothing.
+
+It can be from 0 to 10. The most that being late can cost is multiplied too.';
 $string['lead_missedmultiplier'] = 'Missed penalty for leads (times)';
-$string['lead_missedmultiplier_help'] = 'Leads who miss this round lose this many times the members\' missed penalty: from 0 to 10. With 1 a lead loses the same as the other members; with 0 a lead loses nothing for missing the round. With the Standard policy and the default of 2, a lead who misses loses 20%. The default is 2 unless your site sets another. Whether a lead is penalised, and how much, remains the teacher\'s decision.';
+$string['lead_missedmultiplier_help'] = 'How many times the members\' penalty a team lead loses for missing this round. The default is 2; with 1 a lead loses the same as the others, with 0 nothing.
+
+With the Standard policy a member loses 10% for missing the round, and a lead 20%.';
 $string['lead_notifyteacher'] = 'Tell teachers when a lead misses';
-$string['lead_notifyteacher_help'] = 'Teachers get a notification when a lead does not submit by the cut-off.';
+$string['lead_notifyteacher_help'] = 'Whether teachers are told when a team lead has not submitted by the cut-off. On is the default.';
 $string['lead_reminderhours'] = 'Extra reminder for leads (hours before due)';
-$string['lead_reminderhours_help'] = 'Leads who have not submitted get an extra reminder this many hours before the due date: from 0 to 720 (30 days). 0 turns it off.';
+$string['lead_reminderhours_help'] = 'How many hours before the due date a team lead who has not submitted gets one more reminder. The default is 48; 0 turns it off.';
 $string['leadmissed_body'] = '{$a->lead} ({$a->team}), a team lead, did not submit their ratings in {$a->round} of {$a->activity} by the cut-off. The stricter lead policy applies to them. See the round: {$a->url}';
 $string['leadmissed_link'] = 'See the round';
 $string['leadmissed_subject'] = 'A team lead missed {$a->round}';
 $string['leadpolicy'] = 'Stricter policy for team leads';
 $string['leadpolicynote'] = 'Team leads follow these stricter rules in this round, as the lead flags stood when the round opened.';
 $string['leadroleid'] = 'Role to copy leads from';
-$string['leadroleid_help'] = 'Members of a team who hold this role in the course become the team\'s leads.';
+$string['leadroleid_help'] = 'The course role that makes a team member the lead of their team.';
 $string['leads'] = 'Team leads';
 $string['leads_allteams'] = 'Show every team';
 $string['leads_emptyteam'] = 'This team has no members who can rate.';
@@ -1578,7 +1837,7 @@ $string['leads_fromrole'] = 'This activity takes its team leads from the course 
 $string['leads_gopage'] = 'Save and go';
 $string['leads_goto'] = 'Page {$a}';
 $string['leads_gotopage'] = 'Go to';
-$string['leads_gotopage_help'] = 'Choose a page of teams and press "Save and go": the ticks of this page are saved first, then the page chosen shows.';
+$string['leads_gotopage_help'] = 'Choose another page of teams and press "Save and go". The ticks of this page are saved first.';
 $string['leads_islead'] = 'Lead';
 $string['leads_manage'] = 'Team leads';
 $string['leads_next'] = 'Next page';
@@ -1591,15 +1850,35 @@ $string['leads_save'] = 'Save leads';
 $string['leads_saved'] = 'Leads saved: {$a} in the teams shown.';
 $string['leads_teamnotfound'] = 'That team is not one of this activity\'s teams, or is not one of your groups.';
 $string['leads_teampicker'] = 'Find a team';
-$string['leads_teampicker_help'] = 'Type part of a team\'s name to find it among the activity\'s teams and show only that team. "Show every team" brings back the pages of all teams.';
+$string['leads_teampicker_help'] = 'Type part of a team\'s name to see only that team. "Show every team" brings back the full list.';
 $string['leads_teampicker_show'] = 'Show this team';
 $string['leadsof'] = 'Team leads: {$a}';
 $string['leadsource'] = 'Team leads';
-$string['leadsource_help'] = 'Where team leads come from. Leads follow a stricter participation policy. Set them by hand in this activity, or copy them from a course role.';
+$string['leadsource_help'] = 'How the activity knows the team leads: you choose them here, or it takes everyone with a certain course role. Leave it at "Set by hand" if your teams have no leads.
+
+Leads get stricter rules for taking part, and can be asked to rate their teams in a round of their own.';
 $string['leadsource_manual'] = 'Set by hand in this activity';
 $string['leadsource_role'] = 'Copy from a course role';
+$string['lines_lead'] = 'The team lead';
+$string['lines_level'] = 'Asked why everyone got (nearly) the same: "{$a}"';
+$string['lines_level_by'] = '{$a->rater}, asked why everyone got (nearly) the same: "{$a->text}"';
+$string['lines_reason'] = 'Asked why the points differ from what the answers proposed: "{$a}"';
+$string['lines_reason_by'] = '{$a->rater}, asked why the points for {$a->person} differ from what the answers proposed: "{$a->text}"';
 $string['linkedcmid'] = 'Linked activity';
-$string['linkedcmid_help'] = 'The activity whose grades supply the team grades: any activity of this course with a grade, in points or on a scale (an Assignment, a Quiz, a Workshop and others). Its grades are scaled to this activity\'s maximum: 45 out of 50 there is 90 out of 100 here.';
+$string['linkedcmid_help'] = 'The activity whose grades are the team grades, such as the team\'s assignment. Any graded activity of the course will do.
+
+Its grades are converted: 45 out of 50 there is 90 out of 100 here.';
+$string['listtoolong_list'] = '{$a->people} people in {$a->team} (needs {$a->needs})';
+$string['lonerater_might'] = 'If you turn out to be the only one who rates a person, that person may be able to tell what you gave.';
+$string['lonerater_might_teachers'] = 'If you turn out to be the only one who rates a person, that person and your teachers may be able to tell what you gave.';
+$string['lonerater_other'] = 'You are the only one who rates {$a} in this round, so {$a} can tell what you gave.';
+$string['lonerater_other_many'] = 'You are the only one who rates these people in this round: {$a}. Each of them can tell what you gave them.';
+$string['lonerater_other_many_teachers'] = 'You are the only one who rates these people in this round: {$a}. Each of them can tell what you gave them, and so can your teachers.';
+$string['lonerater_other_teachers'] = 'You are the only one who rates {$a} in this round, so {$a} and your teachers can tell what you gave.';
+$string['lonerater_own'] = 'You are the only one who rates {$a} in this round, so {$a} will know that this rating is yours.';
+$string['lonerater_own_many'] = 'You are the only one who rates these people in this round: {$a}. Each of them will know that their rating is yours.';
+$string['lonerater_own_many_teachers'] = 'You are the only one who rates these people in this round: {$a}. Each of them will know that their rating is yours, and so will your teachers.';
+$string['lonerater_own_teachers'] = 'You are the only one who rates {$a} in this round, so {$a} and your teachers will know that this rating is yours.';
 $string['managerounds'] = 'Rounds';
 $string['mark_draft'] = 'Draft saved';
 $string['mark_excused'] = 'Excused';
@@ -1632,27 +1911,37 @@ $string['messageprovider:resultchanged'] = 'Changes to your results';
 $string['messageprovider:review'] = 'Changes of results proposed and decided';
 $string['messageprovider:roundopen'] = 'A Contribution 360 round opened for your ratings';
 $string['minraters'] = 'Minimum raters';
-$string['minraters_help'] = 'The fewest raters a person needs in this round for their score to count. The rule used is the larger of this number and the percentage below.';
+$string['minraters_help'] = 'How many people must really rate someone before the round counts for them. 2 suits most rounds. Choose 1 if one member of another team rates a whole team. The grade can then tell what was given.
+
+Only people who submitted count. The percentage below can ask for more.
+
+In a team of two, what they give each other changes no grade, whatever you choose. Other teams\' ratings can. With "Privacy minimum" at 1 they read each other\'s feedback, knowing who wrote it.';
+$string['minraters_one'] = 'With fewer than two, a result can rest on one rater. A team of two rating each other still gets equal shares. Otherwise that rating counts but cannot stay hidden: the person rated reads "Too few ratings to show", and their grade can still tell what was given. Raters read this before rating.';
+$string['minraters_one_teachers'] = 'Teachers can tell it too, although this round hides its raters from them: such a result is what that one rater gave.';
 $string['minraterspct'] = 'Minimum raters (% of those allocated)';
-$string['minraterspct_help'] = 'The share of a person\'s allocated raters who must submit for their score to count, for example 50%.';
+$string['minraterspct_help'] = 'The same minimum as a share of the people asked to rate someone. The default, 50%, suits most rounds; with 0 only the number above counts.
+
+For example, if five people are asked to rate someone, 50% means three of them.';
 $string['missedtype'] = 'Missed penalty';
 $string['missedtype_fixedpts'] = 'Fixed points';
-$string['missedtype_help'] = 'What a student loses from their own contribution grade for not submitting this round by the cut-off. The people they should have rated are never affected.';
+$string['missedtype_help'] = 'What a student loses for not submitting by the cut-off. "Percentage" is usual; "Proportional to what is missing" is fairer to someone who rated most of the list. It never touches the grades of the people they should have rated.';
 $string['missedtype_none'] = 'None';
 $string['missedtype_percent'] = 'Percentage';
 $string['missedtype_proportional'] = 'Proportional to what is missing';
 $string['missedvalue'] = 'Missed penalty value';
-$string['missedvalue_help'] = 'What a missed round costs: for fixed points, the points taken off (as a share of the maximum grade); for a percentage, the percentage of the contribution grade; for proportional, the percentage taken off when nothing at all was rated, less for a draft that rated part of the list (the share of the people and criteria not rated). A team lead\'s missed penalty is multiplied by the lead policy.';
+$string['missedvalue_help'] = 'How much missing this round costs, in % of the contribution grade. The policy you chose has set it; 10 is what Standard takes.
+
+"Proportional to what is missing" takes this much for rating nobody, and less for a draft that rated part of the list. "Fixed points" are points of the maximum grade. For a team lead it is multiplied, as set below.';
 $string['missingrater'] = 'A rater who does not submit';
 $string['missingrater_equal'] = 'Count them as having given equal shares';
-$string['missingrater_help'] = 'What a rater who did not submit counts as when the factors of the people they should have rated are worked out.
+$string['missingrater_help'] = 'What a rater who never submitted counts as. "Leave them out", the default, suits most classes: a missing rater changes nobody\'s factor.
 
-Leave them out (the default): only the raters who submitted count, so a missing rater changes nobody\'s factor beyond leaving out their opinion.
+"Count them as having given equal shares": the missing rater counts as someone who rated every team-mate the same, once enough people really rated the person. This pulls every factor towards 1, so someone who did little gains when others do not rate. Use it only with a penalty for missing a round.
 
-Count them as having given equal shares: the missing rater is counted as having rated everyone they should have rated equally (a relative score of 1, as 25 points each out of 100 in a team of five). A course policy may ask for this. It flattens the results: every missing rater pulls each person\'s factor towards 1, so a team where some do not rate looks more equal than it was, and a person who did little gains from the silence of the others. "Leave them out" keeps the results to the ratings actually given.
-
-This is not a penalty for the rater: penalties for not taking part are the round\'s participation settings.';
+A round whose results students saw before release 1.0.5 counts silent raters towards the minimum too, until you change that on its results.';
 $string['missingrater_leaveout'] = 'Leave them out';
+$string['missingrater_penaltylink'] = 'See the rounds and their penalties';
+$string['missingrater_penaltynote'] = 'This makes sense only with a penalty for missing a round: without one, not rating costs nothing and pulls the team together. The penalty is in the participation policy below and in each round\'s settings.';
 $string['moderation_about'] = 'About {$a}';
 $string['moderation_approve_confirm'] = 'Approve this comment? It is shown as written once the results are released, as its round shows comments.';
 $string['moderation_approveall_button'] = 'Approve them';
@@ -1678,20 +1967,25 @@ $string['moderation_done_withhold'] = 'Comment withheld. The person rated and th
 $string['moderation_err_approved'] = 'This comment is approved already.';
 $string['moderation_err_changed'] = 'The list changed after you looked at it: someone acted on a comment, a rater submitted again, or a new comment arrived. Look at the list again, then approve.';
 $string['moderation_err_shownote'] = 'Write a note saying why the withheld comment is shown again; it is kept in the comment\'s history.';
+$string['moderation_failedlisted'] = '{$a}: this round hides its raters from teachers too. A student does not read a comment of a rater whose ratings failed the quality check. Such a comment stands here like the others, since a mark would tell you who wrote it.';
 $string['moderation_filter_apply'] = 'Show';
 $string['moderation_filter_round'] = 'Round';
 $string['moderation_filter_round_all'] = 'All rounds';
-$string['moderation_filter_round_help'] = 'Show the comments of one finished round, or of all of them.';
+$string['moderation_filter_round_help'] = 'Show the comments of one round, or of all rounds that have finished.';
 $string['moderation_filter_state'] = 'State';
 $string['moderation_filter_state_any'] = 'Any';
-$string['moderation_filter_state_help'] = 'Not looked at yet: nobody has approved or withheld the comment, or the rater submitted again after it was approved; it is shown as written once the results are released, as its round shows comments. Approved: a teacher approved it. Withheld: a teacher withheld it with a note, and it is never shown. To look at: the comments with marked words not looked at yet, in rounds that show comments to the person rated; the review list counts these and the release\'s confirmation names them.';
+$string['moderation_filter_state_help'] = 'Which comments to show. "To look at" is where to start: comments that contain one of your site\'s marked words and that nobody has looked at.
+
+* Not looked at yet: nobody has approved or withheld it, or its writer changed it since. Students see it after the release all the same.
+* Approved: a teacher approved it.
+* Withheld: a teacher withheld it, and students never see it.';
 $string['moderation_filter_state_tolook'] = 'To look at (marked words, shown once released)';
 $string['moderation_filter_team'] = 'Team';
 $string['moderation_filter_team_all'] = 'All teams';
-$string['moderation_filter_team_help'] = 'Show the comments about the people of one team, or of every team you see. A teacher who sees only their own groups finds their own teams here.';
+$string['moderation_filter_team_help'] = 'Show the comments about the people of one team, or of every team you can see.';
 $string['moderation_filter_words'] = 'Words';
 $string['moderation_filter_words_all'] = 'All comments';
-$string['moderation_filter_words_help'] = 'Show only the comments that contain a word of the site\'s list (in the settings of Contribution 360, "Moderation of comments"), and of the word censorship filter\'s list when that filter is installed. Matching ignores capitals and finds whole words only.';
+$string['moderation_filter_words_help'] = 'Show only comments that contain a word your site marks, whole words only. An administrator keeps the list under "Moderation of comments".';
 $string['moderation_filter_words_marked'] = 'Only comments with marked words';
 $string['moderation_finalreleased_body'] = 'The final release date of {$a->activity} ({$a->date}) released its results. {$a->count} comments with marked words were shown to the people rated as written, without a teacher\'s look. You can still withhold them: {$a->url}';
 $string['moderation_finalreleased_body_one'] = 'The final release date of {$a->activity} ({$a->date}) released its results. 1 comment with marked words was shown to the person rated as written, without a teacher\'s look. You can still withhold it: {$a->url}';
@@ -1705,7 +1999,9 @@ $string['moderation_history_withhold'] = 'Withheld by {$a->who} on {$a->when}';
 $string['moderation_markedwords'] = 'Marked words: {$a}';
 $string['moderation_none'] = 'No comment matches. Comments appear here once a round has finished: the justifications and answers of the submitted ratings.';
 $string['moderation_note'] = 'Note for the person rated and the rater';
-$string['moderation_note_help'] = 'Say why the comment is withheld. The person rated sees "A comment was withheld by your teacher" with this note in place of the comment, and the rater sees that their comment was withheld, with this note. The person rated reads this note too: do not name the rater or quote the comment. Neither sees your name. The comment itself is never changed or shown.';
+$string['moderation_note_help'] = 'Why you withhold the comment. The student it is about and its writer both read this note, but not who wrote it or who you are.
+
+So do not name the writer or quote the comment.';
 $string['moderation_notelabel'] = 'Note for the person rated and the rater:';
 $string['moderation_notice_waiting'] = '{$a} comments with marked words wait for a teacher\'s look.';
 $string['moderation_notice_waiting_one'] = '1 comment with marked words waits for a teacher\'s look.';
@@ -1725,7 +2021,7 @@ $string['moderation_release_item'] = 'About {$a->about} ({$a->round}, {$a->team}
 $string['moderation_release_waiting'] = 'These {$a} comments have marked words and nobody has approved or withheld them yet. You can still release now: the people rated then see them as written, and each can still be withheld later:';
 $string['moderation_release_waiting_one'] = 'This comment has marked words and nobody has approved or withheld it yet. You can still release now: the person rated then sees it as written, and it can still be withheld later:';
 $string['moderation_shownote'] = 'Why it is shown again';
-$string['moderation_shownote_help'] = 'Say why the comment is shown again. The note is kept in the comment\'s history with your name and the time, for the teachers. The person rated then sees the comment as written, as the round shows comments, and the rater no longer sees it as withheld.';
+$string['moderation_shownote_help'] = 'Why you show the comment again. Only teachers can read this note. The student then sees the comment as it was written.';
 $string['moderation_state_approved'] = 'Approved';
 $string['moderation_state_waiting'] = 'Not looked at yet';
 $string['moderation_state_withheld'] = 'Withheld';
@@ -1740,6 +2036,8 @@ $string['moderation_title_approveall'] = 'Approve the comments not looked at yet
 $string['moderation_title_note'] = 'Change the note of a withheld comment';
 $string['moderation_title_show'] = 'Show a withheld comment again';
 $string['moderation_title_withhold'] = 'Withhold a comment';
+$string['moderation_waits'] = '{$a}: this round hides its raters from teachers too, so the comments about a student are listed once two of their raters have submitted. Some are waiting.';
+$string['moderation_waits_open'] = '{$a}: this round hides its raters from teachers too, so its comments are listed once the round has closed for everyone.';
 $string['moderation_written_alias'] = '{$a->alias} of {$a->team}';
 $string['moderation_written_intro'] = 'A teacher withholds a comment instead of showing it to the person rated; it is never changed. Here is why yours were withheld.';
 $string['moderation_written_item'] = 'Your comment about {$a->about} in {$a->round} was withheld by your teacher.';
@@ -1747,9 +2045,9 @@ $string['moderation_written_text'] = 'What you wrote';
 $string['moderation_written_title'] = 'Your comments that a teacher withheld';
 $string['moderation_written_when'] = 'Withheld on {$a}';
 $string['modulename'] = 'Contribution 360';
-$string['modulename_help'] = 'In a Contribution 360 activity, students rank each other\'s contribution to group work. The rankings adjust each person\'s share of the team grade, and the activity gives every student 360° feedback.
+$string['modulename_help'] = 'Students rate each other\'s contribution to group work. The ratings raise or lower each person\'s share of the team\'s grade, and everyone gets feedback from the people they worked with.
 
-Rankings are forced (no ties), unless a round ranked by points allows equal points. The teacher decides who rates whom with a rule table, and can run rounds within teams, across teams, for self-placement and for team leads.';
+You decide who rates whom: team-mates, other teams, the team lead, or students themselves. An activity can have several rounds.';
 $string['modulenameplural'] = 'Contribution 360 activities';
 $string['mutualmore'] = 'and {$a} more';
 $string['mutualpair'] = '{$a->a} and {$a->b}';
@@ -1765,6 +2063,12 @@ $string['newpairs_link'] = 'Rate them now';
 $string['newpairs_small'] = '{$a->count} new people to rate in {$a->round}';
 $string['newpairs_small_one'] = '1 new person to rate in {$a->round}';
 $string['newpairs_subject'] = 'New people to rate in {$a->round}';
+$string['newrules_checks'] = 'The newer checks on level ratings: a rater who does not submit can count as level, a team lead\'s level ratings are a high flag, and "Turns at the top".';
+$string['newrules_count'] = 'Only raters who really submit count towards the minimum number of raters, never those counted as having given equal shares.';
+$string['newrules_hiding'] = '"Hidden from students and teachers" only where the results cannot tell who gave what. With "{$a->method}" they can, so this round becomes "Hidden from students": teachers then see who rated. To keep it hidden from teachers, first choose "{$a->hiding}" as its ranking method.';
+$string['newrules_note'] = 'This round was made before release 1.0.5. It does not have these newer rules:';
+$string['newrules_secret'] = 'Aliases and random pairs drawn with a secret of this round, so that nobody can work them out. The ones in the preview will change.';
+$string['newrules_use'] = 'Use the current rules';
 $string['next_addround'] = 'Add a round';
 $string['next_addrules'] = 'Add the rules for who rates whom';
 $string['next_answerchanges'] = 'Answer {$a} membership changes';
@@ -1775,11 +2079,14 @@ $string['next_close'] = 'Close the round';
 $string['next_completedates'] = 'Complete the round\'s dates';
 $string['next_continue'] = 'Finish your ratings and submit them by {$a}';
 $string['next_cutoffpassed'] = 'The cut-off has passed; your ratings were not submitted.';
+$string['next_decideheld'] = 'Decide the flags of {$a} teams held back';
+$string['next_decideheld_one'] = 'Decide the flag of 1 team held back';
 $string['next_enable'] = 'Enable the round';
 $string['next_excused'] = 'You are excused from this round.';
 $string['next_excused_mayrate'] = 'You are excused from this round. You may still rate';
 $string['next_flags'] = 'Look at {$a} integrity flags';
 $string['next_flags_one'] = 'Look at 1 integrity flag';
+$string['next_heldresults'] = 'Your teacher is reviewing your team\'s results';
 $string['next_hiddenactivity'] = 'The activity is hidden from students: this round opens by itself once you show it';
 $string['next_inround'] = '{$a->round}: {$a->next}';
 $string['next_lowquality'] = 'Your ratings did not pass the quality check. Change them and submit them again by {$a}';
@@ -1804,6 +2111,8 @@ $string['next_rate_one'] = 'Rate 1 person by {$a->due}';
 $string['next_release'] = 'Release the results';
 $string['next_released'] = 'Results released';
 $string['next_releasefinal'] = 'Release the activity\'s results';
+$string['next_releaseheld'] = 'Release the results of {$a} teams held back before';
+$string['next_releaseheld_one'] = 'Release the results of 1 team held back before';
 $string['next_resolvechecks'] = 'Resolve {$a} checks';
 $string['next_resolvechecks_one'] = 'Resolve 1 check';
 $string['next_reviewflagged'] = 'Review {$a} flagged results';
@@ -1825,21 +2134,25 @@ $string['nextstep'] = 'Next step';
 $string['nodependencies'] = 'There are no earlier rounds, so this round depends on none.';
 $string['noinstances'] = 'There are no Contribution 360 activities in this course.';
 $string['nominate_choose'] = 'Choose';
-$string['nominate_help'] = 'Confidential: no student ever sees these. Your teachers see only how often each person was named.';
+$string['nominate_help'] = 'No student ever sees your answers. Your teachers see only how often each person was named.';
 $string['nominate_most'] = 'Who contributed most?';
 $string['nominate_next'] = 'Who would you most want on your next team?';
 $string['nominate_rathernot'] = 'I would rather not say';
 $string['nominate_title'] = 'Two confidential questions';
 $string['nominations'] = 'Ask the two confidential nominations';
-$string['nominations_help'] = 'On (the default for new within-team rounds): each rater also answers "Who contributed most?" and "Who would you most want on your next team?", naming one team-mate each or choosing "I would rather not say". No student ever sees the answers; teachers see how often each person was named, and the integrity checks compare them with the points. Locked once the round has opened.';
+$string['nominations_help'] = 'Whether raters are asked who contributed most, and whom they would most want on their next team. On is the default for rounds within teams: it shows you what the points may hide.
+
+No student ever sees the answers, and a rater can choose "I would rather not say". You see how often each person was named. It cannot change once the round has opened.';
 $string['norounds'] = 'This activity has no rounds yet.';
 $string['noteam'] = 'No team';
 $string['notices_sent'] = '{$a} raters were told they have new people to rate.';
 $string['notices_sent_one'] = '1 rater was told they have new people to rate.';
 $string['notifynewpairs'] = 'Tell raters about new people to rate';
-$string['notifynewpairs_help'] = 'While the round is open, a teacher may add a pair, move a person to another team or re-allocate the people affected by membership changes. A rater who gets new people to rate that way can be sent a notice: the round, how many new people and the due date, with a link to the rating page, never their names. This setting is what the tick box on each change starts with; the teacher can still choose for each change. How a notice arrives (popup, email) follows each person\'s notification preferences.';
+$string['notifynewpairs_help'] = 'Whether raters are told when you give them new people to rate while the round is open. Leave it on: they may not look again by themselves.
+
+The notice says how many people, not who. You can still choose each time you make such a change.';
 $string['notobservedcap'] = 'Most "couldn\'t observe" per rater';
-$string['notobservedcap_help'] = 'How many people one rater may mark as not observed in this round.';
+$string['notobservedcap_help'] = 'How many people one rater may mark as "Couldn\'t observe" in this round. 1 is a good start.';
 $string['onbehalf'] = 'Entries on a student\'s behalf';
 $string['onbehalf_button_disputed'] = 'Entries on a student\'s behalf ({$a} disputed)';
 $string['onbehalf_changed'] = 'This entry changed after it was recorded.';
@@ -1852,14 +2165,14 @@ $string['onbehalf_decidehead_void'] = 'Void the entry';
 $string['onbehalf_decidehead_withdrawvoid'] = 'Withdraw the void of an entry';
 $string['onbehalf_decision_line'] = 'Decided by {$a->who}, {$a->date}: {$a->reason}';
 $string['onbehalf_decisionreason'] = 'Reason';
-$string['onbehalf_decisionreason_help'] = 'Why you decide so. The student reads it. A void needs at least 20 characters, as every change of results.';
+$string['onbehalf_decisionreason_help'] = 'Why you decide so. The student reads it. To void the entry you need at least 20 characters.';
 $string['onbehalf_disputed'] = 'Your dispute was sent. Your teachers will decide and you will be told.';
 $string['onbehalf_disputefile'] = 'File (optional)';
 $string['onbehalf_disputefile_help'] = 'One document or image that supports your dispute. Only you and the teachers who decide can open it.';
 $string['onbehalf_disputehead'] = 'Dispute an entry made on your behalf';
 $string['onbehalf_disputesend'] = 'Send the dispute';
 $string['onbehalf_disputetext'] = 'Why you dispute it';
-$string['onbehalf_disputetext_help'] = 'Say what is wrong with the entry, for example that you did not make it or that it does not match what you handed in.';
+$string['onbehalf_disputetext_help'] = 'What is wrong with the entry: for example, that you did not make it, or that it is not what you handed in.';
 $string['onbehalf_do_approvevoid'] = 'Approve the void';
 $string['onbehalf_do_dispute'] = 'Dispute this entry';
 $string['onbehalf_do_keep'] = 'Keep the entry';
@@ -1933,11 +2246,13 @@ $string['opentrigger'] = 'Opens';
 $string['opentrigger_aftercmdue'] = 'When an assignment is due';
 $string['opentrigger_afterround'] = 'When another round closes';
 $string['opentrigger_date'] = 'On a date';
-$string['opentrigger_help'] = 'What opens the round: a date, the closing of another round, or the due date of an assignment. Within five minutes of its trigger the round opens by itself, provided it is ready (enabled, with valid dates and a rule that adds pairs, and no blocking check); "Open now" on the rounds page opens it at once. A round never opens after its cut-off.';
+$string['opentrigger_help'] = 'What opens the round. A date suits most rounds.
+
+It can also open when another round closes, or at the due date of an assignment. It then opens by itself within five minutes, once its dates and its rules are set; "Open now" on the Rounds page opens it at once. It never opens after its cut-off.';
 $string['opentriggercm'] = 'Assignment';
-$string['opentriggercm_help'] = 'The assignment whose due date opens this round. Only assignments of this course with a due date are listed.';
+$string['opentriggercm_help'] = 'The assignment of this course whose due date opens the round. Only assignments with a due date are listed.';
 $string['opentriggerround'] = 'Round';
-$string['opentriggerround_help'] = 'The round whose closing opens this round.';
+$string['opentriggerround_help'] = 'The round that must close first, usually the one before this.';
 $string['override_addgroup'] = 'Add a team override';
 $string['override_adduser'] = 'Add a student override';
 $string['override_allrounds'] = 'All rounds';
@@ -1964,7 +2279,7 @@ $string['override_norounds'] = 'This activity has no rounds yet.';
 $string['override_noteams'] = 'No team overrides in this round.';
 $string['override_nousers'] = 'No student overrides in this round.';
 $string['override_reason'] = 'Note';
-$string['override_reason_help'] = 'Why the student or team has other dates (optional, at most 2000 characters). Teachers see it here; a student sees it with their own data.';
+$string['override_reason_help'] = 'Why this student or team has other dates. Optional. The student can read it in a copy of their data.';
 $string['override_round'] = 'Round';
 $string['override_rounddates'] = 'Opens {$a->open}; due {$a->due}; cut-off {$a->cutoff}; network address: {$a->subnet}';
 $string['override_save'] = 'Save the override';
@@ -1973,22 +2288,28 @@ $string['override_several'] = 'Students or teams ({$a})';
 $string['override_several_replaces'] = 'Each one is checked against their own dates. A student or team that has an override in this round already has it replaced, as when you add one at a time.';
 $string['override_show'] = 'Show';
 $string['override_student'] = 'Student';
-$string['override_student_help'] = 'Someone of the round\'s teams (once the round has opened, someone in its snapshot), in your groups when you see your groups only. A student who already has an override in this round has it replaced.';
+$string['override_student_help'] = 'The student who gets other dates. Only people of the round\'s teams are listed. If the student has an override in this round already, this one replaces it.';
 $string['override_subnet'] = 'Own network addresses';
 $string['override_subnet_none'] = 'No restriction';
 $string['override_subnet_own'] = 'Its own list';
 $string['override_subnet_round'] = 'As the round';
 $string['override_subnetmode'] = 'Network address';
-$string['override_subnetmode_help'] = 'Where the student or team may rate from: "As the round" follows the round\'s required network address; "No restriction" lets them rate from anywhere; "Its own list" gives them the addresses below instead of the round\'s. A student\'s own override comes first; among team overrides, no restriction comes before a list, and two lists are joined.';
+$string['override_subnetmode_help'] = 'Where this student or team may rate from. "As the round" is right unless they work somewhere else.
+
+"No restriction" lets them rate from anywhere; "Its own list" asks for addresses below. A student\'s own override counts before their team\'s.';
 $string['override_team'] = 'Team';
-$string['override_team_help'] = 'A group of the round\'s grouping, in your groups when you see your groups only. A team that already has an override in this round has it replaced.';
+$string['override_team_help'] = 'The team that gets other dates. If the team has an override in this round already, this one replaces it.';
 $string['override_teams'] = 'Team overrides';
 $string['override_timecutoff'] = 'Cut-off';
-$string['override_timecutoff_help'] = 'The student\'s or team\'s own cut-off, earlier or later than the round\'s. With a later one they rate after the round has closed for everyone else; with an earlier one they miss the round when it passes, even while it is open for others. It must not be before their due date nor after the activity\'s final release date. Left unticked, it follows the round.';
+$string['override_timecutoff_help'] = 'Their own cut-off. Leave it unticked to keep the round\'s.
+
+With a later one they can still rate after the round has closed for the others; with an earlier one they miss the round sooner. It must not be before their due date, nor after the activity\'s final release date.';
 $string['override_timedue'] = 'Due date';
-$string['override_timedue_help'] = 'The student\'s or team\'s own due date, earlier or later than the round\'s: ratings submitted after it are late, and late minutes count from it. Left unticked, it follows the round.';
+$string['override_timedue_help'] = 'Their own due date, earlier or later than the round\'s. Ratings after it are late. Leave it unticked to keep the round\'s.';
 $string['override_timeopen'] = 'Opening';
-$string['override_timeopen_help'] = 'The student\'s or team\'s own opening, earlier or later than the round\'s. A round that opens on a date opens as a whole at the earliest opening of the round and its overrides; each student rates from their own opening. For a round that opens after another round or at an assignment\'s due date, an opening here can only delay the student. Left unticked, it follows the round.';
+$string['override_timeopen_help'] = 'When they can start. Leave it unticked to start with the others.
+
+An earlier date opens the round for them alone. In a round that opens after another round or at an assignment\'s due date, a date here can only make them start later.';
 $string['override_users'] = 'Student overrides';
 $string['overrides'] = 'Overrides';
 $string['overrides_count'] = 'Overrides ({$a})';
@@ -2005,24 +2326,22 @@ $string['pair_done_move'] = 'The person was moved to the new team, and their pai
 $string['pair_done_remove'] = 'The pair was removed.';
 $string['pairaction'] = 'Change';
 $string['pairaction_add'] = 'Add a pair';
-$string['pairaction_help'] = 'Change single pairs of this open round:
+$string['pairaction_help'] = 'What you want to change in this open round. Each change is recorded.
 
-* Add a pair: the rater will also rate this person.
-* Remove a pair: only possible while the rater has not rated the person.
-* Move to another team: the person changes team in this round\'s snapshot, and their pairs are made again from the rules.
-
-Every change is logged.';
+* Add a pair: the rater also rates this person.
+* Remove a pair: only while the rater has not rated the person.
+* Move to another team: the person changes team in this round, and the people they rate and are rated by are worked out again.';
 $string['pairaction_move'] = 'Move a person to another team';
 $string['pairaction_remove'] = 'Remove a pair';
 $string['pairapply'] = 'Apply';
 $string['pairkind_optional'] = 'Optional (may)';
 $string['pairkind_required'] = 'Required (must)';
 $string['pairnotify'] = 'Tell the raters who get new people to rate';
-$string['pairnotify_help'] = 'Sends each rater who gets new people to rate through this change one notice, after the change is saved: the round, how many new people and the due date, with a link to the rating page. The notice never names the people to rate. It starts ticked when the round\'s setting "Tell raters about new people to rate" is on.';
+$string['pairnotify_help'] = 'Whether the raters who get new people to rate are told. The notice says how many and by when, never who.';
 $string['pairratee'] = 'Person rated';
-$string['pairratee_help'] = 'Type part of the name of the person to be rated, then choose them from the list. Only people taking part in this round are offered; the best matches come first.';
+$string['pairratee_help'] = 'The person to be rated. Type part of the name and choose from the list; only people of this round are offered.';
 $string['pairrater'] = 'Rater (or person to move)';
-$string['pairrater_help'] = 'Type part of the person\'s name, then choose them from the list: the rater of the pair, or the person to move. Only people taking part in this round are offered, by full name; the best matches come first, so type more of the name to narrow a long list.';
+$string['pairrater_help'] = 'The rater, or the person who moves. Type part of the name and choose from the list; only people of this round are offered.';
 $string['pairs_alias'] = 'Alias';
 $string['pairs_download'] = '{$a} pairs';
 $string['pairs_heading'] = 'Change single pairs';
@@ -2038,11 +2357,11 @@ $string['pairs_teamalias'] = 'Team alias';
 $string['pairsource_generated'] = 'The rules';
 $string['pairsource_manual'] = 'A teacher, by hand';
 $string['pairteam'] = 'New team';
-$string['pairteam_help'] = 'Type part of the team\'s name, then choose the team the person moves to. Only the round\'s teams are offered.';
+$string['pairteam_help'] = 'The team the person moves to. Type part of its name and choose from the list.';
 $string['participation'] = 'Participation';
-$string['penalty_capfactor'] = 'If you do not submit, your contribution factor is capped at {$a}.';
-$string['penalty_capfactor_late'] = 'If you submit late or not at all, your contribution factor is capped at {$a}.';
-$string['penalty_late_core'] = 'A late submission loses what the gradebook\'s late penalty rules say.';
+$string['penalty_capfactor'] = 'If you do not submit, your contribution factor can be at most {$a}.';
+$string['penalty_capfactor_late'] = 'If you submit late or not at all, your contribution factor can be at most {$a}.';
+$string['penalty_late_core'] = 'Late ratings lose marks by the rules of the gradebook.';
 $string['penalty_late_perday'] = 'Late ratings lose {$a->value}% for each day late, at most {$a->cap}%.';
 $string['penalty_late_perhour'] = 'Late ratings lose {$a->value}% for each hour late, at most {$a->cap}%.';
 $string['penalty_missed_fixedpts'] = 'Submit by {$a->due} or lose {$a->value} points of your contribution grade.';
@@ -2056,14 +2375,16 @@ $string['policy_standard'] = 'Standard';
 $string['policy_strict'] = 'Strict';
 $string['policynote'] = 'These values come from the activity\'s participation policy ({$a}). Changing any of them makes the policy Custom.';
 $string['policypreset'] = 'Participation policy';
-$string['policypreset_help'] = 'What happens to students who do not rate: reminders, hidden feedback and results, and penalties inside their own contribution grade. Choosing a policy fills in every round\'s participation settings; editing any of them makes the policy Custom.
+$string['policypreset_help'] = 'What happens to students who do not rate, or rate late. Standard suits most classes. The choice fills in every round\'s settings, which you can still change one by one; the policy then reads "Custom".
 
-* Gentle: feedback hidden until they rate; no penalties.
-* Standard: feedback and results hidden until they rate; 1% per day late (up to 5%); 10% for a missed round.
-* Strict: feedback, results and grade hidden until they rate; 2% per day late (up to 10%); 15% for a missed round.';
+* Gentle: no penalties. Comments stay hidden until the student has rated.
+* Standard: 1% for each day late, at most 5%, and 10% for a missed round. Comments and results stay hidden until the student has rated.
+* Strict: 2% for each day late, at most 10%, and 15% for a missed round. The grade stays hidden too.';
 $string['positionshow'] = 'Position in the team';
-$string['positionshow_band'] = 'As a band: top, middle or bottom third (each round\'s factor still shows)';
-$string['positionshow_help'] = 'How a student\'s results page shows where they stand among the people rated with them in each round: as a band (top third, middle third or bottom third; the default), as their place with the relative score, or not at all. This setting governs the band or the place only: the student\'s contribution factor in each round is always shown in their list of rounds, as their mark follows from it, so hiding it would hide nothing. The place counts only the people who could be placed (someone with too few ratings in a round is not) and never says how many there were. It appears only once the round\'s gates let the student see their results. The 360° comparison, when shown, sets their placement in each round on a scale from 0 to 1.';
+$string['positionshow_band'] = 'As a band: top, middle or bottom third (their factor in each round still shows)';
+$string['positionshow_help'] = 'Whether students see where they stand in their team in each round. The default says top, middle or bottom third, which is kinder than a place.
+
+The exact place comes with the score behind it. "Not shown" hides the place only: students always see their factor in each round, since their grade follows from it.';
 $string['positionshow_off'] = 'Not shown';
 $string['positionshow_rank'] = 'As the exact place and relative score';
 $string['preset'] = 'Preset';
@@ -2072,14 +2393,14 @@ $string['preset_cross_paired'] = 'Cross-team, paired';
 $string['preset_cross_randomn'] = 'Cross-team, two random teams';
 $string['preset_cross_roundrobin'] = 'Cross-team, round robin';
 $string['preset_custom'] = 'Custom rules';
-$string['preset_help'] = 'A ready-made set of rules. Choose one and press "Fill the rules from the preset" to load its rows; you can then edit them. Editing the rows makes the rules custom.
+$string['preset_help'] = 'A ready-made answer to "who rates whom". Choose one and press "Fill the rules from the preset"; you can change the rules afterwards. "Within team" is the usual start.
 
-* Within team: everyone rates their own team.
-* Within team, leads protected: as above, but members do not rate their leads.
-* Leads only rate: leads rank their own team; members do not rate.
-* Cross-team, all other teams / paired / round robin / two random teams: everyone rates members of other teams.
-* Review panel: members of the grouping called "Reviewers" rate everyone.
-* Self only: everyone places themselves.';
+* Within team: everyone rates their own team-mates.
+* Within team, leads protected: the same, but nobody rates the lead.
+* Leads only rate: each lead rates their team.
+* Cross-team: everyone rates other teams: all of them, a fixed partner, the next one, or two at random.
+* Review panel: the members of the grouping "Reviewers" rate everyone.
+* Self only: everyone rates themselves.';
 $string['preset_inteam'] = 'Within team';
 $string['preset_inteam_leadsprotected'] = 'Within team, leads protected';
 $string['preset_leadsonly'] = 'Leads only rate';
@@ -2089,7 +2410,7 @@ $string['previewaftersave'] = 'Save the round to preview its allocation.';
 $string['previewallocation'] = 'Preview allocation';
 $string['primaryteam'] = 'Primary team';
 $string['primaryteam_heading'] = 'People in two teams';
-$string['primaryteam_help'] = 'This person is in more than one team of the grouping. Choose the team they belong to in this activity. The choice applies to every round that uses this grouping.';
+$string['primaryteam_help'] = 'This person is in more than one team. Choose the one that counts in this activity, in every round.';
 $string['primaryteam_intro'] = 'These people are members of more than one team. The round cannot open until each has a primary team.';
 $string['primaryteam_save'] = 'Save primary teams';
 $string['primaryteam_saved'] = 'Primary teams saved: {$a}.';
@@ -2120,7 +2441,7 @@ $string['privacy:metadata:contribution_answer:allocationid'] = 'The pair of rate
 $string['privacy:metadata:contribution_answer:level'] = 'The answer: never, sometimes, usually or always.';
 $string['privacy:metadata:contribution_answer:questionid'] = 'The question answered.';
 $string['privacy:metadata:contribution_answer:submissionid'] = 'The rater\'s submission the answer belongs to.';
-$string['privacy:metadata:contribution_appeal'] = 'Appeals of students against their released results (Section 13.4).';
+$string['privacy:metadata:contribution_appeal'] = 'Appeals of students against their released results.';
 $string['privacy:metadata:contribution_appeal:groupid'] = 'The student\'s team when they appealed.';
 $string['privacy:metadata:contribution_appeal:overrideid'] = 'The change of the result an upheld appeal made.';
 $string['privacy:metadata:contribution_appeal:respondedby'] = 'The teacher who decided the appeal.';
@@ -2165,7 +2486,7 @@ $string['privacy:metadata:contribution_excusal:status'] = 'Asked for, in effect,
 $string['privacy:metadata:contribution_excusal:timecreated'] = 'When it was asked for or given.';
 $string['privacy:metadata:contribution_excusal:timedecided'] = 'When it was decided.';
 $string['privacy:metadata:contribution_excusal:userid'] = 'The person it is for.';
-$string['privacy:metadata:contribution_flag'] = 'Findings of the integrity checks for the teachers (Section 11). They never change a grade. A person a finding names gets, in their data export, that a finding of the round names them, with its state and dates; which check found what, the numbers, the other people it names and the teacher\'s note are kept for the teachers, because they could tell a student how classmates rated, and can be released through the site\'s own data-protection process.';
+$string['privacy:metadata:contribution_flag'] = 'Findings of the integrity checks for the teachers. They never change a grade. A person a finding names gets, in their data export, that a finding of the round names them, with its state and dates; which check found what, the numbers, the other people it names and the teacher\'s note are kept for the teachers, because they could tell a student how classmates rated, and can be released through the site\'s own data-protection process.';
 $string['privacy:metadata:contribution_flag:actions'] = 'What teachers did about the finding: who and when, their note or message, and the rater whose ratings were left out.';
 $string['privacy:metadata:contribution_flag:checktype'] = 'Which check raised the finding.';
 $string['privacy:metadata:contribution_flag:details'] = 'The numbers behind a finding, which name the people it is about.';
@@ -2182,7 +2503,7 @@ $string['privacy:metadata:contribution_leads:groupid'] = 'The team the person le
 $string['privacy:metadata:contribution_leads:timemodified'] = 'When the flag was set.';
 $string['privacy:metadata:contribution_leads:userid'] = 'The person who leads the team.';
 $string['privacy:metadata:contribution_leads:usermodified'] = 'The teacher who set the flag.';
-$string['privacy:metadata:contribution_moderation'] = 'The moderation of the comments raters wrote: approved, or withheld with a note (Section 12.2). A person\'s export shows the comments about them as they see them (a withheld comment as the notice with the note); the full texts are kept with the ratings and can be released through the site\'s data-protection process.';
+$string['privacy:metadata:contribution_moderation'] = 'The moderation of the comments raters wrote: approved, or withheld with a note. A person\'s export shows the comments about them as they see them (a withheld comment as the notice with the note); the full texts are kept with the ratings and can be released through the site\'s data-protection process.';
 $string['privacy:metadata:contribution_moderation:action'] = 'Approved or withheld.';
 $string['privacy:metadata:contribution_moderation:note'] = 'The teacher\'s note, shown to the person rated and to the rater when a comment is withheld.';
 $string['privacy:metadata:contribution_moderation:ratingid'] = 'The rating whose comment was moderated.';
@@ -2192,7 +2513,7 @@ $string['privacy:metadata:contribution_nomination'] = 'A rater\'s confidential n
 $string['privacy:metadata:contribution_nomination:kind'] = 'The question: who contributed most, or who they would want on their next team.';
 $string['privacy:metadata:contribution_nomination:rateeid'] = 'The team-mate named, or none.';
 $string['privacy:metadata:contribution_nomination:submissionid'] = 'The rater\'s submission the nomination belongs to.';
-$string['privacy:metadata:contribution_onbehalf'] = 'Ratings and contribution statements entered on a student\'s behalf from the command line, with who entered them, why, the student\'s dispute and the decision (SPEC 21).';
+$string['privacy:metadata:contribution_onbehalf'] = 'Ratings and contribution statements entered on a student\'s behalf from the command line, with who entered them, why, the student\'s dispute and the decision.';
 $string['privacy:metadata:contribution_onbehalf:decidedby'] = 'The teacher who decided the dispute.';
 $string['privacy:metadata:contribution_onbehalf:decisionreason'] = 'The reason of the decision.';
 $string['privacy:metadata:contribution_onbehalf:disputestate'] = 'Whether the entry is disputed, kept or voided.';
@@ -2205,7 +2526,7 @@ $string['privacy:metadata:contribution_onbehalf:timecreated'] = 'When it was ent
 $string['privacy:metadata:contribution_onbehalf:timedecided'] = 'When the dispute was decided.';
 $string['privacy:metadata:contribution_onbehalf:timedisputed'] = 'When the student disputed it.';
 $string['privacy:metadata:contribution_onbehalf:userid'] = 'The student it was entered for.';
-$string['privacy:metadata:contribution_override'] = 'The record of every change to a person\'s result: changes made or proposed by teachers, with their approval, rejection or withdrawal and the note of the decision, and the steps of the mark (reviewed, adjudicated, reopened).';
+$string['privacy:metadata:contribution_override'] = 'The record of every change to a person\'s result: changes made or proposed by teachers, with their approval, rejection or withdrawal and the note of the decision, and the steps of the mark (reviewed, made final, reopened).';
 $string['privacy:metadata:contribution_override:decidedby'] = 'Who made the change, or approved or rejected a proposed one.';
 $string['privacy:metadata:contribution_override:decisionnote'] = 'The note of the teacher who approved or rejected a proposed change.';
 $string['privacy:metadata:contribution_override:newvalue'] = 'The value after the change.';
@@ -2250,8 +2571,9 @@ $string['privacy:metadata:contribution_result:grade'] = 'The grade.';
 $string['privacy:metadata:contribution_result:groupid'] = 'The person\'s team.';
 $string['privacy:metadata:contribution_result:normscore'] = 'The normalised score, from 0 to 1.';
 $string['privacy:metadata:contribution_result:nraters'] = 'How many raters counted.';
+$string['privacy:metadata:contribution_result:nreal'] = 'How many people really rated the student in the round, without those counted as having given equal shares.';
 $string['privacy:metadata:contribution_result:rawgrade'] = 'The grade before penalties.';
-$string['privacy:metadata:contribution_result:rawscore'] = 'The factor before the fallback and the limits.';
+$string['privacy:metadata:contribution_result:rawscore'] = 'The factor from the ratings alone.';
 $string['privacy:metadata:contribution_result:state'] = 'Whether the result is released.';
 $string['privacy:metadata:contribution_result:teamgrade'] = 'The team grade the grade was worked out from.';
 $string['privacy:metadata:contribution_result:timecalculated'] = 'When the result was worked out.';
@@ -2295,8 +2617,8 @@ $string['privacy:metadata:contribution_template:timecreated'] = 'When the templa
 $string['privacy:metadata:core_files'] = 'Files attached to contribution statements, to requests for an extension or excusal, and to appeals.';
 $string['privacy:metadata:core_message'] = 'Notices the activity sends through Moodle\'s messaging: new people to rate, reminders, released results and changes to them, decisions on extensions and excusals, proposals of changes to results and their decisions, appeals and their decisions, and the release notices for teachers.';
 $string['privacy:overridestatus_applied'] = 'Made';
-// The status 'approved' is named by install.xml's comment on contribution_override.status; no code stores it today (an approved
-// proposal is written "applied"), so the export has words for it should a later version store it.
+// The status 'approved' is named by install.xml's comment on contribution_override.status; no code stores it today (an
+// approved proposal is written "applied"), so the export has words for it should a later version store it.
 $string['privacy:overridestatus_approved'] = 'Proposed, then approved: made';
 $string['privacy:overridestatus_proposed'] = 'Proposed, waiting for a teacher\'s approval: not made yet';
 $string['privacy:overridestatus_rejected'] = 'Proposed, then rejected: not made';
@@ -2323,18 +2645,24 @@ $string['progress_submitted'] = 'Completed';
 $string['progress_teamgrades'] = 'Team grades received from {$a}';
 $string['progress_teamgrades_count'] = '{$a->received} of {$a->teams}';
 $string['progress_teamgrades_noname'] = 'Team grades received from the linked activity';
+$string['promises_note'] = 'Since this round has opened these can only be made stricter, so that what raters were told stays true.';
+$string['promises_note_minraters'] = 'Since this round has opened and hides its raters, the minimum number of raters cannot be lowered below two.';
+$string['promises_note_minraters_one'] = 'Since this round has opened and hides its raters, the minimum number of raters and its percentage can only be raised.';
 $string['prompt_freetext'] = 'Free text';
 $string['prompt_improve'] = 'What could improve';
 $string['prompt_startstopcontinue'] = 'Start, stop, continue';
 $string['prompt_strength'] = 'Strength';
 $string['prompt_welldone'] = 'One thing they did well';
 $string['prompts'] = 'Feedback prompts';
-$string['prompts_help'] = 'The questions raters answer about each person, besides the ranking. The answers are shown to the person rated, without names, once their gate opens.';
-$string['proposal_help'] = 'Your answers to the evidence questions propose a split; you may change it.';
+$string['prompts_help'] = 'Questions that raters answer in words about each person. Untick what you will not use: each one takes a rater time.
+
+The person rated reads the answers without names, once the round shows its comments.';
+$string['proposal_help'] = 'A split of the points worked out from your answers. Use it, or change it.';
 $string['proposal_points'] = 'Your answers propose {$a} points.';
 $string['proposal_reason'] = 'Why do the points differ from the proposal?';
 $string['proposal_reason_required'] = '(needed: they differ by more than the tolerance)';
 $string['proposal_use'] = 'Use the proposal';
+$string['proposal_widen'] = 'The split your answers propose is too even for this round: its highest and lowest are {$a->given} points apart and must be at least {$a->points}. Widen it by {$a->more}.';
 $string['quality_reason_copypaste'] = 'Two or more of the justifications are nearly the same.';
 $string['quality_reason_repeatpattern'] = 'The ratings follow the same pattern as in every earlier round.';
 $string['quality_reason_toofast'] = 'The page was open for only a few seconds for each person rated.';
@@ -2343,30 +2671,43 @@ $string['qualitymode'] = 'Quality check';
 $string['qualitymode_asmissed'] = 'Treat as missed';
 $string['qualitymode_flag'] = 'Flag for the teacher only';
 $string['qualitymode_frozennote'] = 'The round has finished, so its quality mode stays as it was. To change it, reopen the round: the check runs again when it closes.';
-$string['qualitymode_help'] = 'What happens when a submission looks rushed or copied: two or more of the quality check\'s reasons (the order was never changed, the page was open for a few seconds per person, justifications nearly the same, the same pattern as in every earlier round). Flag for the teacher only: the submission counts as it is and the teacher sees the reasons on the review page. Partial penalty: the ratings count, and the rater loses the percentage below. Treat as missed: the ratings are left out and the rater gets the missed penalty. With either of the last two, the student sees the reasons and may submit again before their cut-off.';
+$string['qualitymode_help'] = 'What happens to ratings that look rushed or copied. "Flag for the teacher only", the default, changes nothing by itself: you look and decide.
+
+* Partial penalty: the ratings count, and the rater loses the percentage below.
+* Treat as missed: the ratings do not count, and the rater loses what missing the round costs.
+
+With these two the student reads why, and can submit again before their cut-off. Ratings look rushed when at least two signs come together, such as a list never touched and a page open for a few seconds.';
 $string['qualitymode_partial'] = 'Partial penalty';
 $string['qualitypenalty'] = 'Partial penalty (%)';
-$string['qualitypenalty_help'] = 'The percentage taken off when the quality check fails and the mode is Partial penalty.';
+$string['qualitypenalty_help'] = 'What a rater loses under "Partial penalty", in % of the contribution grade. 5 is what Strict takes; it matters only with that choice.';
 $string['question_add'] = 'Add a question';
 $string['question_anchor'] = 'What "{$a}" means';
 $string['question_remove'] = 'Question {$a}: remove';
 $string['question_text'] = 'Question {$a}';
-$string['question_text_help'] = 'An evidence question raters answer about each person they rate, such as "Came to meetings on time". Below it, one line for each of the four levels says what it means (empty lines show the level\'s name alone). Leave the question empty, or tick Remove, to drop it.';
+$string['question_text_help'] = 'Something raters can answer from what they saw, such as "Came to meetings on time". Leave it empty, or tick Remove, to drop it.
+
+You can say what each of the four levels means; an empty line shows the level\'s name alone.';
 $string['question_weight'] = 'Question {$a}: weight';
-$string['question_weight_help'] = 'How much the answer counts in the split the answers propose, compared with the other questions: 0 asks the question without counting it. From 0 to 999; equal weights count equally.';
+$string['question_weight_help'] = 'How much the answer counts in the split of points that is suggested to the rater. With 2 it counts twice as much as with 1; with 0 it is asked but not counted.';
 $string['rankmethod'] = 'Ranking method';
-$string['rankmethod_help'] = 'How raters rank the people they rate. Each method is a plugin of its own (a "ranking method"), with its own settings below; the list under the field describes the methods installed on this site. The method cannot change once the round has opened.';
+$string['rankmethod_help'] = 'How raters say who contributed what. Points suit most teams; an order is quicker for small ones; a scale suits people from other teams, who are rated one by one.
+
+Each method has its own settings below. The method cannot change once the round has opened.';
+$string['rate_apart'] = 'The highest and lowest must be at least {$a} points apart.';
+$string['rate_apart_now'] = 'The highest and lowest must be at least {$a->points} points apart. Yours are {$a->given} apart.';
+$string['rate_apart_one'] = 'The highest and lowest cannot be the same.';
 $string['rate_askextension'] = 'Cannot rate in time? Ask for an extension or to be excused';
 $string['rate_autosaved'] = 'Draft saved at {$a}.';
 $string['rate_autosavefailed'] = 'The draft could not be saved automatically. Use "Save draft".';
 $string['rate_blocked'] = 'You cannot take part in this round because you did not submit {$a}.';
 $string['rate_cardhelp_list'] = 'Put the people in order: 1 is the person who contributed most. Drag a row, use its arrow buttons, or move to a row and press Alt with the up or down arrow.';
 $string['rate_cardhelp_list_self'] = 'Place yourself among your team: move your own row up or down; 1 is the most contribution.';
-$string['rate_cardhelp_number'] = 'Share the points between the people: the more points, the more they contributed. No two people may get the same points.';
+$string['rate_cardhelp_number'] = 'Share the points between the people: the more points, the more they contributed.';
 $string['rate_cardhelp_number_equal'] = 'Share the points between the people: the more points, the more they contributed. People who contributed equally may get the same points.';
 $string['rate_cardhelp_number_notall'] = 'Share the points between the people: the more points, the more they contributed. Two people may get the same points, but not everyone.';
 $string['rate_cardhelp_number_self'] = 'Give yourself your share of the points for your own contribution.';
 $string['rate_cardhelp_scale'] = 'Rate each person on the scale: 1 is very little contribution, the highest step a great deal.';
+$string['rate_cardhelp_scale_notall'] = 'Rate each person on the scale: 1 is very little contribution, the highest step a great deal. Two people may get the same steps, but not everyone on every criterion.';
 $string['rate_cardhelp_scale_self'] = 'Rate your own contribution on the scale.';
 $string['rate_change'] = 'Change my ratings';
 $string['rate_client_missing'] = 'Not everyone in {$a} has been rated yet.';
@@ -2403,14 +2744,21 @@ $string['rate_timeleft'] = '{$a} left';
 $string['rate_you'] = 'you';
 $string['rate_yourteam'] = 'Your team';
 $string['raters'] = 'Raters done';
+$string['raters_withequal'] = '{$a->real} + {$a->equal} counted as equal shares';
 $string['ratersdone'] = '{$a->done} of {$a->required}';
 $string['ratersdone_excused'] = '{$a->done} of {$a->required}, {$a->excused} excused';
 $string['recalculatehdr'] = 'Released results';
 $string['recordusage'] = '{$a->tags} outcome tags in {$a->activities} Contribution 360 activities';
 $string['release'] = 'Release';
-$string['release_flags_open'] = 'Integrity flags open: {$a}. They never block the release; you may look at them first.';
-$string['release_unreviewed'] = 'These {$a} results are flagged for a review that nobody has made yet. You can still release them now; each can be reviewed and changed until it is adjudicated:';
-$string['release_unreviewed_one'] = 'This result is flagged for a review that nobody has made yet. You can still release it now; it can be reviewed and changed until it is adjudicated:';
+$string['release_flags_open'] = 'Integrity flags open: {$a}. You can release all the same, or look at them first.';
+$string['release_frees'] = 'Held back before and decided since. This release gives the results of these {$a} teams:';
+$string['release_frees_one'] = 'Held back before and decided since. This release gives the results of this team:';
+$string['release_holds'] = 'The ratings about these {$a} teams have an undecided high flag on level ratings. Their results stay held back until you decide the flags and release again:';
+$string['release_holds_one'] = 'The ratings about this team have an undecided high flag on level ratings. Its results stay held back until you decide the flag and release again:';
+$string['release_holds_open'] = '{$a}: some students still have time to submit, and this round hides its raters from teachers too. So its checks have not run yet, and this release does not hold back a team they would flag.';
+$string['release_holds_pool'] = 'Deciding a held team\'s flag later can change the review marks of teams already released, a little.';
+$string['release_unreviewed'] = 'These {$a} results are flagged for a review that nobody has made yet. You can still release them now; each can be reviewed and changed until it is final:';
+$string['release_unreviewed_one'] = 'This result is flagged for a review that nobody has made yet. You can still release it now; it can be reviewed and changed until it is final:';
 $string['released_body'] = 'Your results in {$a->activity} ({$a->rounds}) are released. See them here: {$a->url}';
 $string['released_html'] = '<p>Your results in <strong>{$a->activity}</strong> ({$a->rounds}) are released.</p><p><a href="{$a->url}">See your results</a></p>';
 $string['released_link'] = 'See your results';
@@ -2418,13 +2766,15 @@ $string['released_small'] = 'Your results in {$a->activity} are released.';
 $string['released_subject'] = 'Results released: {$a->activity}';
 $string['releasemode'] = 'Release mode';
 $string['releasemode_final'] = 'All at the final release';
-$string['releasemode_help'] = 'Release each round\'s results on their own, or release everything together at the end. With one final release, a round that finishes after the release waits for the next Release before it counts in the grade. The mode cannot change while results are released.';
+$string['releasemode_help'] = 'Whether results come out after each round or all together at the end. "Round by round" suits most activities: students get feedback while the work goes on.
+
+With one final release, a round that finishes later waits for the next release. The mode cannot change while results are out.';
 $string['releasemode_perround'] = 'Round by round';
 $string['releasewaiting_body'] = 'The final release date of {$a->activity} ({$a->date}) has passed, but its results could not be released: {$a->reason} Once this is settled they are released by themselves within 15 minutes, or press Release on the Results page: {$a->url}';
 $string['releasewaiting_link'] = 'See the results';
 $string['releasewaiting_subject'] = 'The results of {$a->activity} could not be released';
 $string['reliabilityweight'] = 'Weight raters by reliability';
-$string['reliabilityweight_help'] = 'Gives less weight to raters whose rankings disagree strongly with their team\'s. Off by default; the integrity checks always report disagreement either way.';
+$string['reliabilityweight_help'] = 'Whether a rater who disagrees strongly with the rest of the team counts less. Off is the default: one honest rater can be right against the others. The integrity checks show you the disagreement either way.';
 $string['reminded_pending'] = '{$a} raters reminded.';
 $string['reminder_after'] = 'after';
 $string['reminder_audience'] = 'Reminder {$a}: to';
@@ -2451,25 +2801,35 @@ $string['reminder_subject_opening'] = 'Coming up: {$a->round} opens on {$a->open
 $string['reminder_subject_submitted'] = 'Your ratings for {$a->round} are submitted';
 $string['reminder_when'] = 'Reminder {$a}: before or after';
 $string['reminderhelp_audience'] = 'Who gets the reminder';
-$string['reminderhelp_audience_help'] = 'Raters who have not submitted yet, everyone in the round, or only leads who have not submitted.';
+$string['reminderhelp_audience_help'] = 'Who gets the reminder. "Raters who have not submitted" is right for most reminders.';
 $string['reminderhelp_offset'] = 'When the reminder is sent';
-$string['reminderhelp_offset_help'] = 'How long before or after the opening or the due date, or before the cut-off. A reminder after the cut-off cannot be chosen: the round closes then. A reminder before the opening goes to the members of the round\'s teams. A new round starts with five reminders: at opening, 72, 24 and 2 hours before the due date, and 1 hour after it. They are sent by a scheduled task every 15 minutes; a reminder whose time passed more than six hours before is not sent. A person with an extension gets the reminders before the due date with their own date in them, and none after the due date before their own date has come. A reminder to everyone tells a rater who has submitted that there is nothing more to do.';
+$string['reminderhelp_offset_help'] = 'When the reminder goes out, counted from the opening, the due date or the cut-off. A new round has five reminders, which suit most rounds.
+
+They go out at the opening; 72, 24 and 2 hours before the due date; and 1 hour after it. Someone with an extension is reminded by their own due date.';
 $string['reopen_again'] = '{$a->count} people who have not submitted will be able to rate again until their cut-off (with the dates below): {$a->names}. "Missed" goes back to "not submitted" (or "draft" for someone who saved ratings) for the {$a->missed} of them who were missed. A student whose own cut-off (an override) has passed stays missed.';
 $string['reopen_check'] = 'Check who rates again with these dates';
 $string['reopen_checked'] = 'This is worked out for the due date {$a->due} and the cut-off {$a->cutoff}; after changing the dates, check again.';
 $string['reopen_more'] = 'and {$a} more';
 $string['reopen_nobody'] = 'Everyone has submitted, or their own cut-off (an override) has passed: nobody will rate again with the dates below.';
 $string['reopen_timecutoff'] = 'New cut-off';
-$string['reopen_timecutoff_help'] = 'Until when the raters who have not submitted can rate. It must be still to come (a cut-off that has passed would close the round again within minutes and mark them missed again), not before the new due date, and not after the activity\'s final release date. Students with their own cut-off (an override) keep it.';
+$string['reopen_timecutoff_help'] = 'Until when people who have not submitted can rate now. It must be in the future, not before the new due date, and not after the activity\'s final release date.
+
+Someone with a cut-off of their own keeps it.';
 $string['reopen_timedue'] = 'New due date';
-$string['reopen_timedue_help'] = 'Ratings submitted after it are late. It can only move later than the round\'s due date as it stands.';
+$string['reopen_timedue_help'] = 'Ratings after this time are late. It can only be later than the round\'s old due date.';
 $string['reopen_who'] = 'Who rates again';
 $string['report_pair'] = 'Pair';
 $string['report_result'] = 'Result';
 $string['report_team'] = 'Team';
 $string['reset_allocations_done'] = 'Allocations, ratings, results, integrity flags, moderation and appeals deleted; rounds back before opening';
 $string['reset_contribution_allocations'] = 'Delete allocations, ratings, results and appeals';
-$string['reset_contribution_allocations_help'] = 'Deletes who rates whom, every rating, draft and submission with the raters\' comments, the membership taken when each round opened, the results worked out from them with the team grades typed in the activity and the grades they wrote in the gradebook (unless the gradebook\'s own reset is chosen too), the record of teachers\' changes to results (adjusted factors, set grades, ratings left out, proposals and their decisions, adjudication), the extensions and excusals with the files of the requests, the integrity flags with the teachers\' notes, the moderation of the comments (approvals and withheld comments with their notes), and the students\' appeals with their files and the teachers\' responses. Every round goes back before opening (Draft or Ready, as its settings allow) and its reminders are sent again. The rounds themselves, their rules and their settings stay. Nothing deleted can be brought back, and a backup of the activity does not carry these yet: untick this choice to keep them all.';
+$string['reset_contribution_allocations_help'] = 'Deletes what the students of this course did in the rounds, and what came of it. The rounds, their rules and settings stay. Nothing deleted can be brought back.
+
+* Who rates whom, every rating, draft, submission and comment.
+* The results with their grades in the gradebook, the team grades typed here, and the record of changes and proposals.
+* The appeals, extensions and excusals with their files; the integrity flags and decisions; the moderation of comments.
+
+Every round goes back before opening, and its reminders are sent again. Untick this to keep it all.';
 $string['reset_contribution_groupoverrides'] = 'Delete all team overrides';
 $string['reset_contribution_groupoverrides_help'] = 'Deletes the overrides of the rounds\' dates and network addresses given to teams.';
 $string['reset_contribution_leads'] = 'Delete team leads';
@@ -2488,10 +2848,10 @@ $string['reset_statements_done'] = 'Contribution statements deleted';
 $string['reset_useroverrides_done'] = 'Student overrides deleted';
 $string['resultchanged_body_changed'] = 'Your teacher has changed your result in {$a->activity}. See your results: {$a->url}';
 $string['resultchanged_body_recalculated'] = 'Your released result in {$a->activity} has been worked out again and has changed. See your results: {$a->url}';
-$string['resultchanged_body_reopened'] = 'Your adjudicated result in {$a->activity} has been reopened and may change. See your results: {$a->url}';
+$string['resultchanged_body_reopened'] = 'Your final result in {$a->activity} has been reopened and may change. See your results: {$a->url}';
 $string['resultchanged_html_changed'] = '<p>Your teacher has changed your result in <strong>{$a->activity}</strong>.</p><p><a href="{$a->url}">See your results</a></p>';
 $string['resultchanged_html_recalculated'] = '<p>Your released result in <strong>{$a->activity}</strong> has been worked out again and has changed.</p><p><a href="{$a->url}">See your results</a></p>';
-$string['resultchanged_html_reopened'] = '<p>Your adjudicated result in <strong>{$a->activity}</strong> has been reopened and may change.</p><p><a href="{$a->url}">See your results</a></p>';
+$string['resultchanged_html_reopened'] = '<p>Your final result in <strong>{$a->activity}</strong> has been reopened and may change.</p><p><a href="{$a->url}">See your results</a></p>';
 $string['resultchanged_subject_changed'] = 'Your result in {$a->activity} has changed';
 $string['resultchanged_subject_recalculated'] = 'Your result in {$a->activity} has changed';
 $string['resultchanged_subject_reopened'] = 'Your result in {$a->activity} has been reopened';
@@ -2499,7 +2859,9 @@ $string['results'] = 'Results';
 $string['results_360'] = 'Your 360° comparison';
 $string['results_360_bar'] = '{$a->view} ({$a->round})';
 $string['results_360_bartitle'] = '{$a->label}: {$a->value}';
-$string['results_360_help'] = 'Where you were placed in each round, on a scale from 0 to 1: 0 means last in every list, 0.5 the middle and 1 first in every list. The bars set your own view (a self-placement round) beside your team\'s view (rounds within the team), your team lead\'s view and the other teams\' view (cross-team rounds), so you can see whether others see your contribution as you do. It shows when at least two of these views can be compared, for the rounds whose results you may see. A round where you had too few ratings has no bar, and neither has a round that a review panel rated. Your teacher chooses whether it is shown.';
+$string['results_360_help'] = 'How you see your work beside how others see it, in each round. 1 means first in every list, 0 last, and 0.5 the middle.
+
+It shows when at least two of these can be compared: you, your team, your team lead and other teams. A round in which too few people rated you, or a panel did, has no bar.';
 $string['results_360_lead'] = 'Your team lead';
 $string['results_360_others'] = 'Other teams';
 $string['results_360_placement'] = 'Placement, from 0 to 1';
@@ -2508,21 +2870,28 @@ $string['results_360_self'] = 'Your own view';
 $string['results_360_table'] = 'Your 360° comparison as a table';
 $string['results_360_team'] = 'Your team';
 $string['results_360_view'] = 'View';
-$string['results_adjudicated'] = 'Adjudicated results: {$a}.';
+$string['results_adjudicated'] = 'Final results: {$a}.';
 $string['results_breakdown'] = 'How your grade was worked out';
-$string['results_breakdown_help'] = 'The steps from your team\'s grade to your own, one a line: the team grade, your contribution factor (1.00 is an average contribution), the grade before penalties, each penalty for not taking part with its reason, the grade floor when it raised your grade, and your grade. It shows once your results and your grade may be seen, if your teacher chooses to show it.';
+$string['results_breakdown_help'] = 'How your team\'s grade became yours, step by step, with your own numbers.
+
+A contribution factor of 1.00 is an equal share of the work: 0.93 means that you receive 93% of your team\'s grade.';
 $string['results_comments'] = 'Comments received';
 $string['results_comments_none'] = 'No comments.';
 $string['results_comments_note'] = 'The justifications and answers of the raters who submitted, in no particular order; who wrote them is not shown.';
 $string['results_commentsof'] = 'Comments {$a->name} received in {$a->round}';
 $string['results_download'] = 'Results {$a}';
-$string['results_factor'] = 'Factor';
-$string['results_fallback'] = 'Fallback';
+$string['results_factor'] = 'Contribution factor';
+$string['results_fallback'] = 'When too few rated';
 $string['results_final'] = 'The activity';
-$string['results_final_adjudicated'] = 'This result is final: it was adjudicated on {$a}.';
+$string['results_final_adjudicated'] = 'This result has been final since {$a}.';
 $string['results_flagged'] = 'Results flagged for review: {$a}.';
 $string['results_flags'] = 'Flags';
 $string['results_grade'] = 'Grade';
+$string['results_held'] = '{$a->count} teams are held back until their flags are decided: {$a->teams}.';
+$string['results_held_one'] = '1 team is held back until its flag is decided: {$a->teams}.';
+$string['results_held_student'] = 'Your teacher is reviewing your team\'s results.';
+$string['results_heldready'] = '{$a->count} teams ready to release: {$a->teams}. Press Release to give them their results.';
+$string['results_heldready_one'] = '1 team ready to release: {$a->teams}. Press Release to give it its results.';
 $string['results_hidden'] = 'Hidden until you submit';
 $string['results_included'] = 'The activity\'s result takes in: {$a}.';
 $string['results_includednone'] = 'No round enters the activity\'s result yet (factor 1).';
@@ -2537,7 +2906,6 @@ $string['results_line_pen_missed_lead'] = 'Missed {$a->round}, as a team lead: m
 $string['results_line_pen_quality'] = 'Ratings in {$a->round} did not pass the quality check: minus {$a->value}%';
 $string['results_line_pen_qualitymissed'] = 'Ratings in {$a->round} did not pass the quality check and count as missed: minus {$a->value}%';
 $string['results_line_pen_qualitymissed_lead'] = 'Ratings in {$a->round} did not pass the quality check and count as missed, as a team lead: minus {$a->value}%';
-$string['results_line_penalty'] = 'Penalties in total: minus {$a}%';
 $string['results_nogradeitem'] = 'This activity has no grade (grade type None): results are kept here, and nothing goes to the gradebook.';
 $string['results_none'] = 'No results yet.';
 $string['results_notcalculated'] = 'Nothing worked out yet: results come when a round closes.';
@@ -2545,11 +2913,13 @@ $string['results_overridden'] = '{$a} grades are overridden in the gradebook; th
 $string['results_overrides'] = 'Changes';
 $string['results_penalty'] = 'Penalty';
 $string['results_penaltyvalue'] = '-{$a}%';
-$string['results_pending'] = 'Adjudicated results that differ from the latest calculation: {$a}. They stay as they are unless reopened.';
+$string['results_pending'] = 'Final results that differ from the latest calculation: {$a}. They stay as they are unless reopened.';
 $string['results_position'] = 'Your place in each round';
 $string['results_position_bottom'] = 'Bottom third';
 $string['results_position_column'] = 'Your place';
-$string['results_position_help'] = 'Where you stand in each round among the people rated with you (your team), from the relative scores your raters gave: in the top third, the middle third or the bottom third. Your teacher may show your place and your relative score instead (place 1 is the highest score; 1.00 is an average contribution), or nothing. Your factor in each round is shown in your list of rounds whatever your teacher chooses here. You are compared only with the people in your team who could be placed: someone with too few ratings in a round is not placed there. You are not placed yourself when you had too few ratings, or when nobody else in your team could be placed. Rounds in which you placed yourself are not listed.';
+$string['results_position_help'] = 'Where the ratings put you among the people rated with you: in the top, middle or lowest third, or at which place, as your teacher chooses.
+
+You have no place in a round when too few people rated you, or when nobody else in your team could be placed.';
 $string['results_position_middle'] = 'Middle third';
 $string['results_position_nocompare'] = 'Not placed: nobody else in your team could be placed in this round';
 $string['results_position_notplaced'] = 'Not placed: too few ratings in this round';
@@ -2561,7 +2931,7 @@ $string['results_private'] = 'How each person rated you is never shown. Comments
 $string['results_queued'] = 'A calculation is waiting to run.';
 $string['results_raters'] = 'Raters';
 $string['results_rawgrade'] = 'Grade before penalties';
-$string['results_rawscore'] = 'Factor before the limits';
+$string['results_rawscore'] = 'Factor from the ratings alone';
 $string['results_recalculate'] = 'Recalculate';
 $string['results_release_final'] = 'Release';
 $string['results_release_round'] = 'Release this round';
@@ -2570,6 +2940,7 @@ $string['results_reviewflags'] = 'Flags for review';
 $string['results_state'] = 'State';
 $string['results_team'] = 'Team';
 $string['results_teamgrade'] = 'Team grade';
+$string['results_toofew'] = 'Too few ratings to show without revealing who gave them';
 $string['results_unrelease_final'] = 'Withdraw the release';
 $string['results_unrelease_round'] = 'Withdraw the release';
 $string['results_waitingrelease'] = 'Finished after the release and not in the released grades yet: {$a}. Press Release to add them.';
@@ -2578,13 +2949,13 @@ $string['results_yourrounds'] = 'Your rounds';
 $string['results_yours'] = 'Your results';
 $string['resultsof'] = 'Results of {$a}';
 $string['resultspage'] = 'Results page';
-$string['resultstate_adjudicated'] = 'Adjudicated (final)';
+$string['resultstate_adjudicated'] = 'Final';
 $string['resultstate_calculated'] = 'Calculated, not released';
 $string['resultstate_released'] = 'Released';
 $string['resultstate_reviewed'] = 'Reviewed, not released';
 $string['review'] = 'Review';
-$string['review_action_adjudicate'] = 'Adjudicate';
-$string['review_action_adjudicate_all'] = 'Adjudicate every result that can be';
+$string['review_action_adjudicate'] = 'Make final';
+$string['review_action_adjudicate_all'] = 'Make every result final that can be';
 $string['review_action_approveproposal'] = 'Approve';
 $string['review_action_exclude'] = 'Leave this rating out';
 $string['review_action_factor'] = 'Adjust the factor';
@@ -2597,15 +2968,17 @@ $string['review_action_reopen'] = 'Reopen';
 $string['review_action_reviewed'] = 'Mark as reviewed';
 $string['review_action_reviewed_all'] = 'Mark every calculated result as reviewed';
 $string['review_action_withdraw'] = 'Withdraw';
-$string['review_adjudicate_held'] = '{$a} results wait for an appeal or a proposed change to be decided, so they are not adjudicated now.';
-$string['review_adjudicate_held_one'] = '1 result waits for an appeal or a proposed change to be decided, so it is not adjudicated now.';
+$string['review_adjudicate_held'] = '{$a} results wait for an appeal or a proposed change to be decided, so they are not made final now.';
+$string['review_adjudicate_held_one'] = '1 result waits for an appeal or a proposed change to be decided, so it is not made final now.';
 $string['review_approved_body'] = 'Your proposed change of {$a->name}\'s result in {$a->activity} was approved and has taken effect. {$a->note}';
 $string['review_approved_link'] = 'Review the result';
 $string['review_approved_subject'] = 'Your proposal for {$a->name} was approved in {$a->activity}';
 $string['review_backtolist'] = 'Back to the review list';
 $string['review_change'] = 'Change';
 $string['review_comments'] = 'Justification and answers';
-$string['review_did_adjudicate'] = 'Adjudicated';
+$string['review_commentsapart'] = 'Comments about this person';
+$string['review_commentsapart_note'] = 'This round hides its raters from teachers too, so you are not told who wrote a comment, nor which rating it belongs to.';
+$string['review_did_adjudicate'] = 'Made final';
 $string['review_did_exclude'] = 'A rating in {$a->round} left out';
 $string['review_did_exclude_include'] = 'A rating in {$a->round} counted again';
 $string['review_did_exclude_include_staff'] = 'The rating by {$a->rater} in {$a->round} counted again';
@@ -2620,10 +2993,10 @@ $string['review_did_raterweight_full_staff'] = 'The rating by {$a->rater} in {$a
 $string['review_did_raterweight_staff'] = 'The rating by {$a->rater} in {$a->round} given less weight ({$a->weight})';
 $string['review_did_reopen'] = 'Reopened';
 $string['review_did_review'] = 'Marked as reviewed';
-$string['review_did_reviewfactor'] = 'Grade taken from the cross-team review mark';
+$string['review_did_reviewfactor'] = 'Grade taken from the review mark';
 $string['review_did_reviewfactor_removed'] = 'Grade from the contribution mark and the activity\'s review weight again';
 $string['review_did_voidentry'] = 'Entry made on the student\'s behalf voided: {$a}';
-$string['review_done_adjudicate'] = 'Results adjudicated: {$a}.';
+$string['review_done_adjudicate'] = 'Results made final: {$a}.';
 $string['review_done_approveproposal'] = 'The proposal is approved and the result changed.';
 $string['review_done_exclude'] = 'The rating is left out, and the results are worked out again.';
 $string['review_done_factor'] = 'The factor is adjusted, and the results are worked out again.';
@@ -2638,31 +3011,41 @@ $string['review_done_reviewed'] = 'Results marked as reviewed: {$a}.';
 $string['review_done_withdraw'] = 'The proposal is withdrawn.';
 $string['review_excusalswaiting'] = '{$a} requests for an extension or excusal wait for a decision.';
 $string['review_excusalswaiting_one'] = '1 request for an extension or excusal waits for a decision.';
+$string['review_feedbackheld'] = '{$a} comments arrived after their round\'s results were released. They are held, so that the person rated cannot tell who wrote them from what changed between two visits, and shown when the round\'s results are released again. You can read them on the moderation page.';
 $string['review_flags'] = 'Flags for review';
 $string['review_gradebookoverride'] = 'The gradebook holds an overridden grade for this person: {$a}. The gradebook shows that grade, and it is the evidence for the outcomes the rounds are tagged with.';
 $string['review_history'] = 'Record of changes';
 $string['review_inforce'] = 'Changes in effect';
 $string['review_inforce_factor'] = 'Factor adjusted to {$a}';
 $string['review_inforce_grade'] = 'Grade set to {$a}';
-$string['review_isadjudicated'] = 'Adjudicated on {$a}: this result is final. Only someone with the permission to reopen adjudicated results can reopen it.';
+$string['review_isadjudicated'] = 'Final since {$a}. Only someone with the permission to reopen final results can reopen it.';
 $string['review_leftout'] = 'Left out';
+$string['review_lines'] = 'What raters wrote when asked why';
+$string['review_lines_note'] = 'Raters are asked for a line when they give everyone (nearly) the same, and when their points differ from what their own answers proposed. These are all the lines about this team, the same for each of its members. This round hides its raters from teachers too, so you are not told who wrote a line, nor whom it is about.';
+$string['review_mark_held'] = 'Held: decide the flag';
+$string['review_mark_lead'] = 'The team lead gave everyone the same ({$a})';
+$string['review_mark_ready'] = 'Held: ready to release';
 $string['review_nominations'] = 'Nominations (seen by teachers only)';
 $string['review_nominations_value'] = 'Named as having contributed most {$a->most} times, as wanted on a next team {$a->next} times. In the team, "I would rather not say": {$a->rathermost} and {$a->rathernext} times.';
 $string['review_none'] = 'No result needs a look.';
 $string['review_noratings'] = 'No submitted rating.';
 $string['review_noresult'] = 'This person has no result yet.';
 $string['review_note'] = 'Note (optional)';
-$string['review_note_help'] = 'A note for the record, if you want one. Staff who review results see it.';
+$string['review_note_help'] = 'A note for the record, if you want one. Teachers who review results can read it.';
+$string['review_onlyresult'] = 'This round hides its raters from teachers too. You see the result and how many people rated, never what one of them gave. No single rating can be left out or given less weight either, because the change in the result would tell it. You can adjust the factor, set the grade, or decide for the whole team.';
+$string['review_onlyresult_one'] = 'This round hides its raters from teachers too, but this result rests on one rater, so it tells you what that rater gave. No single rating can be left out or given less weight here. You can adjust the factor, set the grade, or decide for the whole team.';
 $string['review_open'] = 'Review';
 $string['review_participation'] = '{$a->round}: {$a->status}.';
 $string['review_participation_extended'] = 'Extended until {$a}.';
 $string['review_participation_owndates'] = 'Own dates (an override): due {$a->due}, cut-off {$a->cutoff}.';
 $string['review_participation_quality'] = 'Quality check: {$a}';
-$string['review_pending'] = 'A new calculation gives {$a->grade} (factor {$a->factor}). The adjudicated result stays as it is unless it is reopened.';
+$string['review_participation_qualityhidden'] = 'The quality check found something in what they submitted. It is not said what, because this round hides its raters from teachers too.';
+$string['review_pending'] = 'A new calculation gives {$a->grade} (contribution factor {$a->factor}). The final result stays as it is unless it is reopened.';
 $string['review_proposal_approved'] = '(proposed by {$a->proposer} on {$a->time})';
 $string['review_proposal_by'] = 'Proposed by';
 $string['review_proposal_change'] = 'Change';
 $string['review_proposal_now'] = 'Now: factor {$a->factor}, grade {$a->grade}';
+$string['review_proposal_onerater'] = 'It can only be rejected or withdrawn: this round hides its raters from teachers too, and the change would tell what one rater gave.';
 $string['review_proposal_proposed'] = '(proposed by {$a->proposer}, waiting for approval)';
 $string['review_proposal_rejected'] = '(proposed by {$a->proposer}, rejected: {$a->note})';
 $string['review_proposal_stale'] = 'The result has changed since this change was proposed, so approving it is refused: reject it, or ask its proposer to withdraw it and propose it again.';
@@ -2680,15 +3063,17 @@ $string['review_rater'] = 'Rater';
 $string['review_rater_hidden'] = 'a rater (the round is anonymous to everyone)';
 $string['review_rater_number'] = 'Rater {$a}';
 $string['review_reason'] = 'Reason';
-$string['review_reason_help'] = 'Why you make this change, at least 20 characters. It is kept in the record with who made the change and when, and staff who review results see it. The student is told in plain words what changed, not the reason; they can read it in an export of their own data, so do not name the people who rated them.';
+$string['review_reason_help'] = 'Why you make this change, in at least 20 characters. Teachers who review results can read it.
+
+The student reads what changed, not why. They can read your reason in a copy of their data, so do not name the people who rated them.';
 $string['review_received'] = 'Ratings received';
 $string['review_rejected_body'] = 'Your proposed change of {$a->name}\'s result in {$a->activity} was rejected: {$a->note}';
 $string['review_rejected_link'] = 'Review the result';
 $string['review_rejected_subject'] = 'Your proposal for {$a->name} was rejected in {$a->activity}';
 $string['review_rel'] = 'Relative score';
-$string['review_feedbackheld'] = '{$a} comments arrived after their round\'s results were released. They are held, so that the person rated cannot tell who wrote them from what changed between two visits, and shown when the round\'s results are released again. You can read them on the moderation page.';
-$string['review_reviewweight'] = 'The cross-team review mark decides {$a}% of every grade (the activity\'s review weight).';
-$string['review_submit_adjudicate'] = 'Adjudicate';
+$string['review_results_tell'] = 'With this way of rating the results of a small team, taken together, can show who rated how.';
+$string['review_reviewweight'] = 'The review mark decides {$a}% of every grade (the activity\'s weight of the review mark).';
+$string['review_submit_adjudicate'] = 'Make final';
 $string['review_submit_approveproposal'] = 'Approve';
 $string['review_submit_exclude'] = 'Leave it out';
 $string['review_submit_factor'] = 'Adjust the factor';
@@ -2701,22 +3086,22 @@ $string['review_submit_reopen'] = 'Reopen';
 $string['review_submit_reviewed'] = 'Mark as reviewed';
 $string['review_submit_withdraw'] = 'Withdraw';
 $string['review_summary_adjudicate'] = 'The result of {$a->name} becomes final: it no longer changes, and the grade is locked in the gradebook.';
-$string['review_summary_adjudicate_all'] = 'The released results that can be adjudicated now ({$a->count}) become final: they no longer change, and their grades are locked in the gradebook.';
+$string['review_summary_adjudicate_all'] = 'The released results that can be made final now ({$a->count}) become final: they no longer change, and their grades are locked in the gradebook.';
 $string['review_summary_approveproposal'] = 'Approve the change proposed for {$a->name}: {$a->change} The result now: factor {$a->factor}, grade {$a->grade}. It takes effect at once.';
 $string['review_summary_exclude'] = 'The rating {$a->rater} gave {$a->name} in {$a->round} is left out: their factor in that round is worked out without it.';
-$string['review_summary_factor'] = 'The contribution factor of {$a->name} is {$a->factor}. The new factor replaces it within the factor limits, and the grade is worked out again.';
+$string['review_summary_factor'] = 'The contribution factor of {$a->name} is {$a->factor}. The new factor replaces it, between the activity\'s lowest and highest factor, and the grade is worked out again.';
 $string['review_summary_grade'] = 'The grade of {$a->name} is {$a->grade}. The new grade replaces it.';
 $string['review_summary_include'] = 'The rating {$a->rater} gave {$a->name} in {$a->round} counts again.';
 $string['review_summary_rejectproposal'] = 'Reject the change proposed for {$a->name}: {$a->change} The proposer is told, with your note.';
 $string['review_summary_removefactor'] = 'The adjusted factor of {$a->name} is taken away: the factor worked out from the ratings applies again.';
 $string['review_summary_removegrade'] = 'The set grade of {$a->name} is taken away: the grade worked out applies again.';
-$string['review_summary_reopen'] = 'The adjudicated result of {$a->name} is reopened: it is released again, its grade is unlocked and worked out again, and the student is told.';
+$string['review_summary_reopen'] = 'The final result of {$a->name} is reopened: it is released again, its grade is unlocked and worked out again, and the student is told.';
 $string['review_summary_reviewed'] = 'The result of {$a->name} is marked as reviewed: you looked at it and its flags and accept it.';
 $string['review_summary_reviewed_all'] = 'Every calculated result you see is marked as reviewed.';
 $string['review_summary_withdraw'] = 'Withdraw your proposal for {$a->name}: {$a->change}';
 $string['review_tab_everyone'] = 'Everyone';
 $string['review_tab_flagged'] = 'Flagged and changed';
-$string['review_title_adjudicate'] = 'Adjudicate';
+$string['review_title_adjudicate'] = 'Make the result final';
 $string['review_title_approveproposal'] = 'Approve a proposed change';
 $string['review_title_exclude'] = 'Leave a rating out';
 $string['review_title_factor'] = 'Adjust the factor';
@@ -2725,35 +3110,49 @@ $string['review_title_include'] = 'Count a rating again';
 $string['review_title_rejectproposal'] = 'Reject a proposed change';
 $string['review_title_removefactor'] = 'Take away the adjusted factor';
 $string['review_title_removegrade'] = 'Take away the set grade';
-$string['review_title_reopen'] = 'Reopen an adjudicated result';
+$string['review_title_reopen'] = 'Reopen a final result';
 $string['review_title_reviewed'] = 'Mark as reviewed';
 $string['review_title_withdraw'] = 'Withdraw a proposal';
+$string['review_unprotected'] = 'This round lets a result rest on one rater, so it does not protect who gave it: the student sees no number, but the grade can still tell them. In a team of two rated within the team it cannot.';
+$string['review_unprotected_teachers'] = 'This round hides its raters from teachers too. Where a result rests on one rater it still tells you what that rater gave.';
+$string['review_waits_open'] = '{$a}: this round hides its raters from teachers too, so the ratings are shown once the round has closed for everyone.';
 $string['review_value_factor'] = 'New factor';
-$string['review_value_factor_help'] = 'The contribution factor that replaces the one worked out from the ratings, between the activity\'s factor limits. The grade is worked out again with it.';
+$string['review_value_factor_help'] = 'The factor that replaces the one from the ratings, between the lowest and highest factor of the activity. The grade is worked out again.';
 $string['review_value_grade'] = 'New grade';
-$string['review_value_grade_help'] = 'The grade that replaces the one worked out, from 0 to the activity\'s maximum (out of 100 for a scale or no grade). For example 0 for someone absent at a review.';
+$string['review_value_grade_help'] = 'The grade that replaces the one worked out, from 0 to the maximum: for example, 0 for someone who was absent from a review. In an activity with a scale, or without a grade, it is out of 100.';
 $string['review_what'] = 'What changed';
 $string['review_when'] = 'When';
 $string['review_who'] = 'By';
 $string['review_willpropose'] = 'This is a proposal: it takes effect once a teacher who approves changes approves it.';
-$string['review_window'] = 'Released: it can be adjudicated from {$a}.';
+$string['review_window'] = 'Released: it can be made final from {$a}.';
 $string['reviewbelow'] = 'Review threshold';
-$string['reviewbelow_help'] = 'A person whose contribution factor, before the factor limits, is below this number is flagged for a teacher\'s review on the review page, for example 0.75. 0 turns the flag off. The flag changes no grade.';
+$string['reviewbelow_help'] = 'Below which contribution factor a student is marked for you to look at before the release. The default is 0.75; 0 marks nobody. It changes no grade.
+
+It looks at what the ratings say, before the activity\'s lowest and highest factor apply.';
 $string['reviewfloor'] = 'Floor for review marks';
-$string['reviewfloor_help'] = 'With the floor on, no review mark is below the floor mark you set, however a person ranks in the pool. Off by default. The page "How the marks are calculated" shows the steps and a worked example with the floor off and on.';
+$string['reviewfloor_help'] = 'Whether there is a lowest review mark. Leave it off unless a low place among the others would cost a student too much.';
 $string['reviewfloormark'] = 'Floor mark';
-$string['reviewfloormark_help'] = 'The lowest review mark, on the activity\'s grade (from 0 to the maximum grade). Needed when the floor is on.';
+$string['reviewfloormark_help'] = 'The lowest review mark anyone can get, from 0 to the maximum grade. It matters only when the box above is ticked.';
 $string['reviewmin'] = 'Fewest reviews for a review mark';
-$string['reviewmin_help'] = 'A person reviewed fewer times than this gets no review mark: their grade is the contribution mark alone. From 1 to 50; 3 by default.';
+$string['reviewmin_help'] = 'How many people from other teams must have reviewed someone before they get a review mark. The default is 3; it can be from 1 to 50. With fewer, their grade is the contribution mark alone.';
 $string['reviewof'] = 'Review of the results: {$a}';
 $string['reviewpool'] = 'Compare review marks within';
 $string['reviewpool_class'] = 'The whole class';
-$string['reviewpool_help'] = 'Who a person\'s review mark is compared with. "Each team in each round": the people of one team, round by round (a person in several cross-team rounds gets the mean of their marks, weighted by the rounds\' weights); use it when only the contribution inside each team should show. "The whole class": everyone reviewed in the activity\'s cross-team rounds together, so the best of the class gets the full review mark. The whole class can be chosen only when every cross-team round used for the review mark places each person on a scale on their own: points and orders score a person within their team\'s list, so their scores depend on the team\'s size and cannot be compared across teams of different sizes. The page "How the marks are calculated" shows both side by side.';
+$string['reviewpool_help'] = 'Who a person\'s review mark is compared with. Leave it at "Each team in each round" unless the best of the whole class should stand out.
+
+* Each team in each round: the person is compared with their own team-mates, round by round.
+* The whole class: the person is compared with everyone. All rounds used for the review mark must then use a scale.
+
+"How the marks are calculated" shows an example of both.';
 $string['reviewpool_team'] = 'Each team in each round';
 $string['reviewsdk'] = 'Weight of disagreement between reviewers';
-$string['reviewsdk_help'] = 'How much it counts against a person when their reviewers disagree: the ranked score is the mean of the reviews minus this weight times their spread divided by the square root of the number of reviews, so of two people with the same mean, the one reviewed consistently ranks higher. 0 ignores disagreement; 1 by default; at most 5. The page "How the marks are calculated" shows the steps and a worked example.';
-$string['reviewweight'] = 'Weight of the cross-team review mark';
-$string['reviewweight_help'] = 'The share, in per cent, of every person\'s grade that their cross-team review mark decides (0 by default: the grade is the contribution mark alone, as before). With 30, a grade before penalties is 70% the contribution mark (the team grade and the person\'s factor) and 30% the review mark, which compares how the other teams reviewed the person with how they reviewed the others of the pool. Only the finished cross-team rounds in the grade count. The page "How the marks are calculated" (linked below these settings, from the review page and from the results) shows the steps and a worked example.';
+$string['reviewsdk_help'] = 'How much it costs someone when their reviewers disagree about them. The default, 1, suits most activities; 0 leaves it out, and 5 is the most.
+
+Of two people with the same average, the one the reviewers agree about gets more. The more reviews there are, the less a disagreement costs.';
+$string['reviewweight'] = 'Weight of the review mark';
+$string['reviewweight_help'] = 'How much of every grade the reviews by other teams decide, in %. Leave it at 0 unless teams rate each other and it should count.
+
+With 30, 70% of a grade comes from the team\'s grade and the contribution factor, and 30% from what other teams thought of the person\'s work.';
 $string['round_overrides'] = 'Overrides for this round: {$a}';
 $string['roundactions'] = 'Actions for {$a}';
 $string['rounddates'] = 'Round dates';
@@ -2772,25 +3171,37 @@ $string['rounddates_round'] = '{$a->type}, {$a->state}';
 $string['rounddates_subnet'] = '{$a}: required network address';
 $string['rounddates_unset'] = 'Not set yet: give it in the round\'s settings.';
 $string['rounddateshelp_cutoff'] = 'Cut-off';
-$string['rounddateshelp_cutoff_help'] = 'After it the round takes no ratings and closes by itself. Once the round has opened, its cut-off can only move later: to end it sooner, use "Close now" on the Rounds page; for one student or team, give them an override. Once it has finished, it no longer changes: reopen the round with new dates. It must not be before the due date, nor after the activity\'s final release date (as this form sets it).';
+$string['rounddateshelp_cutoff_help'] = 'After this time the round takes no ratings and closes by itself. It cannot be before the due date, nor after the activity\'s final release date.
+
+Once the round has opened, you can only move it later. To end it sooner, use "Close now" on the Rounds page. For one student or team, use an override. A round that has finished is reopened with new dates.';
 $string['rounddateshelp_due'] = 'Due date';
-$string['rounddateshelp_due_help'] = 'Ratings submitted after it are late. Once the round has opened, its due date can only move later: to end it sooner, use "Close now" on the Rounds page; for one student or team, give them an override (earlier or later dates). Once it has finished, it no longer changes: reopen the round with new dates.';
+$string['rounddateshelp_due_help'] = 'Ratings after this time are late, and are still taken until the cut-off.
+
+Once the round has opened, you can only move it later. For one student or team, use an override with their own dates.';
 $string['rounddateshelp_open'] = 'Opening';
-$string['rounddateshelp_open_help'] = 'When the round opens for rating (within five minutes of this time, when it is ready). Once the round has opened, its opening cannot change. A student or team with an override may open earlier or later.';
+$string['rounddateshelp_open_help'] = 'When students can start to rate. The round opens by itself within five minutes of this time. Once it has opened, this cannot change.';
 $string['rounddisabled'] = 'Disabled';
 $string['roundenabled'] = 'Enabled';
-$string['roundenabled_help'] = 'A disabled round is kept but never opens, takes no ratings and sends no reminders, and students do not see it; a round that depends on it ignores it. A round that is open cannot be disabled (close it first), nor can a released one (withdraw its release first), and a disabled round that has closed cannot be reopened.';
+$string['roundenabled_help'] = 'Untick this to put a round aside without deleting it. Students do not see it, and it never opens or reminds anyone.
+
+Close an open round before you disable it, and withdraw the release of a released one. A round that depends on this one then takes no notice of it. To reopen a closed round, enable it first.';
 $string['roundfinished_notice'] = 'This round has finished. Saving it works its results out again: released grades may change, and students whose released grade changes are told.';
 $string['roundgrouping'] = 'Teams for this round';
-$string['roundgrouping_help'] = 'The grouping whose groups are the teams in this round. By default, the activity\'s team grouping. Only groups marked for participation count as teams.';
+$string['roundgrouping_help'] = 'The grouping whose groups are the teams in this round. Leave it at the activity\'s own unless students work in other teams for this round.
+
+Only groups marked for participation count as teams.';
 $string['roundlocked_basics'] = 'This round has opened: its grouping and opening are locked. The due date and cut-off can only be extended.';
 $string['roundlocked_evidence'] = 'This round has opened: its evidence questions and nominations are locked.';
 $string['roundlocked_ranking'] = 'This round has opened: its ranking method and criteria are locked.';
 $string['roundlocked_rules'] = 'This round has opened: its rules are locked. Change single pairs on the allocation page.';
 $string['roundlockedshort'] = 'Locked: the round has opened';
 $string['roundname'] = 'Round name';
-$string['roundname_help'] = 'The name students and teachers see, for example "Within team, week 6".';
+$string['roundname_help'] = 'What students and teachers will see, such as "Within team, week 6".';
 $string['roundopen_subject'] = '{$a->round} in {$a->activity} is open for your ratings';
+$string['roundreviewmark'] = 'Used for the review mark';
+$string['roundreviewmark_help'] = 'Whether what other teams give in this round counts in the review mark. Leave it on; turn it off for a practice round.
+
+It is apart from "Counts towards the grade", which is about the contribution factor. It matters only when the activity gives the review mark a weight.';
 $string['rounds'] = 'Rounds';
 $string['rounds_changedates'] = 'Change dates';
 $string['roundsection_basics'] = 'Basics';
@@ -2805,23 +3216,21 @@ $string['roundsof'] = 'Rounds: {$a}';
 $string['roundstable'] = 'Rounds of this activity';
 $string['roundtype'] = 'Round type';
 $string['roundtype_crossteam'] = 'Cross-team';
-$string['roundtype_crossteam_desc'] = 'Students rank the members of other teams, using what they saw and the contribution statements. "Couldn\'t observe" is allowed once per rater by default.';
-$string['roundtype_help'] = 'The kind of round, chosen when it is added:
+$string['roundtype_crossteam_desc'] = 'Students rate people of other teams, from what they saw and read. They may mark one person as "Couldn\'t observe".';
+$string['roundtype_help'] = 'Who rates whom in this round. "Within team" is the usual start.
 
-* Within team: members rank their own team.
-* Cross-team: students rank members of other teams.
-* Self: each student places themselves among their team (feedback only by default).
-* Lead: leads rank their team; members do not rate.';
+* Within team: students rate their team-mates.
+* Cross-team: students rate people of other teams.
+* Self: students rate themselves, for feedback only unless you change it.
+* Lead: team leads rate their team.';
 $string['roundtype_inteam'] = 'Within team';
-$string['roundtype_inteam_desc'] = 'Members rank the contribution of the other members of their own team. The usual peer round.';
+$string['roundtype_inteam_desc'] = 'Students rate their own team-mates. The usual round.';
 $string['roundtype_lead'] = 'Lead';
-$string['roundtype_lead_desc'] = 'Team leads rank the members of their team; members do not rate in this round. Leads themselves are not rated here.';
+$string['roundtype_lead_desc'] = 'Each team lead rates their team. The others do not rate, and nobody rates the leads.';
 $string['roundtype_self'] = 'Self';
-$string['roundtype_self_desc'] = 'Each student places themselves among their team. Feedback only by default: it shows the gap between how students see themselves and how others see them.';
-$string['roundreviewmark'] = 'Used for the review mark';
-$string['roundreviewmark_help'] = 'On (the default): this cross-team round\'s reviews go into the cross-team review mark, whether or not the round counts towards the contribution factor (cross-team rounds are often feedback only for the factor). Off: the round is left out of the review mark, for example a practice round. The review mark counts only while the activity\'s review weight is above 0 or a teacher decided it for a team; the page "How the marks are calculated" explains it.';
+$string['roundtype_self_desc'] = 'Students rate their own part in the team. Only for feedback unless you change it: it shows them whether others see their work as they do.';
 $string['roundweight'] = 'Weight';
-$string['roundweight_help'] = 'How much this round counts towards the contribution factor, compared with the other rounds that count. Equal weights count equally.';
+$string['roundweight_help'] = 'How much this round counts in the contribution factor beside the others. With weights 2 and 1 the first counts twice as much. Leave them equal if all rounds matter the same.';
 $string['rule_edit'] = 'Edit rule {$a}';
 $string['rule_effect'] = 'Rule {$a}: must, may or cannot';
 $string['rule_enabled'] = 'Rule {$a}: in use';
@@ -2842,20 +3251,23 @@ $string['ruleeffect_cannot'] = 'cannot rate';
 $string['ruleeffect_may'] = 'may rate';
 $string['ruleeffect_must'] = 'must rate';
 $string['rulehelp_effect'] = 'Must, may or cannot';
-$string['rulehelp_effect_help'] = 'Must: the pairs are required and count towards completion. May: the pairs are offered and optional. Cannot: the pairs are removed, whatever other rows say; cannot always wins.';
+$string['rulehelp_effect_help'] = 'Must: they have to rate these people, and it counts for completion. May: they can choose to. Cannot: they never rate them, whatever another rule says.';
 $string['rulehelp_enabled'] = 'In use';
-$string['rulehelp_enabled_help'] = 'A rule that is not in use is kept but ignored. A restore switches off rules whose group, grouping or role could not be found; check them, choose the right one and switch them on again.';
+$string['rulehelp_enabled_help'] = 'Untick this to put a rule aside. After a restore, a rule may be off because its group or role does not exist in this course: choose the right one, then tick it.';
 $string['rulehelp_ratees'] = 'Who is rated';
-$string['rulehelp_ratees_help'] = 'The people the raters rate, worked out for each rater: everyone, their own team, the other teams, a group, a grouping, a role, the leads, the members who are not leads, or (in a self round only) themselves. Only team members can be rated. To choose a group, type part of its name and pick it from the list.';
-$string['rulehelp_raters'] = 'Who rates';
-$string['rulehelp_raters_help'] = 'The people this rule applies to: everyone in the round\'s teams, the members of a group or grouping, the holders of a role, the leads or the members who are not leads. Raters must be able to rate in this activity. Nobody ever rates themselves, except in a self round. To choose a group, type part of its name and pick it from the list.';
-$string['rulehelp_scope'] = 'Scope';
-$string['rulehelp_scope_help'] = 'Which teams the raters take when they rate other teams:
+$string['rulehelp_ratees_help'] = 'Whom they rate. For a round within the team this is "their own team".
 
-* All: every matching team.
-* N random teams: N teams per rater team, chosen so that each team is rated about equally; the same choice every time for this round.
-* Round robin: the next team in order, wrapping round.
-* Fixed pairs: teams rate each other in pairs; with an odd number of teams, the last three form a triad.';
+It can also be other teams, a group or grouping, a role, the team leads, or everyone but the leads. Type part of a group\'s name to find it.';
+$string['rulehelp_raters'] = 'Who rates';
+$string['rulehelp_raters_help'] = 'Who rates by this rule. "Everyone" is usual.
+
+It can also be a group or grouping, a role, the team leads, or everyone but the leads. Nobody rates themselves, except in a self-placement round. Type part of a group\'s name to find it.';
+$string['rulehelp_scope'] = 'Scope';
+$string['rulehelp_scope_help'] = 'How many other teams each team rates. "All" suits a class of up to about five teams; with more, two or three others are enough.
+
+* N random teams: as many as you set (N), drawn so that every team is rated about equally often.
+* Round robin: the next team in order.
+* Fixed pairs: two teams rate each other; with an odd number of teams, the last three do.';
 $string['rulenumber'] = 'Rule {$a}';
 $string['rulescope_all'] = 'All';
 $string['rulescope_paired'] = 'Fixed pairs of teams';
@@ -2903,157 +3315,207 @@ $string['setoption_rater_lead'] = 'Team leads';
 $string['setoption_rater_nonlead'] = 'Members who are not leads';
 $string['setoption_rater_role'] = 'People with a role';
 $string['settings_activitydefaults'] = 'Defaults for new activities';
-$string['settings_activitydefaults_desc'] = 'The values a new activity\'s settings start with. Locked: teachers cannot change the setting in the activity form; a new activity takes the value here, an existing activity keeps the value it has. Advanced: the setting is behind "Show more". The participation policy can only be advanced: a round\'s own participation settings can make an activity\'s policy custom.';
+$string['settings_activitydefaults_desc'] = 'What the form of a new activity starts with. Teachers can change it all, unless you lock a setting. Activities already made stay as they are.
+
+Locked: teachers see the value and cannot change it. Advanced: they find the setting behind "Show more". The participation policy cannot be locked, since a round\'s own settings can change it.';
 $string['settings_cleanupdraftsdays'] = 'Delete unsubmitted drafts after (days)';
-$string['settings_cleanupdraftsdays_desc'] = 'Ratings saved as a draft and never submitted count for nothing. A daily task deletes them this many days after their round\'s results were released; the record of who took part, missed or was excused stays. 0 keeps them.';
+$string['settings_cleanupdraftsdays_desc'] = 'How many days after a round\'s release its unfinished drafts are deleted. The default is 30; 0 keeps them for ever. Drafts never count, so teachers and students notice nothing.';
 $string['settings_corepenalty'] = 'Moodle\'s grade penalties';
 $string['settings_corepenalty_off'] = 'This site does not use Moodle\'s grade penalties for Contribution 360: each round\'s own late penalty applies. To use them, enable a grade penalty plugin and add Contribution 360 to the supported activities under Site administration > Grades > Grade penalties; then the gradebook takes off the late penalty and the rounds\' late fields are not shown. Missed, quality and dependency penalties always stay in the activity.';
 $string['settings_corepenalty_on'] = 'This site uses Moodle\'s grade penalties for Contribution 360: the gradebook takes off the late penalty after its own rules, and the rounds\' own late fields are not shown (for activities graded in points; on a scale the round\'s own late penalty applies). Missed, quality and dependency penalties stay in the activity.';
 $string['settings_custompresets'] = 'Site presets';
-$string['settings_custompresets_desc'] = 'Your own rule presets, as a JSON list. Each preset has a key (lower case), a name, the round types it is for and its rules. Sets that need a group, grouping or role name it, for example "grouping:Reviewers" or "role:editingteacher"; the name is looked up in each course. Example: [{"key": "cross_three", "name": "Three other teams", "types": ["crossteam"], "rules": [{"raters": "all", "effect": "must", "ratees": "othergroups_grouping", "scope": "randomn", "n": 3}]}]';
+$string['settings_custompresets_desc'] = 'Your own ready-made rules for who rates whom. Teachers find them beside the presets below when they set up a round. Leave it empty if those are enough.
+
+They are written as a JSON list. Each has a key, a name, the types of round it is for, and its rules. A group, grouping or role is named, and looked up in each course. Example: [{"key": "cross_three", "name": "Three other teams", "types": ["crossteam"], "rules": [{"raters": "all", "effect": "must", "ratees": "othergroups_grouping", "scope": "randomn", "n": 3}]}]';
 $string['settings_cutoffdelay'] = 'Cut-off after the due date';
-$string['settings_cutoffdelay_desc'] = 'A new round\'s cut-off is this long after its due date.';
+$string['settings_cutoffdelay_desc'] = 'How long after its due date a new round closes. Teachers can change the date in each round. A day or two leaves room for those who are late.';
 $string['settings_distribution_min'] = 'Smallest class for students\' distribution';
-$string['settings_distribution_min_desc'] = 'Students see their own factor on the class histogram (where the activity allows it) only when at least this many people have a factor, so that nobody\'s value can be worked out. The default is 10.';
+$string['settings_distribution_min_desc'] = 'How many people must have a factor before students see where theirs lies in the class. The default, 10, keeps anyone\'s factor from being worked out. It matters only where a teacher lets students see this.';
 $string['settings_duedelay'] = 'Due date after opening';
-$string['settings_duedelay_desc'] = 'A new round is due this long after it opens.';
+$string['settings_duedelay_desc'] = 'How long after its opening a new round is due. Teachers can change the date in each round. A week suits most courses.';
 $string['settings_evidence'] = 'Evidence first';
-$string['settings_evidence_desc'] = 'The six evidence questions a new within-team round starts with, and the tolerance of the split their answers propose. The words of the questions and of their levels are language strings: change them with the language customisation tool.';
+$string['settings_evidence_desc'] = 'Six questions that a new round within teams asks about each person, such as whether they came to meetings. The answers suggest how to split the points. Leave them as they are to start with.
+
+Teachers can change them in each round. To change the words for the whole site, use Moodle\'s language customisation.';
 $string['settings_evidence_q'] = 'Weight of "{$a}"';
-$string['settings_evidence_q_desc'] = 'How much this question counts in the proposed split of a new round; 0 leaves the question out of new rounds. Rounds already made keep their own questions.';
+$string['settings_evidence_q_desc'] = 'How much this question counts in the split that is suggested to raters. 1 counts it like the others; 0 leaves the question out of new rounds.';
 $string['settings_evidence_tolerance'] = 'Tolerance of the proposed split';
-$string['settings_evidence_tolerance_desc'] = 'A rater whose points for a person differ from what their answers propose by more than this, in points per 100 of the total (scaled: 10 of 100 is 20 of 200), writes a line saying why. The default is 10.';
+$string['settings_evidence_tolerance_desc'] = 'How far a rater\'s points may be from what their own answers suggest before they must say why in one line. The default, 10 points of 100, suits most sites; a smaller number asks more often.';
 $string['settings_excusalmaxbytes'] = 'Largest file of a request';
-$string['settings_excusalmaxbytes_desc'] = 'The largest file a student may add to a request for an extension or to be excused. One document or image only; it is always downloaded, never shown in the browser. The site\'s and the course\'s upload limits still apply: a larger size here never lets a student add a file larger than they allow. "Site upload limit" sets no size of the activity\'s own, as Moodle\'s own activities do: the site\'s and the course\'s limits then decide, and someone allowed to ignore file size limits is not limited.';
+$string['settings_excusalmaxbytes_desc'] = 'The largest file a student can add to a request for more time or to be excused. The default, 10 MB, is enough for a scan or a photograph.
+
+It is always one document or image, and it is downloaded, never opened in the browser. "Site upload limit" leaves the size to your site\'s and the course\'s own limits, which hold in any case.';
 $string['settings_finalreleasedays'] = 'Days to the final release date';
-$string['settings_finalreleasedays_desc'] = 'A new activity\'s final release date is this many days after today, at the end of that day (from 1 to 3650). Teachers change it in the activity form.';
+$string['settings_finalreleasedays_desc'] = 'How many days from today a new activity\'s final release date is set. Teachers can change it in the activity form. Make it at least as long as your usual term.';
 $string['settings_foureyes'] = 'Four-eyes rule';
-$string['settings_foureyes_desc'] = 'When on, every change of a result is a proposal that someone other than its proposer must approve, also a change made by a teacher who may approve changes. When off (the default), such a teacher\'s own change takes effect at once, and the proposals of teachers who may only propose wait for them.';
+$string['settings_foureyes_desc'] = 'Whether a second teacher must approve every change of a result, even one made by a teacher who may approve changes. Leave it off unless your rules ask for it: a course with one teacher could then change nothing.';
 $string['settings_gates'] = 'Give to get';
-$string['settings_gates_desc'] = 'What students do not see until they submit their own ratings. At the final release date every grade gate opens, so no grade is held back for ever.';
-$string['settings_gatesafterrelease'] = 'Keep the feedback and results gates after the final release date';
-$string['settings_gatesafterrelease_desc'] = 'Unticked (the default), every gate opens at the final release date. Ticked, a student who never submitted still does not see the comments they received or their results after that date; their grade is shown in any case.';
+$string['settings_gates_desc'] = 'What students cannot see until they have submitted their own ratings. Each round\'s settings decide; at the final release date every grade is shown.';
+$string['settings_gatesafterrelease'] = 'After the final release date, keep comments and results from students who did not submit';
+$string['settings_gatesafterrelease_desc'] = 'Leave it off to show everything at the final release date. On: a student who never rated still does not see their comments and results after that date, only their grade.';
 $string['settings_integrity'] = 'Integrity checks';
 $string['settings_integrity_blocs'] = 'Blocs';
-$string['settings_integrity_blocs_desc'] = 'Flags raters of the same team whose lists are near-identical, far closer than the round\'s raters usually are, and who together see the people outside their group unlike the card\'s other raters (at least half the least difference of favour, a whole one for two raters): two raters a warning, three or more high. A group that agrees with the others is honest agreement. The group must be fewer than the other raters, and those at least two independent voices; otherwise (all the raters but one, say) the check cannot tell whether the group copied a list or the others are out of line, and gives a note naming nobody. A whole team that agrees is left to the check of identical orders.';
+$string['settings_integrity_blocs_desc'] = 'Finds team-mates whose ratings are nearly the same as each other\'s and unlike everyone else\'s, as if they had agreed on them. Leave it on unless students are meant to rate together.
+
+Teachers see who they are: a warning for two people, high for three or more. If only one rater is outside the group, nobody can tell who is right, and teachers get a note that names nobody.';
 $string['settings_integrity_blocs_share'] = 'Blocs: share of the usual difference';
-$string['settings_integrity_blocs_share_desc'] = 'Two raters count as near-identical only when their difference is at most this share, in per cent, of the round\'s median difference between raters (default 25), so a round where everyone agrees closely has no bloc.';
+$string['settings_integrity_blocs_share_desc'] = 'How much closer than usual two lists must be to count as "nearly the same", in % of the usual distance between two raters of the round. The default is 25; a smaller number flags fewer people.';
 $string['settings_integrity_blocs_tolerance'] = 'Blocs: tolerance';
-$string['settings_integrity_blocs_tolerance_desc'] = 'The largest mean difference of two raters\' relative scores (1 is an equal share) that counts as near-identical (default 0.05).';
+$string['settings_integrity_blocs_tolerance_desc'] = 'How far apart two raters\' lists may be on average and still count as "nearly the same". 1 stands for an equal share. The default is 0.05; a smaller number flags fewer people.';
 $string['settings_integrity_consensus'] = 'Raters who disagree with their team';
-$string['settings_integrity_consensus_desc'] = 'Compares each rater\'s order with the shared order of the team\'s other raters (the mean of their ratings) using Kendall\'s tau, and the team\'s overall agreement using Kendall\'s W. A rater is compared only with at least two other raters; over three people the flag is a note, from four people a warning. Each rater\'s reliability score is kept with the flag for the teacher.';
+$string['settings_integrity_consensus_desc'] = 'Finds a rater whose order is quite different from what the rest of the team thinks. Leave it on unless teachers get too many flags; a lower limit below also helps.
+
+Teachers get a warning, or a note when there are only three people to compare. Such a rater can also be the honest one: the flag asks teachers to look.';
 $string['settings_integrity_consensus_tau'] = 'Flag a rater below this agreement';
-$string['settings_integrity_consensus_tau_desc'] = 'A rater whose order agrees with the team\'s shared order less than this (Kendall\'s tau, from -1 to 1) is flagged as a warning. Default -0.2: the rater ranks the team nearly the other way round.';
+$string['settings_integrity_consensus_tau_desc'] = 'How far a rater must be from the rest of the team to be flagged, from 1 (the same order) to -1 (the order turned round). The default is -0.2. A higher number flags more raters.';
 $string['settings_integrity_consensus_w'] = 'Note a team below this agreement';
-$string['settings_integrity_consensus_w_desc'] = 'A team whose raters agree with each other less than this (Kendall\'s W, from 0 to 1) gets a note. Default 0.2.';
-$string['settings_integrity_desc'] = 'After a round closes, these checks look for signs of collusion or careless rating in each team and flag what they find for a teacher\'s look on the review page. A flag never changes a grade: the teacher decides, for example by dismissing it with a note or by proposing to leave a rater\'s ratings out. Each check can be turned off, and its thresholds changed.';
+$string['settings_integrity_consensus_w_desc'] = 'How little a whole team must agree before teachers get a note, from 1 (all the same order) to 0 (no agreement). The default is 0.2. A higher number flags more teams.';
+$string['settings_integrity_desc'] = 'After a round closes, these checks look for signs that raters were careless or had agreed on their ratings. Leave them on unless teachers find one of them of no use.
+
+The numbers beside each check make it stricter or milder. Teachers see what the checks find as flags on the review page. A flag never changes a grade: a teacher decides.';
 $string['settings_integrity_evidence'] = 'Answers and nominations against points';
-$string['settings_integrity_evidence_desc'] = 'Notes a rater whose points differ from what their own evidence answers proposed beyond the tolerance (with their reasons); warns of a rater who named someone "contributed most" and gave them less than an equal share, and of a person most often named "contributed most" whom the team\'s ratings put below an equal share.';
+$string['settings_integrity_evidence_desc'] = 'Finds raters whose points do not fit their own answers to the evidence questions. Leave it on: it does nothing in rounds that do not ask them.
+
+Teachers read what the rater wrote about it beside the flag and on the review page. A warning also comes when a rater names someone as contributing most and gives them less than an equal share.';
 $string['settings_integrity_favour'] = 'Favour';
-$string['settings_integrity_favour_desc'] = 'Flags a rater who put a person far above the other raters\' view of that person and singled the person out in their own list: one way a warning, both ways (mutual favour, also between two teams that review each other) high. Close marks for friends. Points are compared in equal shares, a scale in steps (less the rater\'s own leniency), an order in places (at least two). A rater is named only when at least two other raters, two independent voices, compared the person with the rest of the rater\'s list and still do with any one of them left out; identical even splits are one voice, and so are copies of one list by reviewers of one team. Where the ratings cannot tell who is out of line (a team of three, where nobody else rates the same two people; an order in a team of four, where one rater orders each pair; two groups whose ratings explain each other away) the card gets one note naming nobody.';
+$string['settings_integrity_favour_desc'] = 'Finds a rater who gives one person far more than the other raters do, as friends may. Leave it on unless teachers get too many flags; a larger limit below also helps.
+
+Teachers get a warning; if the two favour each other, the flag is high. A rater is named only when at least two others disagree and did not copy each other. Where nobody can tell, as in a team of three, teachers get a note that names nobody.';
 $string['settings_integrity_favour_residual'] = 'Favour: least difference';
-$string['settings_integrity_favour_residual_desc'] = 'The least difference from the other raters\' view, as a share of an equal share, for points to count as favour (default 0.4: 40 per cent of an equal share, for example 10 points more of 100 shared among four people). On a scale the same share of its steps, at least two steps; in an order two places.';
+$string['settings_integrity_favour_residual_desc'] = 'How much more than the other raters someone must give a person to be flagged. The default is 0.4 of an equal share: 10 points, when 100 points are shared among four people. A larger number flags fewer raters.';
 $string['settings_integrity_flatshares'] = 'Equal and near-equal shares';
-$string['settings_integrity_flatshares_desc'] = 'Warns of a rater who gives everyone (nearly) the same, and flags as high a team where most raters do. Uses the round\'s own near-equal threshold when its method has one (points), else the site\'s below.';
+$string['settings_integrity_flatshares_desc'] = 'Finds raters who give everyone the same, or nearly. Leave it on: it is the most common way to avoid a judgement, and teachers can hold back a team\'s results because of it.
+
+Teachers get a warning for one rater, and a high flag when most of a team or its lead does it. A rater who never submits counts too, if the activity counts silent raters as equal shares. Rounds made before release 1.0.5 leave out these and the leads.';
 $string['settings_integrity_flatshares_spread'] = 'Equal shares: near-equal threshold';
-$string['settings_integrity_flatshares_spread_desc'] = 'For methods without a threshold of their own: the largest spread, in points per 100, of a list that counts as (nearly) equal (default 5).';
+$string['settings_integrity_flatshares_spread_desc'] = 'How close a list must be to count as "nearly the same", for orders and scales: points between the highest and the lowest, of 100. The default is 5. Raters are asked "Is that what happened?" at the same limit.';
 $string['settings_integrity_flatshares_team'] = 'Equal shares: share of a team';
-$string['settings_integrity_flatshares_team_desc'] = 'The share of a team\'s raters, in per cent, who give (nearly) equal shares for the team to be flagged (default 60).';
+$string['settings_integrity_flatshares_team_desc'] = 'How many of a team\'s raters must give everyone the same before the whole team is flagged, in %. The default is 60.';
 $string['settings_integrity_identical'] = 'Teams with identical orders';
-$string['settings_integrity_identical_desc'] = 'Flags a team when every rater gave the same order of the others, apart from where each rater would stand: a sign the team agreed its order beforehand. High severity.';
+$string['settings_integrity_identical_desc'] = 'Finds a team in which every rater gave the same order: a sign that they agreed on it. Leave it on; a good team can also agree honestly, and a teacher decides. The flag is high.';
 $string['settings_integrity_identical_raters'] = 'Raters needed';
-$string['settings_integrity_identical_raters_desc'] = 'The fewest raters a team needs before identical orders are flagged. Default 3.';
+$string['settings_integrity_identical_raters_desc'] = 'How many raters a team needs before the same order counts as a sign. The default is 3: two people can easily agree by chance.';
 $string['settings_integrity_insideoutside'] = 'Inside and outside views that disagree';
-$string['settings_integrity_insideoutside_desc'] = 'For people rated both within their team and by other teams, compares the two views: across the team (Spearman\'s rho) and person by person (the gap between the two scores, each from 0 to 1).';
+$string['settings_integrity_insideoutside_desc'] = 'Compares what a team says about its people with what other teams say. Leave it on: it does nothing without a round within teams and one across teams.
+
+Teachers get a warning when the two differ a lot. It can mean that a team hides something, or that others did not see the work.';
 $string['settings_integrity_insideoutside_gap'] = 'Flag a person with a gap above';
-$string['settings_integrity_insideoutside_gap_desc'] = 'A person whose within-team and cross-team scores differ by more than this (0 to 1) is flagged as a warning. Default 0.5.';
+$string['settings_integrity_insideoutside_gap_desc'] = 'How far apart a person\'s two results must be to be flagged, from 0 to 1. The default, 0.5, is half of the whole range. A smaller number flags more people.';
 $string['settings_integrity_insideoutside_rho'] = 'Flag a team below this agreement';
-$string['settings_integrity_insideoutside_rho_desc'] = 'A team whose within-team and cross-team orders agree less than this (Spearman\'s rho, from -1 to 1) is flagged as a warning. Default 0: the two views point in opposite directions.';
+$string['settings_integrity_insideoutside_rho_desc'] = 'How little the two orders of a team must agree to be flagged, from 1 (the same) to -1 (turned round). The default is 0. A higher number flags more teams.';
 $string['settings_integrity_patterns'] = 'Patterns across rounds';
-$string['settings_integrity_patterns_desc'] = 'Flags a rater who gives everyone (nearly) the same in every round they rate, and favour found again between the same two people in several rounds, within teams and across teams.';
+$string['settings_integrity_patterns_desc'] = 'Finds what happens again and again: a rater who gives everyone the same in every round, or two people who favour each other in several rounds. Leave it on: it matters only in activities with several rounds.';
 $string['settings_integrity_patterns_rounds'] = 'Patterns: rounds';
-$string['settings_integrity_patterns_rounds_desc'] = 'How many rounds a pattern must be found in (default 2).';
+$string['settings_integrity_patterns_rounds_desc'] = 'In how many rounds it must happen before it is flagged. The default is 2.';
 $string['settings_integrity_reciprocity'] = 'Pairs who put each other first';
-$string['settings_integrity_reciprocity_desc'] = 'Flags two people of a team who each placed the other at the top, counted across the activity\'s rounds so far: a note the first time, a warning from the number of rounds below.';
+$string['settings_integrity_reciprocity_desc'] = 'Finds two team-mates who each put the other first. Leave it on: once is only a note to teachers, since both may deserve it; after several rounds it becomes a warning.';
 $string['settings_integrity_reciprocity_rounds'] = 'Warn from this many rounds';
-$string['settings_integrity_reciprocity_rounds_desc'] = 'In how many rounds a pair must have put each other first before the flag becomes a warning. Default 2.';
+$string['settings_integrity_reciprocity_rounds_desc'] = 'After how many rounds the note becomes a warning. The default is 2.';
 $string['settings_integrity_scapegoat'] = 'A group marking one person down';
-$string['settings_integrity_scapegoat_desc'] = 'Flags as high two or more raters who rate a person far below that person\'s other raters, when they are fewer than the raters above them and those are at least two independent voices: a group of two from a person with five raters (a team of six), a group of three from seven. With as many or more below, the ratings cannot tell a group marking an ordinary member down from an honest majority and friends of a member who did little, so the card gets a note naming nobody. A flat list marks nobody down.';
+$string['settings_integrity_scapegoat_desc'] = 'Finds two or more raters who give one person far less than the others do, as a group may that is against someone. Leave it on: it protects the weakest. Teachers get a high flag.
+
+The group must be the smaller part: two against three in a team of six, for example. If as many or more give little, the person may really have done little, and teachers get a note that names nobody.';
 $string['settings_integrity_scapegoat_gap'] = 'Marking down: gap';
-$string['settings_integrity_scapegoat_gap_desc'] = 'The least difference between the mean of the higher and the lower group of a person\'s raters, as a share of an equal share for points (default 0.4); on a scale the same share of its steps, at least two steps; in an order two places.';
+$string['settings_integrity_scapegoat_gap_desc'] = 'How far below the other raters the group must be to be flagged. The default is 0.4 of an equal share: 10 points, when 100 points are shared among four people. A larger number flags fewer groups.';
 $string['settings_integrity_textsimilarity'] = 'Copied justifications';
-$string['settings_integrity_textsimilarity_desc'] = 'Compares the justifications different raters wrote about the same person (the share of three-letter sequences they have in common) and flags pairs that are nearly the same, as a warning.';
+$string['settings_integrity_textsimilarity_desc'] = 'Finds nearly the same reasons written by different raters about one person. Leave it on: teachers get a warning, since one may have copied the other.';
 $string['settings_integrity_textsimilarity_min'] = 'Flag from this similarity';
-$string['settings_integrity_textsimilarity_min_desc'] = 'How alike two justifications must be to be flagged, from 0 to 1. Default 0.8.';
+$string['settings_integrity_textsimilarity_min_desc'] = 'How alike two texts must be, from 0 to 1. The default is 0.8: small changes do not hide a copy. A smaller number flags more texts.';
 $string['settings_integrity_timing'] = 'Submissions at the same moment';
-$string['settings_integrity_timing_desc'] = 'Notes a team when several of its members submitted within a short time of each other: a possible sign of rating together. In a round rated across teams the raters\' own team is meant, and each cluster is noted once.';
+$string['settings_integrity_timing_desc'] = 'Finds team-mates who submitted within a short time of each other, and may have rated together. Leave it on, unless your classes rate in one room at the same time. Teachers only get a note.';
 $string['settings_integrity_timing_members'] = 'Members needed';
-$string['settings_integrity_timing_members_desc'] = 'How many members of a team must submit within the time below to be noted. Default 3.';
+$string['settings_integrity_timing_members_desc'] = 'How many people of a team must submit within that time. The default is 3.';
 $string['settings_integrity_timing_seconds'] = 'Within seconds';
-$string['settings_integrity_timing_seconds_desc'] = 'The time, in seconds, within which those submissions fall. Default 120.';
+$string['settings_integrity_timing_seconds_desc'] = 'How short the time must be, in seconds. The default is 120.';
+$string['settings_integrity_turns'] = 'Turns at the top';
+$string['settings_integrity_turns_desc'] = 'Finds a team in which every rater names a clear first, but each a different one, so that everyone ends with an equal share. Leave it on: they may have agreed to take turns, and teachers get a warning.
+
+In a team of three, or a class of one team, nothing can be compared: teachers then read a note that asks for no decision.
+
+It works in rounds made since release 1.0.5.';
+$string['settings_integrity_turns_distance'] = 'Turns at the top: distance from an equal share';
+$string['settings_integrity_turns_distance_desc'] = 'How close to an equal share everyone in the team must end. The default, 0.05, means within 5% of it. A larger number flags more teams.';
+$string['settings_integrity_turns_usual'] = 'Turns at the top: more than usual';
+$string['settings_integrity_turns_usual_desc'] = 'How much more than in other teams the raters must disagree. 1, the default, means more than is usual in the round; 2 means twice as much, and flags fewer teams; 0 does not compare.';
 $string['settings_maxbytes_abovelimit'] = '{$a} (the site\'s own upload limit still applies)';
 $string['settings_maxratingsperrater'] = 'Most ratings per rater';
-$string['settings_maxratingsperrater_desc'] = 'The allocation check warns when a rater has more people to rate than this (overload). The default is 25.';
+$string['settings_maxratingsperrater_desc'] = 'How many people one rater can have on their list before teachers see a warning in the preview of the round. The default is 25. More than that is a lot to do well.';
 $string['settings_moderation'] = 'Moderation of comments';
-$string['settings_moderation_desc'] = 'Teachers look through the comments raters wrote before the person rated sees them: they approve a comment or withhold it with a note. Comments with the words below are marked in the list.';
+$string['settings_moderation_desc'] = 'Teachers can approve a comment or withhold it, with a note, before students read it. These words help them to find the comments to look at first.';
 $string['settings_moderationcensor'] = 'Use the censor filter\'s words too';
-$string['settings_moderationcensor_desc'] = 'Marks comments with the words of the word censorship filter as well, when that filter is installed on the site (it is not part of standard Moodle 4.5 and later).';
+$string['settings_moderationcensor_desc'] = 'Whether comments with the words of Moodle\'s word censorship filter are marked too. It does something only if that filter is installed.';
 $string['settings_moderationwords'] = 'Words to mark';
-$string['settings_moderationwords_desc'] = 'Words or phrases, separated by commas or one on each line. A comment containing one is marked for a teacher\'s look; matching ignores capitals.';
+$string['settings_moderationwords_desc'] = 'Words that a teacher should look at, separated by commas or one on each line. Leave it empty to mark nothing.
+
+A comment with one of them is marked for teachers, and nothing else happens to it. Capitals make no difference.';
 $string['settings_onbehalf'] = 'Entries on a student\'s behalf';
-$string['settings_onbehalf_desc'] = 'The scripts cli/rating.php and cli/statement.php enter ratings and contribution statements as a named student, for example from a student\'s paper form. Every such entry is recorded with who entered it, when, why and the evidence; it counts at once, the student is told and may dispute it.';
+$string['settings_onbehalf_desc'] = 'Whether someone with access to the server can enter ratings or a contribution statement for a student, for example from a paper form. Leave it off unless you need it.
+
+Each entry is recorded with who made it and why. The student is told at once and can dispute it, and teachers see both.';
 $string['settings_onbehalfenabled'] = 'Entries on a student\'s behalf from the command line';
-$string['settings_onbehalfenabled_desc'] = 'Off by default. While it is off, cli/rating.php and cli/statement.php refuse every action. When it is on, the operator must also hold the capability mod/contribution:enteronbehalf in the activity, which no role holds until an administrator gives it.';
+$string['settings_onbehalfenabled_desc'] = 'Off is the default: nobody can do it. When it is on, the person also needs the permission mod/contribution:enteronbehalf, which no role has until you give it.';
 $string['settings_onbehalfevidence'] = 'Evidence file of an entry on a student\'s behalf';
-$string['settings_onbehalfevidence_desc'] = 'Required (the default): every entry needs --evidence, a document or image such as a scan of the student\'s own paper entry or signed request. Optional: the evidence may be left out; when it is given, it is checked and kept the same way.';
+$string['settings_onbehalfevidence_desc'] = 'Whether a file is needed as proof, such as a scan of the student\'s signed form. Leave it at "Required": the file settles a dispute.';
 $string['settings_onbehalfshowname'] = 'Show who entered it';
-$string['settings_onbehalfshowname_desc'] = 'Who sees the name of the person who made an entry on a student\'s behalf. To the student and to staff (the default), or to staff only: the student then reads "a member of staff". Staff always see the name.';
+$string['settings_onbehalfshowname_desc'] = 'Whether the student sees who made the entry. Leave it at both unless staff need to be protected: the student then reads "a member of staff".';
 $string['settings_policies'] = 'Participation policies';
-$string['settings_policies_desc'] = 'The values each participation policy copies into a round when a teacher chooses it. Changing them here changes what choosing the policy fills in from now on; rounds already made keep their values.';
-$string['settings_policy_gentle_desc'] = 'Reminders and the feedback gate only.';
-$string['settings_policy_standard_desc'] = 'The default for new activities: feedback and results gates, a small late penalty and a penalty for missing a round.';
-$string['settings_policy_strict_desc'] = 'All three gates, larger penalties, a partial penalty for a failed quality check, and the teacher decides when too few people rated someone.';
+$string['settings_policies_desc'] = 'What the three choices "Gentle", "Standard" and "Strict" put into a round. Teachers choose one in the activity form. A change here is for later choices; rounds already made keep their values.';
+$string['settings_policy_gentle_desc'] = 'No penalties. Students see the comments about them once they have rated. It suits a first try, or feedback without a grade.';
+$string['settings_policy_standard_desc'] = 'What new activities start with. Students see comments and results once they have rated. Being late costs a little, missing a round more.';
+$string['settings_policy_strict_desc'] = 'Students see comments, results and grade only once they have rated. Being late or missing a round costs more, and so do ratings that look rushed. It suits classes in which many did not rate before.
+
+Teachers decide when too few people rated someone.';
 $string['settings_presets'] = 'Rule presets';
-$string['settings_presets_desc'] = 'The ready-made sets of rules teachers can choose in the round form.';
+$string['settings_presets_desc'] = 'Ready-made rules for who rates whom, which teachers choose in a round.';
 $string['settings_presetsenabled'] = 'Built-in presets offered';
-$string['settings_presetsenabled_desc'] = 'Untick a preset to stop offering it in new rounds; a new round then starts with the next preset offered for its type, or, when its type has none left, with its type\'s usual rules marked Custom. Rounds that already use a preset keep it and its rules.';
+$string['settings_presetsenabled_desc'] = 'Which presets teachers can choose in a new round. Untick those that would confuse them. Rounds that use one keep it. A new round starts with the next one offered for its type.';
 $string['settings_quality'] = 'Quality check';
 $string['settings_quality_copypaste'] = 'Look for copied justifications';
-$string['settings_quality_copypaste_desc'] = 'A reason is given when two or more of a rater\'s justifications are nearly the same.';
-$string['settings_quality_desc'] = 'The check of a submission that looks rushed or copied, on submit and when the round closes. Two or more reasons make it fail; what follows is the round\'s quality setting (flag for the teacher, a partial penalty, or treat as missed).';
+$string['settings_quality_copypaste_desc'] = 'A sign when a rater wrote nearly the same reason for two or more people. Leave it on.';
+$string['settings_quality_desc'] = 'Looks for ratings that seem rushed or copied. Two of the signs below must come together. Leave all of them on unless one does not fit how your students work.
+
+Teachers then see a flag, and each round\'s settings say whether the rater also loses something.';
 $string['settings_quality_repeatpattern'] = 'Look for the same pattern in every round';
-$string['settings_quality_repeatpattern_desc'] = 'A reason is given when a rater placed the people in the same pattern, by the order they were shown in, in every round of the activity so far (at least two).';
+$string['settings_quality_repeatpattern_desc'] = 'A sign when a rater\'s list has the same pattern in every round so far, for example always from top to bottom. Leave it on.';
 $string['settings_quality_similarity'] = 'Similarity of copied justifications';
-$string['settings_quality_similarity_desc'] = 'From 0 to 1: how alike two justifications must be (by their groups of three letters) to count as copies. The default is 0.9.';
+$string['settings_quality_similarity_desc'] = 'How alike two reasons must be to count as copied, from 0 to 1. The default is 0.9. A smaller number finds more.';
 $string['settings_quality_toofast'] = 'Look for submissions made too fast';
-$string['settings_quality_toofast_desc'] = 'A reason is given when the rating page was active for less than the seconds below for each person rated.';
+$string['settings_quality_toofast_desc'] = 'A sign when the rater had the page open for only a few seconds for each person. Leave it on, unless your students decide on paper and only type the result.';
 $string['settings_quality_toofastseconds'] = 'Seconds per person';
-$string['settings_quality_toofastseconds_desc'] = 'Below this many seconds of activity per person rated, a submission counts as too fast. The default is 8.';
+$string['settings_quality_toofastseconds_desc'] = 'How many seconds for each person are too few. The default is 8.';
 $string['settings_quality_unchanged'] = 'Look for an order never changed';
-$string['settings_quality_unchanged_desc'] = 'A reason is given when the rater never changed the order the people were shown in.';
+$string['settings_quality_unchanged_desc'] = 'A sign when the rater left the people in the order in which they were first shown. Leave it on: on its own it does nothing.';
 $string['settings_quality_unchangedmin'] = 'Fewest people for an unchanged order';
-$string['settings_quality_unchangedmin_desc'] = 'An unchanged order counts only in a list of at least this many people. The default is 3.';
+$string['settings_quality_unchangedmin_desc'] = 'How many people a list needs before an unchanged order counts. The default is 3: with two it happens by chance.';
 $string['settings_review'] = 'Changes of results';
-$string['settings_review_desc'] = 'Teachers who may only propose changes of a result (adjusting a factor, setting a grade, leaving a rating out) make proposals; a teacher who may approve changes approves or rejects them, and every step is recorded with its reason.';
+$string['settings_review_desc'] = 'Who decides about changes of results. Teachers without the permission to approve can only propose a change; another teacher then approves or rejects it. Every step is recorded.';
 $string['settings_rounddefaults'] = 'Round defaults';
-$string['settings_rounddefaults_desc'] = 'The values a new round starts with. "Locked" fixes a value so teachers cannot change it in the round form, in every round not yet opened; "Advanced" puts the field behind "Show more". A value no round could be saved with is refused here. A round type may start with its own value for a field that is not locked (cross-team rounds allow "couldn\'t observe" once). Participation fields come from the activity\'s participation policy. The two delays place a new round\'s dates; they have no field of their own in the round form.';
+$string['settings_rounddefaults_desc'] = 'What a new round starts with. Teachers can change it all in the round, unless you lock a setting. Rounds that have opened stay as they are.
+
+Locked: teachers cannot change it, also not in rounds that have not opened yet. Advanced: they find it behind "Show more". Penalties and what stays hidden come from the policies further down. A round between teams starts with one "Couldn\'t observe" for each rater, whatever is set here, unless you lock that.';
 $string['settings_statementmaxchars'] = 'Longest contribution statement';
-$string['settings_statementmaxchars_desc'] = 'The most characters a contribution statement may have, counted without formatting. The default is 2000.';
+$string['settings_statementmaxchars_desc'] = 'How long a student\'s contribution statement can be, in characters. The default, 2000, is about one page.';
 $string['setupnotice_manager'] = 'This activity has no rounds yet, so students cannot take part. Add a round to set it up.';
 $string['setupnotice_nogrouping'] = 'No team grouping is chosen yet, so rounds have no teams and cannot open. Choose one in the activity\'s settings.';
 $string['setupnotice_student'] = 'This activity is not open yet.';
 $string['show360'] = 'Show the 360° comparison';
-$string['show360_help'] = 'Whether a student\'s results page shows a small bar chart with a bar for each round, setting where they placed themselves beside where their team, their team lead and the other teams placed them, on a scale from 0 to 1. It appears when at least two of these views can be compared, for the rounds whose results the student may see. A round where the student had too few ratings has no bar, and neither has a round that a review panel rated.';
+$string['show360_help'] = 'Whether students see a small chart of how they see their work beside how their team, their team lead and other teams see it. It is worth having in an activity with a self-placement round.
+
+It appears when the student may see at least two of these views. A round in which too few people rated the student is left out.';
 $string['showbreakdown'] = 'Show the grade breakdown';
-$string['showbreakdown_help'] = 'Whether a student\'s results page shows how their grade was worked out, line by line: the team grade, the contribution factor, the grade before penalties, each penalty with its reason, the grade floor when it was used, and the final grade. It appears only once the student\'s results and grade may both be seen (their results gate and grade gate open).';
+$string['showbreakdown_help'] = 'Whether students see how their own grade was worked out, step by step. Leave it on: it answers most questions before they are asked.
+
+They see it after the release, unless their results or their grade stay hidden because they have not rated.';
 $string['showdistribution'] = 'Show students where they stand';
-$string['showdistribution_help'] = 'On: after release, students see their own factor marked on a histogram of the class\'s factors, with a plain explanation of its shape; never another student\'s value. Hidden when fewer people than the site\'s minimum (10 by default) have a factor. Off by default.';
+$string['showdistribution_help'] = 'Whether students see where their factor lies among those of the whole class. Off is the default: for some students the comparison is hard to read.
+
+They never see anyone else\'s factor, and nothing is shown in a class of fewer than 10 unless your administrator changed that number.';
 $string['showoutcomes'] = 'Show the outcomes to students';
-$string['showoutcomes_help'] = 'Whether students see the outcomes this round and its criteria are tagged with: on the rating page beside the round and each criterion, and on their results. Off by default.';
+$string['showoutcomes_help'] = 'Whether students see which learning outcomes this round is about, while they rate and with their results. Off is the default.';
 $string['showposition'] = 'Show position with comments';
-$string['showposition_help'] = 'Shows the person rated where each comment\'s author placed them. Off by default, so comments cannot be traced back through their position.';
+$string['showposition_help'] = 'Whether the person rated sees where the writer of each comment placed them. Leave it off: it can tell them who wrote what.';
 $string['statement'] = 'Contribution statement';
-$string['statement_help'] = 'What you did in your team\'s work, for the students of other teams who rate you in a cross-team round. They see it beside your alias. Leave out your name.';
+$string['statement_help'] = 'What you did in your team\'s work. People from other teams read it before they rate you. They do not see your name, so leave it out.';
 $string['statement_link'] = 'Your contribution statement';
 $string['statement_save'] = 'Save statement';
 $string['statement_saved'] = 'Your contribution statement is saved.';
@@ -3066,6 +3528,14 @@ $string['status_released'] = 'Released';
 $string['status_review'] = 'In review';
 $string['status_scheduled'] = 'Ready';
 $string['statuschips'] = 'Status';
+$string['strictercount_changes'] = 'The results of {$a} people would change:';
+$string['strictercount_changes_one'] = 'The result of 1 person would change:';
+$string['strictercount_from'] = '{$a->before} to {$a->after}';
+$string['strictercount_intro'] = 'With the stricter count only the raters who really submitted count towards the minimum number of raters. A student with fewer of them gets what the round gives when there are too few ratings. Where enough people rated, nothing changes: team-mates who did not rate still count as equal shares.';
+$string['strictercount_nochange'] = 'Nobody\'s result would change.';
+$string['strictercount_note'] = 'This round was released counting team-mates who did not rate towards the minimum number of raters. A student rated by one person can work out what that person gave.';
+$string['strictercount_round'] = 'Factor in this round';
+$string['strictercount_use'] = 'Use the stricter count';
 $string['submission_draft'] = 'Draft saved';
 $string['submission_excused'] = 'Excused';
 $string['submission_excusedsubmitted'] = 'Excused (ratings submitted)';
@@ -3077,7 +3547,14 @@ $string['submission_notrequired'] = 'Not required';
 $string['submission_notstarted'] = 'Not started';
 $string['submission_submitted'] = 'Submitted';
 $string['subnet'] = 'Required network address';
-$string['subnet_help'] = 'Leave it empty to let students rate from anywhere. To let them rate only from some networks, give their addresses, separated by commas, as Moodle\'s quizzes take them: a full address (192.168.10.1 or 2001:db8::1), the beginning of addresses (192.168 or 192.168.), a range of the last part (192.168.10.1-50) or a block (192.168.0.0/16 or 2001:db8::/32). A student outside it can open the activity but cannot rate in this round, nor write the contribution statement while they can rate in a cross-team round that has one; teachers and the command line are not restricted. The addresses are never shown to students on the activity\'s pages. Overrides can give a student or a team another list, or none.';
+$string['subnet_help'] = 'Leave this empty to let students rate from anywhere. To let them rate only in a laboratory, for example, type its network addresses, separated by commas; your administrator knows them.
+
+* One address: 192.168.10.1
+* All that begin with: 192.168.
+* A range: 192.168.10.1-50
+* A block: 192.168.0.0/16
+
+Elsewhere a student can open the activity but cannot rate, nor write the statement that other teams read before such a round. Teachers are not limited. An override can let one student or team rate from somewhere else.';
 $string['subplugintype_contributioncalc'] = 'Calculator';
 $string['subplugintype_contributioncalc_plural'] = 'Calculators';
 $string['subplugintype_contributionrank'] = 'Ranking method';
@@ -3089,13 +3566,15 @@ $string['summary_perrater'] = 'Ratings per rater (min / median / max)';
 $string['summary_required'] = 'Required pairs';
 $string['tags'] = 'Outcomes';
 $string['tags_add'] = 'Add an outcome';
-$string['tags_add_help'] = 'Choose an outcome of the course\'s curriculum and, if you want, its share of the item\'s marks in %. Left blank, the outcomes of one kind share what is left equally.';
+$string['tags_add_help'] = 'An outcome of the course\'s curriculum that this round or criterion gives evidence for. The share is optional; outcomes without one share equally what is left.';
 $string['tags_changed'] = 'The wording of {$a} tags changed in the curriculum the course follows now: check that each still fits, and save to confirm it. Until then they are left out of the evidence.';
 $string['tags_follows'] = 'The course follows {$a->name} (revision {$a->revision}).';
 $string['tags_item_criterion'] = 'Criterion: {$a}';
 $string['tags_item_round'] = 'The round as a whole: {$a}';
 $string['tags_keep'] = 'Keep';
-$string['tags_keep_help'] = 'Untick Keep to take this outcome away from the item when you save. The share is the outcome\'s part of the item\'s marks in %; left blank, the outcomes of one kind share what is left equally. A tag marked "changed" moved to a newer curriculum where its code has other wording: saving confirms it; until then it gives no evidence.';
+$string['tags_keep_help'] = 'Untick this to take the outcome away when you save.
+
+The share is the outcome\'s part of the marks, in %; outcomes left blank share equally what is left. "Changed" means that a newer curriculum words the outcome differently: check that it still fits, and save.';
 $string['tags_locked'] = 'The results of this round are released: its tags are locked, and a change needs a reason, which is logged.';
 $string['tags_newerpublished'] = 'A newer revision of the course\'s syllabus record is published; the course still follows its own revision, and the tags follow the course.';
 $string['tags_none'] = 'This round has no outcome tags.';
@@ -3104,7 +3583,7 @@ $string['tags_norecord'] = 'This course follows no syllabus record of the curric
 $string['tags_nostore'] = 'No curriculum plugin is installed. Tags made before are kept and shown from their labels, and still count as evidence. New tags cannot be made.';
 $string['tags_outdated'] = '{$a} tags were made under an earlier revision of the course\'s curriculum. They are still valid in it; move them to the current curriculum when you are ready.';
 $string['tags_reason'] = 'Reason';
-$string['tags_reason_help'] = 'The round\'s results are released, so its tags are locked: say why you change them, at least 20 characters. The reason is logged.';
+$string['tags_reason_help'] = 'Why you change the outcomes after the release, in at least 20 characters. The reason is recorded.';
 $string['tags_remap'] = 'Move tags to the current curriculum';
 $string['tags_remap_confirm'] = 'Every outdated tag of this activity is moved to {$a->name} (revision {$a->revision}) by its code. A code with the same wording moves as it is; a code whose wording changed moves and waits for you to confirm it; a code the curriculum lacks is marked unresolved and left out of the evidence.';
 $string['tags_remapped'] = 'Tags moved: {$a->moved}; to be confirmed: {$a->changed}; unresolved: {$a->unresolved}.';
@@ -3127,6 +3606,7 @@ $string['task_completion_done'] = 'Completion states updated for {$a} people.';
 $string['task_integrity'] = 'Run the integrity checks of a round';
 $string['task_integrity_done'] = 'Integrity checks done: {$a} open flags.';
 $string['task_integrity_skipped'] = 'Integrity checks: the round is no longer finished, or is gone; no flags kept.';
+$string['task_integrity_waits'] = 'Integrity checks: this round hides its raters from teachers too, and somebody can still submit until {$a}. The checks run after that.';
 $string['task_openrounds'] = 'Open the rounds whose trigger has come';
 $string['task_openrounds_done'] = '{$a->opened} rounds opened, {$a->refused} could not open.';
 $string['task_recalculateuser'] = 'Contribution 360: work out some people\'s results again';
@@ -3136,7 +3616,7 @@ $string['task_released'] = '{$a} rounds released.';
 $string['task_releasedfinal'] = 'Final release dates: {$a->released} rounds released, {$a->refused} activities could not release (their teachers were told), {$a->unreviewed} activities released flagged results nobody had reviewed (their teachers were told).';
 $string['task_releasefollowup'] = 'Write the grades and send the notices of a Contribution 360 release';
 $string['task_releasefollowup_done'] = 'Grades written or cleared: {$a->grades}; students told: {$a->told}.';
-$string['task_releasegates'] = 'Contribution 360: open the grade gates at the final release date';
+$string['task_releasegates'] = 'Contribution 360: show every grade at the final release date';
 $string['task_releasegates_done'] = 'Grades shown: {$a}.';
 $string['task_sendonbehalfnotice'] = 'Tell a student about an entry made on their behalf';
 $string['task_sendonbehalfnotice_notsent'] = 'The student was not told: they no longer reach the activity, or their account is suspended or deleted.';
@@ -3151,6 +3631,7 @@ $string['teamdecision_done'] = '{$a->kind}: {$a->done} done; proposed for approv
 $string['teamdecision_factor'] = 'Factor';
 $string['teamdecision_flat'] = 'Split equally';
 $string['teamdecision_grade'] = 'Grade';
+$string['teamdecision_hidden'] = '{$a}: this round hides its raters from teachers too. So it adds nothing to the nominations or to "Split equally" here, and nobody\'s ratings can be given less weight in it: the change in the results would tell what one rater gave.';
 $string['teamdecision_marks'] = 'Teacher marks (out of {$a}; leave a member empty to keep their grade)';
 $string['teamdecision_members'] = 'The members of {$a}';
 $string['teamdecision_most'] = 'Named as most valuable';
@@ -3167,26 +3648,25 @@ $string['teamgrades_saved'] = 'Team grades saved. The results are worked out aga
 $string['teamgradesource'] = 'Team grade source';
 $string['teamgradesource_assign'] = 'Median of the team\'s grades in a linked activity';
 $string['teamgradesource_each'] = 'Each member\'s own grade in a linked activity';
-$string['teamgradesource_full'] = 'Full marks: the grade is the peer part alone';
-$string['teamgradesource_help'] = 'Where each person\'s team grade comes from. The contribution factor then raises or lowers it.
+$string['teamgradesource_full'] = 'Full marks: every team starts from the maximum grade';
+$string['teamgradesource_help'] = 'Where the team grade comes from, which the contribution factor then raises or lowers. "Enter in this activity" suits most classes.
 
-Enter in this activity: you type each team\'s grade on the results page.
-
-Median of the team\'s grades in a linked activity: the middle of the members\' grades there, for a group assignment that gives every member the same grade. When the grades differ, the median is used and the results are flagged.
-
-Each member\'s own grade in a linked activity: each person\'s own grade there, when members are graded one by one.
-
-Full marks: the team grade is this activity\'s maximum, so the grade is the maximum times the factor. With the factor limits 0 and 1 this is the peer part of a mark alone; the gradebook can then add it to a teacher\'s part kept in another activity.';
+* Enter in this activity: you type each team\'s grade on the results page.
+* Median of the team\'s grades: from a group assignment where every member has the same grade. If the grades differ, the middle one counts and the results are marked for you to look at.
+* Each member\'s own grade: from an activity where members are graded one by one.
+* Full marks: every team starts from the maximum, so the grade shows the contribution alone. You can add it to your own marks in the gradebook.';
 $string['teamgradesource_manual'] = 'Enter in this activity';
 $string['teamgrouping'] = 'Team grouping';
-$string['teamgrouping_help'] = 'The grouping whose groups are the project teams. A grouping must be chosen, so that section or tutorial groups never become teams by accident; only groups marked for participation count as teams. "Create teams..." makes a new grouping with its teams.';
+$string['teamgrouping_help'] = 'The grouping that holds your project teams. Every group in it that is marked for participation becomes a team, so keep section and tutorial groups out of it.
+
+"Create teams..." makes a new grouping with its teams.';
 $string['teamgrouping_none'] = 'This course has no grouping yet. Press "Create teams..." to make the teams and their grouping.';
 $string['teamgrouping_none_nomanage'] = 'This course has no grouping yet. Ask someone who manages the course\'s groups to make the teams and their grouping.';
 $string['teamlist'] = '{$a->count}: {$a->names}';
 $string['teamlist_more'] = '{$a->count}: {$a->names} and {$a->more} more';
 $string['teamlist_none'] = '-';
 $string['teampicker'] = 'Team';
-$string['teampicker_help'] = 'Type part of a team\'s name and choose the team. The matrix then shows who its members rate.';
+$string['teampicker_help'] = 'Type part of a team\'s name and choose it. The matrix then shows whom its members rate.';
 $string['teampicker_none'] = 'No team chosen';
 $string['teampicker_show'] = 'Show the matrix';
 $string['teams'] = 'Teams';
@@ -3220,10 +3700,11 @@ $string['template_confirmtitle_delete'] = 'Delete {$a}';
 $string['template_confirmtitle_share'] = 'Share {$a} with the site';
 $string['template_deleted'] = 'The template {$a} is deleted.';
 $string['template_description'] = 'Description';
-$string['template_description_help'] = 'What the template sets up and when to use it, in a sentence or two (plain text).';
+$string['template_description_help'] = 'What the template is for, in a sentence or two. Teachers read it when they choose.';
 $string['template_export'] = 'Export';
 $string['template_file'] = 'Template file (.json)';
-$string['template_file_help'] = 'A file exported from the templates page of a Moodle site with Contribution 360. It is checked before it is stored: a template that names a ranking method or a calculator this site does not have is refused, with its name.';
+$string['template_file_help'] = 'A file someone saved from the templates page of a Moodle site with Contribution 360. If your site lacks something the template needs, you are told what.';
+$string['template_filled'] = 'The form is filled from "{$a}". Check it, then save: saving makes its rounds.';
 $string['template_heading_import'] = 'Import a template';
 $string['template_heading_rename'] = 'Rename {$a}';
 $string['template_heading_save'] = 'Save this activity as a template';
@@ -3231,60 +3712,85 @@ $string['template_import'] = 'Import a template';
 $string['template_imported'] = 'The template {$a} is imported.';
 $string['template_level'] = 'Level';
 $string['template_level_course'] = 'This course';
-$string['template_level_help'] = 'A template of this course is offered in this course only. A site template is offered in every course of the site; saving, renaming or deleting one needs the permission to manage the site\'s templates.';
+$string['template_level_help'] = 'Who can use the template: only this course, or every course of the site. For the whole site you need a permission that administrators give.';
 $string['template_level_site'] = 'Site';
 $string['template_name'] = 'Name';
-$string['template_name_help'] = 'The name teachers see in the template lists. When you import a template, leave it empty to keep the name in the file.';
+$string['template_name_help'] = 'What teachers will see in the list. When you import a file, leave this empty to keep the name in it.';
 $string['template_none'] = 'No template';
 $string['template_none_yet'] = 'No templates yet. Save an activity\'s setup as a template, or import one.';
 $string['template_option_course'] = '{$a} (this course)';
+$string['template_option_setup'] = '{$a} (recommended)';
 $string['template_option_site'] = '{$a} (site)';
 $string['template_rename'] = 'Rename';
 $string['template_renamed'] = 'The template is now called {$a}.';
 $string['template_save'] = 'Save as template';
 $string['template_saved'] = 'The template {$a} is saved.';
+$string['template_setup_use'] = 'Use this set-up';
+$string['template_setups_intro'] = 'Set-ups to start from. "Use this set-up" fills this form. Nothing is saved until you save, and you can change anything before that or after.';
 $string['template_share'] = 'Share with the site';
 $string['template_shared'] = 'The template {$a} is shared with the site.';
 $string['template_shipped_full360'] = 'Full 360 (self + within + cross)';
-$string['template_shipped_full360_desc'] = 'Three rounds with the Standard participation policy: each person places themselves, rates their own team, and rates other teams.';
+$string['template_shipped_full360_desc'] = 'Three rounds: students rate themselves, then their own team, then other teams.';
+$string['template_shipped_setup_feedback'] = 'Feedback only, no effect on grades';
+$string['template_shipped_setup_feedback_desc'] = 'Students rate their own team-mates once and write what went well and what to improve.
+Nothing goes to the gradebook, and nobody loses marks for not rating.
+After the release students see how their team-mates rated them, and the comments.';
+$string['template_shipped_setup_reviews'] = 'With reviews by other teams';
+$string['template_shipped_setup_reviews_desc'] = 'Students rate their own team-mates, then other teams.
+The team-mates\' ratings shape 70% of the grade, the other teams\' reviews 30%.
+After the release students see both parts, and the comments.';
+$string['template_shipped_setup_simple'] = 'Simple: the team\'s mark shared by peer rating';
+$string['template_shipped_setup_simple_desc'] = 'Students rate their own team-mates once.
+Each student\'s grade is the team grade, raised or lowered by those ratings.
+After the release students see their grade, how it was worked out, and the comments.';
 $string['template_shipped_within'] = 'Within team, Standard';
-$string['template_shipped_within_desc'] = 'One round in which each person rates the members of their own team, with the Standard participation policy.';
+$string['template_shipped_within_desc'] = 'One round: students rate their own team-mates.';
 $string['template_shipped_withincross'] = 'Within + Cross-team, Standard';
-$string['template_shipped_withincross_desc'] = 'Two rounds with the Standard participation policy: each person rates their own team, then other teams.';
+$string['template_shipped_withincross_desc'] = 'Two rounds: students rate their own team-mates, then other teams.';
 $string['template_startfrom'] = 'Start from a template';
 $string['template_submit_import'] = 'Import';
 $string['template_submit_rename'] = 'Save changes';
 $string['template_submit_save'] = 'Save as template';
 $string['template_withname'] = 'Keep this activity\'s name and description in the template';
-$string['template_withname_help'] = 'When ticked, an activity set up from the template starts with this activity\'s name and description. Usually left off, so that each activity gets its own.';
+$string['template_withname_help'] = 'Whether new activities also start with this activity\'s name and description. Leave it off so that each gets its own.';
 $string['templateapply'] = 'Fill the form from this template';
 $string['templateid'] = 'Template';
-$string['templateid_help'] = 'Choose a template of this course or of the site, then press "Fill the form from this template": its settings fill this form. Check them and save: saving makes the template\'s rounds in the activity, with this course\'s groups, groupings and roles found by name. A template carries no dates: its rounds get the dates a new round gets, which you then set on the Rounds page. Only an activity without rounds can start from a template.';
+$string['templateid_help'] = 'A ready-made set of settings and rounds. Choose one, press "Fill the form from this template", check the form and save. Leave this alone to set everything yourself.
+
+Its rounds get the usual dates of new rounds; set your own on the Rounds page. You can use a template only before the activity has rounds.';
 $string['templates'] = 'Templates';
 $string['templatesof'] = 'Templates for {$a}';
 $string['templatestart'] = 'Start from a template';
 $string['thisround'] = 'this round';
 $string['timecutoff'] = 'Cut-off';
-$string['timecutoff_help'] = 'After this time no ratings are accepted, and the round closes by itself (a scheduled task every 5 minutes): who has not submitted has missed it, unless excused. Between the due date and the cut-off, submissions are late. It must not be after the activity\'s final release date. A student or team with an override has their own cut-off, earlier or later: with a later one they rate until it, even after the round has closed; with an earlier one they miss the round when it passes.';
+$string['timecutoff_help'] = 'After this time no ratings are taken and the round closes by itself. Whoever has not submitted has missed it, unless excused.
+
+Leave a day or two after the due date for those who are late. It must not be after the activity\'s final release date. An override gives one student or team a cut-off of their own.';
 $string['timedue'] = 'Due';
-$string['timedue_help'] = 'Ratings submitted after this time are late. An override can give a student or a team their own due date, earlier or later.';
+$string['timedue_help'] = 'Ratings after this time are late. An override gives one student or team a due date of their own.';
 $string['timeopen'] = 'Opening date';
-$string['timeopen_help'] = 'When the round opens for rating. It opens by itself within five minutes of this time, provided it is ready; "Open now" on the rounds page opens it earlier. A round never opens after its cut-off.';
+$string['timeopen_help'] = 'When students can start to rate. The round opens by itself within five minutes of this time; "Open now" on the Rounds page opens it sooner.';
 $string['timerelease'] = 'Release date';
 $string['timerelease_finalnote'] = 'This activity releases its results all at once, so this date is kept but does nothing; it acts again if the release mode becomes round by round.';
-$string['timerelease_help'] = 'Optional: the date this round\'s results are released, when the activity releases round by round (in an activity with one final release the date is kept but does nothing). It must not be before the cut-off. Only someone who may release results, and sees every group, sets or changes it.';
+$string['timerelease_help'] = 'The day this round\'s results go to students by themselves. Leave it off to look at them first and release them yourself.
+
+It must not be before the cut-off. Only someone who may release results can set it. In an activity with one final release it does nothing.';
 $string['timerelease_needsrelease'] = 'Only someone who may release results, and sees every group, changes this date.';
-$string['totalpenaltycap'] = 'Total penalty cap (%)';
-$string['totalpenaltycap_help'] = 'The most that penalties together can take off a student\'s contribution grade, as a percentage of it; 0 takes no penalty off at all. A team lead\'s cap is one and a half times this. Moodle\'s grade penalties for late work (Moodle 5.0 and later), where the site uses them, are taken off by the gradebook outside this cap.';
+$string['totalpenaltycap'] = 'Most that penalties take off together (%)';
+$string['totalpenaltycap_help'] = 'The most that all penalties together can take off a student\'s grade, in %. The default is 30; 0 means that no penalty is ever taken off.
+
+For a team lead it is one and a half times this. Penalties that Moodle\'s gradebook takes off for late work are not counted here.';
 $string['unknownitem'] = 'unknown ({$a})';
 $string['unknownuser'] = 'Unknown user ({$a})';
 $string['varname'] = 'Variable name';
-$string['varname_help'] = 'A short name for the round in grade formulas, for example "a" gives [[f_a]] for this round\'s factor. A lower-case letter, then up to 29 lower-case letters, digits or underscores, unique in the activity. Suggested: a for within team, b for cross-team, c for self, d for lead.';
+$string['varname_help'] = 'A short name for this round in your own grade formula. Without such a formula, leave the suggested name.
+
+For example, "a" gives [[f_a]], the person\'s factor in this round. Use up to 30 lower-case letters, digits or underscores, starting with a letter; no two rounds share a name.';
 $string['varnameshort'] = 'variable {$a}';
 $string['warning_badrule'] = '{$a} rules are not valid any more, for example because a group was deleted. Edit the round to fix them.';
 $string['warning_badrule_one'] = '1 rule is not valid any more, for example because a group was deleted. Edit the round to fix it.';
-$string['warning_belowmin'] = '{$a->count} people have fewer than {$a->min} raters.';
-$string['warning_belowmin_one'] = '1 person has fewer than {$a->min} raters.';
+$string['warning_belowmin'] = '{$a->count} people have fewer than {$a->min} raters, so this round does not count for them. Lower "Minimum raters" in the round\'s settings if it is to count.';
+$string['warning_belowmin_one'] = '1 person has fewer than {$a->min} raters, so this round does not count for them. Lower "Minimum raters" in the round\'s settings if it is to count.';
 $string['warning_disabledrules'] = '{$a} rules need attention: they are not in use, usually because a restore could not find their group, grouping or role.';
 $string['warning_disabledrules_one'] = '1 rule needs attention: it is not in use, usually because a restore could not find its group, grouping or role.';
 $string['warning_emptyteam'] = '{$a} teams have no members who can rate.';
@@ -3308,23 +3814,51 @@ $string['warning_overload'] = '{$a->count} raters would have more than {$a->max}
 $string['warning_overload_one'] = '1 rater would have more than {$a->max} people to rate. Consider a random-teams scope (N random teams).';
 $string['warning_restricted'] = '{$a} people of the teams are kept out by the activity\'s access restrictions and take no part: nobody rates them and they rate nobody.';
 $string['warning_restricted_one'] = '1 person of the teams is kept out by the activity\'s access restrictions and takes no part: nobody rates them and they rate nobody.';
+$string['warning_resultstell'] = 'With "{$a->method}" the results of a team can tell teachers who gave what, but this round hides its raters from them too. In its settings choose "{$a->hiding}" as the ranking method, or "Hidden from students", where teachers see who rated.';
 $string['warning_teamofone'] = '{$a} teams have only one member, who cannot be rated within their team. Add members to the team, move the person to another team, or exclude them from this round once it is open.';
 $string['warning_teamofone_one'] = '1 team has only one member, who cannot be rated within the team. Add members to the team, move the person to another team, or exclude them from this round once it is open.';
-$string['warning_teamoftwo'] = '{$a} teams have only two members: anonymity cannot work there, and the ranking is trivial.';
-$string['warning_teamoftwo_one'] = '1 team has only two members: anonymity cannot work there, and the ranking is trivial.';
+$string['warning_teamoftwo'] = 'In {$a} teams of two, what they give each other changes no grade and cannot be anonymous.';
+$string['warning_teamoftwo_one'] = 'In 1 team of two, what they give each other changes no grade and cannot be anonymous.';
 $string['warningconcerns'] = 'Concerns: {$a}';
 $string['warninglevel_blocking'] = 'Blocking';
 $string['warninglevel_info'] = 'Note';
 $string['warninglevel_warning'] = 'Warning';
 $string['welldonemin'] = 'Minimum characters (what they did well)';
-$string['welldonemin_help'] = 'The shortest text accepted on what a person did well, after spaces at the ends are removed. The default is 10.';
-$string['whosees_evidence'] = 'Your answers to the evidence questions are read by your teachers only.';
+$string['welldonemin_help'] = 'The shortest text accepted about what a person did well, in characters. The default is 10.';
+$string['whosees_evidence'] = 'No student ever sees your answers to the evidence questions.';
 $string['whosees_feedback_mixed'] = 'Your feedback reaches each person mixed with everyone else\'s, in random order, without your name, and only once at least {$a} people gave them feedback.';
+$string['whosees_feedback_mixed_one'] = 'Your feedback reaches each person mixed with everyone else\'s, in random order, without your name.';
 $string['whosees_feedback_named'] = 'Your feedback reaches each person with your name.';
+$string['whosees_feedback_only'] = 'Your feedback reaches each person without your name, but nobody else gives them any.';
 $string['whosees_feedback_teachers'] = 'Your feedback is read by your teachers only.';
-$string['whosees_justify_anonymous'] = 'Your justifications reach the person rated after release, without your name.';
-$string['whosees_justify_named'] = 'Your justifications reach the person rated after release, with your name.';
-$string['whosees_justify_teachers'] = 'Your justifications are read by your teachers only.';
-$string['whosees_nominations'] = 'Your two nominations are confidential: no student ever sees them.';
-$string['whosees_ratings'] = 'Other students never see the ratings you give, only results worked out from everyone\'s.';
+$string['whosees_justify_anonymous'] = 'After the release the person you rated can read your justification, but not your name.';
+$string['whosees_justify_named'] = 'After the release the person you rated can read your justification, with your name.';
+$string['whosees_justify_teachers'] = 'Only your teachers can read your justifications.';
+$string['whosees_lines'] = 'When you are asked to say why in one line, only your teachers read what you write.';
+$string['whosees_lines_apart'] = 'When you are asked to say why in one line, only your teachers read what you write, and they are not told that it is yours.';
+$string['whosees_nominations'] = 'No student ever sees whom you named as contributing most or least.';
+$string['whosees_ratings'] = 'Other students never see the ratings you give. They only see results made from everyone\'s ratings.';
+$string['whosees_ratings_lead'] = 'Each student sees the result your ratings give them.';
+$string['whosees_ratings_only'] = 'Other students never see the ratings you give, but their results are made from them.';
+$string['whosees_results_tell'] = 'Your teachers see the results of the whole team. In a small team these can show who rated how.';
 $string['whosees_title'] = 'Who sees what';
+$string['whosees_words'] = 'Write so that your words do not identify you.';
+$string['words_factor'] = 'Your contribution factor is {$a->factor}: you receive {$a->percent}% of your team\'s grade.';
+$string['words_factor_full'] = 'Your contribution factor is {$a->factor}: you receive {$a->percent}% of full marks.';
+$string['words_factor_only'] = 'Your contribution factor is {$a->factor}: your contribution counts as {$a->percent}% of an equal share.';
+$string['words_place_bottom'] = 'The ratings you received put you in the lowest third of the people rated with you.';
+$string['words_place_first'] = 'Nobody rated with you received better ratings than you.';
+$string['words_place_middle'] = 'The ratings you received put you in the middle third of the people rated with you.';
+$string['words_place_one'] = '1 person rated with you received better ratings than you.';
+$string['words_place_rank'] = '{$a} people rated with you received better ratings than you.';
+$string['words_place_top'] = 'The ratings you received put you in the top third of the people rated with you.';
+$string['words_round_crossteam'] = 'The other teams put your contribution at {$a}% of an equal share.';
+$string['words_round_fallback_otherrounds'] = 'Too few people really rated you, so this round is left out for you and your other rounds decide.';
+$string['words_round_fallback_teacher'] = 'Too few people really rated you, so your teacher decides. Until then you count as having done an equal share.';
+$string['words_round_fallback_teamgrade'] = 'Too few people really rated you, so you count as having done an equal share.';
+$string['words_round_inteam'] = 'Your team-mates put your contribution at {$a}% of an equal share.';
+$string['words_round_lead'] = 'Your team lead put your contribution at {$a}% of an equal share.';
+$string['words_round_nobody'] = 'Nobody in your team rated, so everyone counts as having done an equal share.';
+$string['words_round_notcounted'] = 'This round does not count towards your grade.';
+$string['words_round_self'] = 'You put your own contribution at {$a}% of an equal share.';
+$string['words_round_toofew'] = 'Not shown: with so few ratings you could tell who gave them.';

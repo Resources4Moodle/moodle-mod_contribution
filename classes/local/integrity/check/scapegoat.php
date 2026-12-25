@@ -21,20 +21,8 @@ use mod_contribution\local\integrity\check_base;
 use stdClass;
 
 /**
- * Scapegoating (SPEC 23.7, the owner's E5, the residuals turned negative, R103-B-52): a group of at least two raters
- * who put one person far below that person's other raters. The person's raters' residuals (agreement::card(): each
- * rater's view of the person against the others', in the method's own unit), lowest first, are split where the gap is
- * widest; the split is clear when the means either side are at least the gap apart (default 0.4 of an equal share for
- * points; for a scale that share of its steps, at least two; two places for an order), the scores either side of it at
- * least half the gap apart, and the lower group at least half the gap below the others' view.
- *
- * A clear split names the lower group (high severity) only when it is fewer than the raters above it and those are at
- * least two (R103-B-48): with as many or more raters below, the ratings cannot tell a group marking an ordinary
- * member down from an honest majority with one or two friends of a member who did little (G2-12), so the card gets one
- * note ("info") naming nobody. A group of two can be named when the person has five raters or more (a team of six);
- * a group of three when they have seven or more. A rater with a favour edge is left out of the split (raising a friend
- * lowers the others of their list), and a lower group that holds a flat list (check\flatshares::is_flat()) is no group
- * marking down: such a list differentiates nobody.
+ * Scapegoating (the residuals turned negative): a group of at least two raters who put one person far below that
+ * person's other raters.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -51,9 +39,9 @@ class scapegoat extends check_base {
     }
 
     /**
-     * The clear split of a person's raters, or null: the split of the scores, lowest first, where the gap is widest, with
-     * two raters or more below it and one or more above, the means at least the gap apart and the scores either side at
-     * least half the gap apart.
+     * The clear split of a person's raters, or null: the split of the scores, lowest first, where the gap is widest,
+     * with two raters or more below it and one or more above, the means at least the gap apart and the scores either
+     * side at least half the gap apart.
      *
      * @param array $scores rater => residual for the person.
      * @param float $gap The least difference of the means.
@@ -79,9 +67,9 @@ class scapegoat extends check_base {
     }
 
     /**
-     * The lower group of a person's raters that the ratings can name, or null (R103-B-52): a clear split whose lower
-     * group is fewer than the raters above it, those being at least two voices (agreement::voices(): copies of one list
-     * by reviewers of one team are one voice).
+     * The lower group of a person's raters that the ratings can name, or null: a clear split whose lower group is fewer
+     * than the raters above it, those being at least two voices (agreement:voices(): copies of one list by reviewers of
+     * one team are one voice).
      *
      * @param array $scores rater => residual for the person.
      * @param float $gap The least difference of the means.
@@ -116,8 +104,8 @@ class scapegoat extends check_base {
             $byperson = [];
             foreach ($analysis->residuals as $raterid => $residuals) {
                 if (isset($analysis->edges[$raterid])) {
-                    // A rater who favours someone lowers the others of their list as they raise the friend: that is
-                    // the favour check's, not marking down.
+                    // A rater who favours someone lowers the others of their list as they raise the friend: that is the
+                    // favour check's, not marking down.
                     continue;
                 }
                 foreach ($residuals as $rateeid => $residual) {

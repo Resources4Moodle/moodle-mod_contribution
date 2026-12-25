@@ -15,15 +15,10 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Appeals (Section 13.4): a student appeals against their released result within the activity's days after the
- * release, with a text and an optional file; a teacher who decides appeals in the student's groups takes it into
- * review, then upholds it (with the change of the result filled in for them and made through the review's overrides)
- * or rejects it, always with a response the student reads. For teachers the page is the Appeals tab of the review
- * queue (Section 13.5); students see their own appeals here and on their results page.
- *
- * Needs mod/contribution:approveoverride with everyone's results, or mod/contribution:appeal (docs/FEATURES.md:
- * appeals, appeal_make, appeal_decide). Every change is a form sent by POST with the session key; a GET only shows a
- * form or asks. The work is done by local\appeals\appeals.
+ * Appeals: a student appeals against their released result within the activity's days after the release, with a text
+ * and an optional file; a teacher who decides appeals in the student's groups takes it into review, then upholds it
+ * (with the change of the result filled in for them and made through the review's overrides) or rejects it, always with
+ * a response the student reads.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -41,7 +36,7 @@ use mod_contribution\local\refused;
 
 require(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
-// A refusal or an address that leads nowhere shows a plain page, not an error page (LK-01).
+// A refusal or an address that leads nowhere shows a plain page, not an error page.
 \mod_contribution\local\page_guard::start();
 
 $id = required_param('id', PARAM_INT);
@@ -52,7 +47,7 @@ $contribution = $DB->get_record('contribution', ['id' => $cm->instance], '*', MU
 require_login($course, false, $cm);
 $context = context_module::instance($cm->id);
 $viewer = (int)$USER->id;
-// Who reaches what: local\features (docs/FEATURES.md).
+// Who reaches what: local\features.
 features::require_feature('appeals', $contribution, $cm, $context, $viewer);
 
 $url = new moodle_url('/mod/contribution/appeals.php', ['id' => $cm->id]);
@@ -61,7 +56,7 @@ $PAGE->set_title(format_string($contribution->name) . ': ' . get_string('appeals
 $PAGE->set_heading(format_string($course->fullname));
 $PAGE->activityheader->disable();
 $staff = access::may_decide($context, $viewer);
-// For teachers the appeals are a tab of the review (Section 13.5); students come to theirs from their results.
+// For teachers the appeals are a tab of the review; students come to theirs from their results.
 $PAGE->set_secondary_active_tab($staff ? 'mod_contribution_review' : 'mod_contribution_results');
 if ($staff) {
     $PAGE->navbar->add(get_string('review', 'mod_contribution'), new moodle_url('/mod/contribution/review.php', ['id' => $cm->id]));
@@ -70,8 +65,8 @@ $PAGE->navbar->add(get_string('appeals_title', 'mod_contribution'), $do !== '' ?
 $allowed = group_access::allowed_groups($cm, $viewer);
 
 if ($do === 'bulk') {
-    // Several appeals taken into review or rejected with one response (SPEC 23.11): staff who decide appeals; each
-    // appeal checked against its person as on its own.
+    // Several appeals taken into review or rejected with one response: staff who decide appeals; each appeal checked
+    // against its person as on its own.
     features::require_feature(features::action_feature('appeals.php', $do), $contribution, $cm, $context, $viewer);
     if (!$staff) {
         throw new refused('err_feature_capability', null, $url);
@@ -197,7 +192,7 @@ if ($form) {
 } else {
     if ($staff) {
         if (appeals::waiting_count($contribution, $allowed)) {
-            // Several at once (SPEC 23.11).
+            // Several at once.
             echo \mod_contribution\output\bulk_page::link(new moodle_url($url, ['do' => 'bulk']));
         }
         echo $OUTPUT->render(new \mod_contribution\output\appeal_queue($contribution, $cm, $context));

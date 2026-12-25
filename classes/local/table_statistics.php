@@ -17,15 +17,7 @@
 namespace mod_contribution\local;
 
 /**
- * Brings the database's statistics of some tables up to date after many rows were written at once
- * (Section 18.6; DECISIONS M3.1-09).
- *
- * PostgreSQL plans a query from statistics it gathers in the background, a minute or so after the
- * rows change. A round of a thousand teams writes tens of thousands of pairs when it opens; until the
- * statistics catch up, the Teams and Pairs tables of that round were planned as if the round had no
- * pairs and took up to minutes. After such a write the plugin asks PostgreSQL to look at its own
- * tables at once (ANALYZE, which reads a sample and takes a fraction of a second). MySQL and MariaDB
- * update their statistics as rows change and are not asked; other databases neither.
+ * Brings the database's statistics of some tables up to date after many rows were written at once.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -36,8 +28,8 @@ class table_statistics {
     const MIN_ROWS = 1000;
 
     /**
-     * Asks the database to update the statistics of some of the plugin's tables, when enough rows were
-     * written for the old statistics to mislead it.
+     * Asks the database to update the statistics of some of the plugin's tables, when enough rows were written for the
+     * old statistics to mislead it.
      *
      * @param string[] $tables Table names without prefix, the plugin's own.
      * @param int $rows How many rows were written.

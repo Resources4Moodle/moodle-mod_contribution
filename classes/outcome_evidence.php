@@ -25,26 +25,8 @@ use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * The evidence of this activity for outcome-based reports (owner's decisions CS1 to CS4): a public,
- * read-only class for reporting plugins such as Activity Downloads, which treat this activity as optional
- * (`class_exists('\mod_contribution\outcome_evidence')`). It reads only this plugin's tables and needs no
- * curriculum plugin: tags keep their keys, revisions and labels.
- *
- * Only released and adjudicated results count, and only for valid tags (status "ok"; an outdated tag is
- * valid in its own revision, which it names). Items are rounds without criteria and the criteria of
- * rounds ranked per criterion; a criterion without tags of its own takes its round's (CS1). Per student
- * and item:
- *
- * - percent: the grade before participation penalties as a percentage of the maximum (CS3): the team
- *   grade times the item's factor (the round's factor, or the criterion's relative score), within the
- *   factor limits, at most the maximum. When a teacher changed the activity's result (an adjusted factor or
- *   a set grade) or the gradebook overrides the grade, that result is the evidence of every item of the
- *   rounds in it: percent is then the activity's grade before penalties, or the gradebook's grade, as a
- *   percentage (source "override" or "gradebook");
- * - relative: the item's relative score (1 is an average contribution), normalised (0 to 1), raters.
- *
- * A student with no result for an item (left out, no team grade, not rated) has no evidence for it, never a
- * neutral value. Nothing says who rated whom.
+ * The evidence of this activity for outcome-based reports: a public, read-only class for reporting plugins such as
+ * Activity Downloads, which treat this activity as optional (`class_exists('\mod_contribution\outcome_evidence')`).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -80,8 +62,7 @@ final class outcome_evidence {
      * @param int $cmid The course module.
      * @return array {activity: {cmid, idnumber, name, maxgrade, gradetype}, items: [{roundid, varname, round,
      *     criterionid, criterion, weight, tags: [{entrykey, level, share, recordrevisionid, fwrevisionid, label,
-     *     inherited}]}], students: userid => [{item (index in items), percent, source, relative, normalised,
-     *     raters}]}
+     *     inherited}]}], students: userid => [{item (index in items), percent, source, relative, normalised, raters}]}
      */
     public static function for_activity(int $cmid): array {
         global $DB;
@@ -137,12 +118,15 @@ final class outcome_evidence {
             "contributionid = :c AND state $instates",
             $params,
             'id',
-            'id, roundid, criterionid, userid, nraters, rawscore, normscore, factor, teamgrade, rawgrade'
+            'id, roundid, criterionid, userid, nraters, rawscore, normscore, factor, teamgrade, rawgrade, fallbackused'
         );
         $results = [];
         foreach ($rows as $row) {
             $results[(int)$row->userid][(int)$row->roundid][(int)$row->criterionid] = $row;
         }
+        // Of a round hidden from the teachers too no mean of places, and no mean that is not the result.
+        $rounds = round_manager::get_rounds((int)$contribution->id);
+        $waits = \mod_contribution\local\review\itemised::numbers($rounds);
         $changed = overrides::effective($contribution);
         $gradebook = flags::gradebook_overrides($contribution, array_keys($results));
         $min = (float)$contribution->factorcapmin;
@@ -164,7 +148,12 @@ final class outcome_evidence {
             }
             foreach ($items as $index => $item) {
                 $row = $byround[$item['roundid']][$item['criterionid']] ?? null;
-                if (!$row || $row->factor === null) {
+                $whole = $byround[$item['roundid']][0] ?? null;
+                $one = $waits($item['roundid'], (int)$userid, $whole->fallbackused ?? null) !== null;
+                // What is not the result of the round counts here as the round itself does for the person: by the
+                // fallback.
+                $made = $row && $one ? $whole->factor : ($row->factor ?? null);
+                if ($made === null) {
                     continue;
                 }
                 if ($override !== null) {
@@ -173,12 +162,14 @@ final class outcome_evidence {
                     if ($final->teamgrade === null) {
                         continue;
                     }
-                    $factor = max($min, min($limit, (float)$row->factor));
+                    $factor = max($min, min($limit, (float)$made));
                     $percent = min($max, (float)$final->teamgrade * $factor) / $max * 100;
                 }
+                $hidden = \mod_contribution\local\review\itemised::guards($rounds[$item['roundid']]);
+
                 $out['students'][$userid][] = ['item' => $index, 'percent' => round(max(0.0, min(100.0, $percent)), 2),
-                    'source' => $source, 'relative' => $row->rawscore === null ? null : round((float)$row->rawscore, 5),
-                    'normalised' => $row->normscore === null ? null : round((float)$row->normscore, 5),
+                    'source' => $source, 'relative' => $row->rawscore === null || $one ? null : round((float)$row->rawscore, 5),
+                    'normalised' => $row->normscore === null || $hidden ? null : round((float)$row->normscore, 5),
                     'raters' => (int)$row->nraters];
             }
         }

@@ -17,8 +17,8 @@
 namespace mod_contribution\event;
 
 /**
- * An adjudicated result was reopened by a holder of mod/contribution:reopenadjudicated, with a reason
- * (owner's decision D31): released again, the grade unlocked, the student told.
+ * An adjudicated result was reopened by a holder of mod/contribution:reopenadjudicated, with a reason: released again,
+ * the grade unlocked, the student told.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

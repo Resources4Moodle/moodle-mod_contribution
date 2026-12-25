@@ -15,10 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Team leads of an activity (D10, Section 9.6): tick the leads of each team, or see the leads a
- * course role gives. Needs mod/contribution:manageleads. At scale (owner's answer to M3.1-OI-4, "Search
- * box and paging"): a type-to-search box shows one team, and the teams come in pages whose buttons save
- * the ticks of the page before moving.
+ * Team leads of an activity: tick the leads of each team, or see the leads a course role gives.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -32,7 +29,7 @@ use mod_contribution\local\leads;
 
 require(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
-// A refusal or an address that leads nowhere shows a plain page, not an error page (LK-01).
+// A refusal or an address that leads nowhere shows a plain page, not an error page.
 \mod_contribution\local\page_guard::start();
 
 $id = required_param('id', PARAM_INT);
@@ -103,7 +100,7 @@ if (!$readonly && ($chosen = $form->get_leads()) !== null) {
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('leadsof', 'mod_contribution', format_string($contribution->name)));
 echo $OUTPUT->render(new \mod_contribution\output\help_panel('leads'));
-// Chips and the next step (O5): the activity's, and how many of the teams the viewer sees have no lead.
+// Chips and the next step: the activity's, and how many of the teams the viewer sees have no lead.
 $status = \mod_contribution\local\status::activity($contribution, $context, (int)$USER->id, null, $cm);
 $chips = $status->chips;
 $chips[] = \mod_contribution\local\status::leads($slice->allids, $leads);
@@ -124,7 +121,7 @@ if ($slice->notfound) {
     echo $OUTPUT->notification(get_string('leads_teamnotfound', 'mod_contribution'), 'warning', false);
 }
 if ($slice->total > leads::PERPAGE || $slice->teamid) {
-    // The search box: one team, found by typing part of its name (D22), sent by GET.
+    // The search box: one team, found by typing part of its name, sent by GET.
     $custom = ['cmid' => $cm->id, 'roundid' => 0, 'teamid' => $slice->teamid, 'scope' => 'leads',
         'teamname' => $slice->teamid ? $teams[$slice->teamid]->name : ''];
     $picker = new team_picker_form($baseurl, $custom, 'get', '', ['id' => 'mod_contribution-leadspicker']);

@@ -19,8 +19,8 @@ namespace mod_contribution\task;
 use mod_contribution\local\rating\drafts;
 
 /**
- * Deletes old drafts (Section 15.5, "cleanup_drafts"; daily): the ratings of submissions never submitted in rounds
- * released more than the site's number of days ago (local\rating\drafts).
+ * Deletes old drafts ("cleanup_drafts", daily): the ratings of submissions never submitted in rounds released more than
+ * the site's number of days ago (local\rating\drafts).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

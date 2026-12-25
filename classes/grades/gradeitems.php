@@ -19,9 +19,7 @@ namespace mod_contribution\grades;
 use core_grades\local\gradeitem\itemnumber_mapping;
 
 /**
- * Grade item mapping (Section 14): itemnumber 0 is the "Contribution" grade.
- *
- * Itemnumber 1 (ratingquality) is reserved for a later version and not created in v1.
+ * Grade item mapping: itemnumber 0 is the "Contribution" grade.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

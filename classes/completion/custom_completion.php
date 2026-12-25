@@ -20,9 +20,8 @@ use core_completion\activity_custom_completion;
 use mod_contribution\local\completion_rules;
 
 /**
- * The activity's own completion rules (Section 15.1, owner's decision D28): submit every round one rates
- * in, on time if asked, and write a contribution statement. Viewing, receiving a grade and receiving a
- * passing grade are core's. What each rule asks is worked out in local\completion_rules.
+ * The activity's own completion rules: submit every round one rates in, on time if asked, and write a contribution
+ * statement.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

@@ -21,30 +21,21 @@ use core\message\message;
 use mod_contribution\local\calculation\engine;
 use mod_contribution\local\features;
 use mod_contribution\local\refused;
+use mod_contribution\local\review\itemised;
 use mod_contribution\local\review\overrides;
 use mod_contribution\local\round\activity_lock;
 use moodle_url;
 use stdClass;
 
 /**
- * The integrity flags for teachers (Section 11, M6-D3): the flags of the activity's finished rounds about the teams a
- * teacher has access to, what each says in plain words, and the teacher's actions on a flag, each kept in the flag's
- * history with who, when and why (contribution_flag.actions):
- *
+ * The integrity flags for teachers: the flags of the activity's finished rounds about the teams a teacher has access
+ * to, what each says in plain words, and the teacher's actions on a flag, each kept in the flag's history with who,
+ * when and why (contribution_flag.actions):
  * - dismiss it with a note;
  * - leave a rater out of the calculation: every rating the rater gave the flag's team in the round is left out
- *   through the review's overrides (overrides::exclude_rating()), so it is a proposal waiting for approval when the
- *   teacher may only propose or the site's four-eyes rule is on (Section 13.3, M6-D4), and a change at once otherwise;
+ *   through the review's overrides (overrides:exclude_rating()), so it is a proposal waiting for approval when the
+ *   teacher may only propose or the site's four-eyes rule is on, and a change at once otherwise;
  * - write to the people the flag concerns (message provider flagmessage): the teacher's own words, never a rating.
- *
- * None of them changes a grade by itself (D12): leaving a rater out is the review's override, with its reason, its
- * record and its approval. A flag never blocks a release.
- *
- * Only the flags of finished rounds count and show (enabled, closed, in review or released): a round opened again or
- * disabled keeps its flags out of sight until it is finished again and checked anew (integrity-flags-7). Every list
- * is bounded: counted with COUNT, read a page at a time (integrity-flags-4).
- *
- * In a round anonymous to everyone a flag does not name raters: it says what was found in the team.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -66,16 +57,23 @@ class flag_store {
     /** @var string A teacher wrote to the people of the flag. */
     const ACTION_MESSAGE = 'message';
 
+    /**
+     * @var string The flags that ask for no decision: the notes of the check "Turns at the top" (check\turns), of which
+     *     an honest class of small teams has many.
+     */
+    const NOTES = "(f.checktype = 'turns' AND f.severity = 'info')";
+
     /** @var string[] The states in which a teacher may still write to the people of a flag. */
     const MESSAGEABLE = [runner::OPEN, runner::ACTIONED];
 
     /**
-     * The WHERE clause of the flags a viewer sees: of the activity's finished rounds, in the viewer's groups, with
-     * the filters.
+     * The WHERE clause of the flags a viewer sees: of the activity's finished rounds, in the viewer's groups, with the
+     * filters.
      *
      * @param stdClass $contribution The activity.
      * @param int[]|null $allowed The viewer's groups when limited to them, or null.
-     * @param array $filters roundid, status, checktype, groupid, unreleased (only rounds not released), flagid.
+     * @param array $filters roundid, status, checktype, groupid, unreleased (only rounds not released), flagid, notes
+     *     (true: only the flags that ask for no decision, false: only the others).
      * @return array|null [sql, params], or null when the viewer sees none.
      */
     protected static function where(stdClass $contribution, ?array $allowed, array $filters): ?array {
@@ -102,12 +100,17 @@ class flag_store {
             $where .= ' AND r.status <> :released';
             $params['released'] = \mod_contribution\local\round\lifecycle::RELEASED;
         }
+        if (isset($filters['notes'])) {
+            $where .= ' AND ' . ($filters['notes'] ? '' : 'NOT ') . self::NOTES;
+        }
         if ($allowed !== null) {
             [$in, $gparams] = $DB->get_in_or_equal(array_map('intval', $allowed), SQL_PARAMS_NAMED, 'fg');
             $where .= " AND f.groupid $in";
             $params += $gparams;
         }
-        return [$where, $params];
+        // Not those of a round hidden from the teachers too that would tell what one list says.
+        [$shown, $sparams] = itemised::where_shown((int)$contribution->id);
+        return [$where . $shown, $params + $sparams];
     }
 
     /**
@@ -192,7 +195,8 @@ class flag_store {
     }
 
     /**
-     * How many open flags the viewer has to look at (a COUNT, integrity-flags-4).
+     * How many open flags the viewer has to look at (a COUNT, integrity-flags-4); the notes that ask for no decision
+     * (NOTES) are not among them.
      *
      * @param stdClass $contribution The activity.
      * @param int[]|null $allowed The viewer's groups when limited to them, or null.
@@ -200,13 +204,33 @@ class flag_store {
      * @return int
      */
     public static function open_count(stdClass $contribution, ?array $allowed, int $roundid = 0): int {
-        return self::count($contribution, $allowed, ['roundid' => $roundid, 'status' => runner::OPEN]);
+        return self::count($contribution, $allowed, ['roundid' => $roundid, 'status' => runner::OPEN, 'notes' => false]);
     }
 
     /**
-     * How many flags are open in what a release would release (integrity-flags-11): the round's own flags for a
-     * round's release; for the activity's release, those of the finished rounds not released yet. The releasers see
-     * every group.
+     * How many open notes the viewer sees that ask for no decision (NOTES).
+     *
+     * @param stdClass $contribution The activity.
+     * @param int[]|null $allowed The viewer's groups when limited to them, or null.
+     * @return int
+     */
+    public static function note_count(stdClass $contribution, ?array $allowed): int {
+        return self::count($contribution, $allowed, ['status' => runner::OPEN, 'notes' => true]);
+    }
+
+    /**
+     * Whether a flag asks for a decision: every one but the notes (NOTES).
+     *
+     * @param stdClass $flag The flag (checktype, severity).
+     * @return bool
+     */
+    public static function asks(stdClass $flag): bool {
+        return ($flag->checktype ?? '') !== 'turns' || $flag->severity !== check_base::INFO;
+    }
+
+    /**
+     * How many flags are open in what a release would release (integrity-flags-11): the round's own flags for a round's
+     * release; for the activity's release, those of the finished rounds not released yet.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass|null $round The round released, or null for the activity's release.
@@ -216,7 +240,7 @@ class flag_store {
         if ($round) {
             return self::open_count($contribution, null, (int)$round->id);
         }
-        return self::count($contribution, null, ['status' => runner::OPEN, 'unreleased' => 1]);
+        return self::count($contribution, null, ['status' => runner::OPEN, 'unreleased' => 1, 'notes' => false]);
     }
 
     /**
@@ -300,7 +324,7 @@ class flag_store {
     }
 
     /**
-     * Adds an action to a flag's history and changes some of its fields. Called under the activity's lock.
+     * Adds an action to a flag's history and changes some of its fields.
      *
      * @param stdClass $flag The flag, as read under the lock.
      * @param array $entry The action.
@@ -312,7 +336,7 @@ class flag_store {
         $history = self::history($flag);
         $history[] = $entry;
         $DB->update_record('contribution_flag', (object)(['id' => $flag->id, 'actions' => json_encode($history)] + $fields));
-        // The teacher's action is logged (Section 18.2), without the people the flag is about.
+        // The teacher's action is logged, without the people the flag is about.
         $contribution = $DB->get_record_sql(
             'SELECT c.id, c.course FROM {contribution} c JOIN {contribution_round} r ON r.contributionid = c.id WHERE r.id = ?',
             [$flag->roundid]
@@ -325,8 +349,7 @@ class flag_store {
     }
 
     /**
-     * Records an action of a decision on a flag (SPEC 23.8): its history and, when given, its state. Called under the
-     * activity's lock.
+     * Records an action of a decision on a flag: its history and, when given, its state.
      *
      * @param stdClass $flag The flag, as read under the lock.
      * @param array $entry The action.
@@ -338,7 +361,7 @@ class flag_store {
     }
 
     /**
-     * Sends one teacher's message about flags (a decision's, SPEC 23.8).
+     * Sends one teacher's message about flags (a decision's).
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.
@@ -379,7 +402,7 @@ class flag_store {
                 ['action' => self::ACTION_DISMISS, 'userid' => $actorid, 'time' => $now, 'note' => $note],
                 ['status' => runner::DISMISSED, 'note' => $note, 'reviewedby' => $actorid, 'timereviewed' => $now]
             );
-            // A dismissed flag no longer links its students (G2-22).
+            // A dismissed flag no longer links its students.
             clusters::rebuild($contribution);
         });
     }
@@ -405,8 +428,8 @@ class flag_store {
     }
 
     /**
-     * The team rated a flag is about: its card (the team rated) when the flag is filed under the raters' own team,
-     * else its team; 0 for submissions at one moment in a round rated across teams (all the raters' cards).
+     * The team rated a flag is about: its card (the team rated) when the flag is filed under the raters' own team, else
+     * its team; 0 for submissions at one moment in a round rated across teams (all the raters' cards).
      *
      * @param stdClass $flag The flag.
      * @param stdClass|null $round Its round, when known.
@@ -454,9 +477,9 @@ class flag_store {
     }
 
     /**
-     * Whether a teacher may leave a rater of the flag out (the button's condition; the action checks each person
-     * again through the feature override): an open flag naming raters, in a round that names raters to teachers, the
-     * teacher able to change or propose changes of results, and the team rated in the teacher's groups.
+     * Whether a teacher may leave a rater of the flag out (the button's condition; the action checks each person again
+     * through the feature override): an open flag naming raters, in a round that names raters to teachers, the teacher
+     * able to change or propose changes of results, and the team rated in the teacher's groups.
      *
      * @param stdClass $flag The flag.
      * @param stdClass $round Its round.
@@ -484,23 +507,21 @@ class flag_store {
     }
 
     /**
-     * Leaves a rater of a flag out of the calculation: each rating the rater gave the flag's team in the round
-     * (every card for submissions at one moment across teams), through the review's overrides with the teacher's
-     * reason: a proposal when the teacher must propose (Section 13.3, M6-D4), a change at once otherwise. A person
-     * whose result the teacher may not change (another group, adjudicated) is skipped. The flag is marked acted on,
-     * with the action in its history.
+     * Leaves a rater of a flag out of the calculation: each rating the rater gave the flag's team in the round (every
+     * card for submissions at one moment across teams), through the review's overrides with the teacher's reason: a
+     * proposal when the teacher must propose, a change at once otherwise.
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.
      * @param context_module $context The activity's context.
      * @param int $flagid The flag.
      * @param int $raterid The rater, one the flag names.
-     * @param string $reason Why (at least overrides::MINREASON characters).
+     * @param string $reason Why (at least overrides:MINREASON characters).
      * @param int $actorid The teacher.
      * @param int[]|null $allowed The teacher's groups when limited to them, or null.
      * @return stdClass {applied, proposed, refused, already, people}
-     * @throws refused When the flag is not open, the round hides raters, the rater is not the flag's, the reason is
-     *     too short, or no rating could be left out.
+     * @throws refused When the flag is not open, the round hides raters, the rater is not the flag's, the reason is too
+     *     short, or no rating could be left out.
      */
     public static function exclude_rater(
         stdClass $contribution,
@@ -596,8 +617,9 @@ class flag_store {
     }
 
     /**
-     * The people a teacher may write to about a flag: the people it concerns who are in the teacher's groups in the
-     * flag's round (when limited to them) and who reach the activity.
+     * The people a teacher may write to about a flag: the people it concerns, or in a round that hides its raters from
+     * the teachers too every rater of the team it is filed under, who are in the teacher's groups in the flag's round
+     * (when limited to them) and who reach the activity.
      *
      * @param \cm_info|stdClass $cm The course module.
      * @param stdClass $flag The flag.
@@ -608,6 +630,15 @@ class flag_store {
     public static function recipients($cm, stdClass $flag, stdClass $round, ?array $allowed): array {
         global $DB;
         $people = array_values(array_unique(array_map('intval', json_decode((string)$flag->subjects, true) ?: [])));
+        if (itemised::guards($round)) {
+            // Whom the flag is about would show in who hears of it: the whole team it is filed under is written to.
+            $people = array_values(array_unique(array_map('intval', $DB->get_fieldset_select(
+                'contribution_snapshot',
+                'userid',
+                'roundid = ? AND groupid = ? AND israter = 1',
+                [$round->id, $flag->groupid]
+            ))));
+        }
         if (!$people) {
             return [];
         }
@@ -627,9 +658,8 @@ class flag_store {
     }
 
     /**
-     * Writes to the people of a flag (Section 11, "message the users involved"): the teacher's own words, from the
-     * teacher, through the message provider flagmessage, to the people recipients() gives; nothing of the ratings is
-     * added. The message is kept in the flag's history.
+     * Writes to the people of a flag ("message the users involved"): the teacher's own words, from the teacher, through
+     * the message provider flagmessage, to the people recipients() gives; nothing of the ratings is added.
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.
@@ -686,7 +716,7 @@ class flag_store {
     protected static function send(stdClass $contribution, $cm, stdClass $from, stdClass $to, string $text): bool {
         $context = context_module::instance((int)$cm->id);
         $url = (new moodle_url('/mod/contribution/view.php', ['id' => $cm->id]))->out(false);
-        // The frame in the person's language; the teacher's own words as written (QA-03).
+        // The frame in the person's language; the teacher's own words as written.
         $build = function () use ($contribution, $context, $url, $from, $to, $text): message {
             $a = (object)['activity' => format_string($contribution->name, true, ['context' => $context]), 'url' => $url,
                 'teacher' => fullname($from)];
@@ -740,13 +770,24 @@ class flag_store {
             return get_string('flags_history_' . $action, 'mod_contribution', $a);
         }
         if ($action === decisions::ACTION || $action === 'undo') {
-            // A decision on a cluster or a selection (SPEC 23.8), or its undoing.
+            // A decision on a cluster or a selection, or its undoing.
             $a->kind = in_array($entry['kind'] ?? '', decisions::KINDS, true)
                 ? get_string('decision_kind_' . $entry['kind'], 'mod_contribution') : '';
             $a->decision = (int)($entry['decision'] ?? 0);
             return get_string('flags_history_' . $action, 'mod_contribution', $a);
         }
         return s($action);
+    }
+
+    /**
+     * What a flag's check is called.
+     *
+     * @param stdClass $flag The flag.
+     * @return string
+     */
+    public static function check_name(stdClass $flag): string {
+        return get_string($flag->checktype === card_findings::CARD ? 'flags_check_card' : 'settings_integrity_'
+            . $flag->checktype, 'mod_contribution');
     }
 
     /**
@@ -759,6 +800,11 @@ class flag_store {
      * @return string
      */
     public static function describe(stdClass $flag, stdClass $round, ?array $names = null, ?array $teams = null): string {
+        $waits = itemised::flags_waiting($round, [$flag]);
+        if ($waits) {
+            // Hidden from the teachers too, and only one rater behind the flag: what it says would be theirs.
+            return reset($waits);
+        }
         $details = json_decode((string)$flag->details, true) ?: [];
         $named = $round->anonymity !== 'anon_all';
         $team = function (int $id) use ($teams): string {
@@ -768,6 +814,10 @@ class flag_store {
             return $teams !== null && isset($teams[$id]) ? $teams[$id] : (string)groups_get_group_name($id);
         };
         $card = isset($details['card']) ? (int)$details['card'] : (int)$flag->groupid;
+        if ($flag->checktype === card_findings::CARD) {
+            // Hidden from the teachers too: that something was found, not what.
+            return get_string('flag_card', 'mod_contribution', $team($card));
+        }
         $a = (object)['team' => $team((int)$flag->groupid), 'raterteam' => $team((int)$flag->groupid)];
         $nameof = function (array $ids) use ($names): string {
             $people = [];
@@ -840,14 +890,15 @@ class flag_store {
                 $key .= $named ? '_named' : '';
                 break;
             default:
+                $a->kind = agreement::kind($round);
                 return self::describe_new($flag, $details, $a, $named, $nameof, $team($card));
         }
         return get_string($key, 'mod_contribution', $a);
     }
 
     /**
-     * What a flag of the checks of release 1.0.3 part B says (SPEC 23.7): flat shares, favour, blocs, scapegoats,
-     * evidence against points, patterns across rounds; a rater unnamed in a round anonymous to everyone.
+     * What a flag of the checks of release 1.0.3 part B says: flat shares, favour, blocs, scapegoats, evidence against
+     * points, patterns across rounds; a rater unnamed in a round anonymous to everyone.
      *
      * @param stdClass $flag The flag.
      * @param array $details Its details.
@@ -872,20 +923,35 @@ class flag_store {
             count(self::raters($flag))
         );
         $a->person = isset($details['person']) ? $nameof([$details['person']]) : '';
-        if (!empty($details['cannottell']) && in_array($flag->checktype, ['favour', 'blocs', 'scapegoat'], true)) {
-            // A note that the ratings cannot tell who is out of line (R103-B-51): it names nobody.
+        if (!empty($details['cannottell']) && in_array($flag->checktype, ['favour', 'blocs', 'scapegoat', 'turns'], true)) {
+            // A note that the ratings cannot tell who is out of line: it names nobody.
             return get_string('flag_' . $flag->checktype . '_cannottell' . ($named ? '' : '_anon'), 'mod_contribution', $a);
         }
         switch ($flag->checktype) {
             case 'flatshares':
                 $key = isset($details['rater']) ? 'flag_flatshares_rater' : 'flag_flatshares_team';
+                if (!empty($details['lead'])) {
+                    $key = 'flag_flatshares_lead';
+                } else if (!empty($details['silent'])) {
+                    $a->silent = (int)$details['silent'];
+                    $key = 'flag_flatshares_silent';
+                }
                 $a->value = format_float((float)($details['spread'] ?? 0), 1);
                 $a->count = (int)($details['count'] ?? 0);
                 $a->of = (int)($details['of'] ?? 0);
                 break;
+            case 'turns':
+                $key = 'flag_turns';
+                $a->count = count($details['raters'] ?? []);
+                break;
             case 'favour':
                 $key = !empty($details['mutual']) ? 'flag_favour_mutual' : 'flag_favour';
-                $a->value = format_float((float)($details['residual'] ?? 0), 2);
+                // In the unit the round's lists are compared in: equal shares, steps or places.
+                $a->value = get_string(
+                    'flag_favour_by_' . $a->kind,
+                    'mod_contribution',
+                    format_float((float)($details['residual'] ?? 0), $a->kind === agreement::VALUES ? 2 : 1)
+                );
                 break;
             case 'blocs':
                 $key = 'flag_blocs';
@@ -907,6 +973,32 @@ class flag_store {
                 return s($flag->checktype);
         }
         return get_string($key . ($named ? '' : '_anon'), 'mod_contribution', $a);
+    }
+
+    /**
+     * The students of some flags a teacher may read by name: everyone the flags name, but in a round hidden from the
+     * teachers too only the people rated, never a rater.
+     *
+     * @param stdClass[] $flags The flags.
+     * @param stdClass[] $rounds The activity's rounds, by id.
+     * @return int[]
+     */
+    public static function named(array $flags, array $rounds): array {
+        $out = [];
+        foreach ($flags as $flag) {
+            $round = $rounds[(int)$flag->roundid] ?? null;
+            $people = clusters::members([$flag]);
+            if ($round && itemised::hidden($round)) {
+                $details = json_decode((string)$flag->details, true) ?: [];
+                $rated = isset($details['person']) || isset($details['people']);
+                $people = $rated && !itemised::flag_waits($flag, $round) ? self::people($flag) : [];
+            }
+            foreach ($people as $userid) {
+                $out[(int)$userid] = (int)$userid;
+            }
+        }
+        sort($out);
+        return array_values($out);
     }
 
     /**

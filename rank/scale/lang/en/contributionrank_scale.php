@@ -22,13 +22,27 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-$string['description'] = 'Raters rate each person on a scale, once for each criterion of the round, for example from 1 (very little) to 5 (a great deal). People are rated one by one, so two people may get the same step.';
+$string['description'] = 'Raters give each person a step on a scale, for example from 1 to 5, for each criterion. People are not compared with each other, so it suits rounds in which other teams rate.';
+$string['err_level'] = 'Everyone has the same rating on every criterion. Show a difference on at least one criterion: who did more, and who did less?';
 $string['err_nocriteria'] = 'Rating on a scale needs at least one criterion.';
 $string['err_steps'] = 'Choose a step from 1 to {$a}.';
+$string['newrule_confirmlevel'] = 'A rater who rates everyone (nearly) the same is asked to say why.';
+$string['newrule_levelrule'] = 'A rater may not give everyone the same rating on every criterion.';
 $string['pluginname'] = 'Scale, per criterion';
 $string['privacy:metadata'] = 'The scale ranking method stores no personal data; Contribution 360 keeps the ratings.';
 $string['scalehigh'] = 'a great deal';
 $string['scalelow'] = 'very little';
+$string['setting_confirmlevel'] = 'Ask why when ratings are level';
+$string['setting_confirmlevel_help'] = 'Whether a rater who rates everyone the same, or nearly, must say why in one line. Leave it on unless your raters find it in the way.
+
+Teachers read the line beside the integrity flag and on the review page, without a name where raters are hidden from teachers too. Rounds made before release 1.0.5 have it off.';
+$string['setting_levelrule'] = 'Rule on level ratings';
+$string['setting_levelrule_allowed'] = 'Allowed';
+$string['setting_levelrule_help'] = 'Whether a rater may give everyone the same rating on every criterion. The default asks for a difference on at least one criterion, so that every list says something.
+
+* Not everyone the same on every criterion: two people may still get the same, and everyone may be equal on some criteria.
+* Allowed: any ratings are taken. Rounds made before release 1.0.5 have this.';
+$string['setting_levelrule_notall'] = 'Not everyone the same on every criterion';
 $string['setting_steps'] = 'Steps on the scale';
-$string['setting_steps_help'] = 'Raters choose a step from 1 (very little) to this number (a great deal) for each person and criterion. The default is 5.';
+$string['setting_steps_help'] = 'How many steps the scale has, from 1 (very little) up. The default, 5, is familiar to most students.';
 $string['stepof'] = '{$a->step} of {$a->steps}';

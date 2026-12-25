@@ -20,9 +20,9 @@ use context_module;
 use stdClass;
 
 /**
- * Common ground of the events of entries made on a student's behalf (SPEC 21.4, 21.6, 21.10): the object is the row of
- * contribution_onbehalf, the related user the student, and "other" holds the kind, the round, the dispute's state, the
- * operator (operatorid) and the reason. The entry itself, the dispute's text and the files stay in the activity.
+ * Common ground of the events of entries made on a student's behalf: the object is the row of contribution_onbehalf,
+ * the related user the student, and "other" holds the kind, the round, the dispute's state, the operator (operatorid)
+ * and the reason.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

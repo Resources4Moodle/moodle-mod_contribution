@@ -24,11 +24,9 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * A teacher decides the dispute of an entry made on a student's behalf (SPEC 21.10): keep it, with a reason the student
- * is told, or void it, with a reason (a change of results: at least the review's 20 characters; under the four-eyes
- * rule another teacher approves it); or rejects a void another teacher proposed, with a note.
- *
- * Custom data: cmid, entryid, decision (DECISIONS), summary (lines {label, html}, the html escaped by the caller).
+ * A teacher decides the dispute of an entry made on a student's behalf: keep it, with a reason the student is told, or
+ * void it, with a reason (a change of results: at least the review's 20 characters; under the four-eyes rule another
+ * teacher approves it); or rejects a void another teacher proposed, with a note.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

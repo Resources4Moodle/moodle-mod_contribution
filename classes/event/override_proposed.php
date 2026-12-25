@@ -17,8 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * A teacher proposed a change of a person's result (Section 13.3, M6; the event of Section 18.2, M7): nothing changes
- * until someone who approves changes decides it. "other" holds the target, the round and the status (proposed).
+ * A teacher proposed a change of a person's result: nothing changes until someone who approves changes decides it.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

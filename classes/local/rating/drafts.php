@@ -20,12 +20,8 @@ use mod_contribution\local\participation\status;
 use mod_contribution\local\round\lifecycle;
 
 /**
- * Deleting old drafts (Section 15.5, the daily task cleanup_drafts): ratings saved as a draft and never submitted
- * count for nothing (DECISIONS M3-07), and once their round was released long ago they are only personal data kept
- * for no use. The task deletes the ratings of submissions never submitted in rounds released more than the site's
- * number of days ago (setting "cleanupdraftsdays", 365 shipped; 0 keeps them), with any moderation of them. The
- * submission row stays with its status, so the round's record of who took part (missed, excused, not required) does
- * not change: only the draft's texts and values go.
+ * Deleting old drafts (the daily task cleanup_drafts): ratings saved as a draft and never submitted count for nothing,
+ * and once their round was released long ago they are only personal data kept for no use.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -83,7 +79,7 @@ class drafts {
             $inparams
         );
         $DB->delete_records_select('contribution_rating', "submissionid $in", $inparams);
-        // The draft's evidence answers and nominations go with it (SPEC 23.3).
+        // The draft's evidence answers and nominations go with it.
         evidence::delete_for_submissions("id $in", $inparams);
         $transaction->allow_commit();
         return count($ids);

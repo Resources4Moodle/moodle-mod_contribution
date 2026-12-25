@@ -20,10 +20,9 @@ use context_module;
 use stdClass;
 
 /**
- * A calculation applied a participation penalty to a person's result in the activity (Sections 9.4 and 18.2), or
- * changed it: logged when the activity's result is written with a total penalty other than the one it had (DECISIONS
- * M7-09), so a calculation that gives the same result again logs nothing. The object is the result; the related user
- * the person; "other" holds the total penalty in percent and the one before.
+ * A calculation applied a participation penalty to a person's result in the activity, or changed it: logged when the
+ * activity's result is written with a total penalty other than the one it had, so a calculation that gives the same
+ * result again logs nothing.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -105,7 +104,7 @@ class penalty_applied extends \core\event\base {
     }
 
     /**
-     * Restore mapping of the object: results are restored with the user data (M7).
+     * Restore mapping of the object: results are restored with the user data.
      *
      * @return array
      */

@@ -19,23 +19,21 @@ namespace mod_contribution\local\rules;
 use mod_contribution\local\round\round_base;
 
 /**
- * Checks an allocation before a round opens (Section 7.4). Blocking findings prevent opening.
- *
- * Besides the seven codes of the specification it reports rules that need attention after a
- * restore (disabledrules), rounds without a rule that adds pairs (norules), rules that are not
- * valid any more, for example a group that was deleted (badrule), and teams that rate each other
- * both ways (mutual, D24: blocking unless the round allows it); see docs/DECISIONS.md.
+ * Checks an allocation before a round opens.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class validator {
-    /** @var int Default of the site setting maxratingsperrater (Section 7.4). */
+    /** @var int Default of the site setting maxratingsperrater. */
     const MAX_RATINGS_DEFAULT = 25;
 
     /** @var int How many pairs of teams the "mutual" check names before "and N more". */
     const MUTUAL_NAMED = 5;
+
+    /** @var int How many teams the check of lists that are too long names before "and N more". */
+    const LISTS_NAMED = 10;
 
     /**
      * Runs every check.
@@ -69,7 +67,14 @@ class validator {
             $warnings[] = new warning('badrule', warning::BLOCKING, [], [], $bad);
         }
 
-        // Membership. Without a team grouping there are no teams (finding C6): the round cannot open.
+        // Hidden from the teachers too with a method whose results tell: a draft made while this release was built.
+        $settings = \mod_contribution\local\round\round_settings::class;
+        if (\mod_contribution\local\round\current_rules::has($round) && $settings::results_tell($round)) {
+            $names = $settings::hiding_names((string)$round->rankmethod);
+            $warnings[] = new warning('resultstell', warning::BLOCKING, [], [], $names);
+        }
+
+        // Membership.
         if (!$membership->get_groupingid()) {
             $warnings[] = new warning('nogrouping', warning::BLOCKING);
         }
@@ -93,7 +98,7 @@ class validator {
         if ($empty) {
             $warnings[] = new warning('emptyteam', warning::INFO, [], $empty);
         }
-        // Team members whom the activity's access restrictions keep out take no part (QA-11).
+        // Team members whom the activity's access restrictions keep out take no part.
         $restricted = $membership->get_restricted();
         if ($restricted) {
             $warnings[] = new warning(
@@ -122,8 +127,7 @@ class validator {
             }
             $n = $raters[$userid] ?? 0;
             if ($n === 0 && $type->rates_own_team() && count($teams[$participant->groupid]->members ?? []) === 1) {
-                // A team of one: nobody in the team can rate its member. A named check that does not
-                // block, with what the teacher can do (finding C10).
+                // A team of one: nobody in the team can rate its member.
                 $alone[] = $userid;
                 $aloneteams[] = $participant->groupid;
             } else if ($n === 0) {
@@ -142,7 +146,7 @@ class validator {
         if ($below) {
             $warnings[] = new warning('belowmin', warning::WARNING, $below, [], (object)['count' => count($below), 'min' => $min]);
         }
-        // A value below 1 (none can be saved now, audit item #31) gives the shipped limit.
+        // A value below 1 (none can be saved now) gives the shipped limit.
         $configured = (int)get_config('mod_contribution', 'maxratingsperrater');
         $max = $configured > 0 ? $configured : self::MAX_RATINGS_DEFAULT;
         $overloaded = array_keys(array_filter($allocation->ratings_per_rater(), fn($n) => $n > $max));
@@ -152,8 +156,8 @@ class validator {
             ]);
         }
 
-        // Teams rating each other both ways (D24): blocking where the round does not allow it, a note where
-        // it does, so teachers still see which teams rate each other. Optional pairs count.
+        // Teams rating each other both ways: blocking where the round does not allow it, a note where it does, so
+        // teachers still see which teams rate each other.
         $mutual = self::mutual_pairs($allocation);
         if ($mutual) {
             $level = (int)($round->allowmutual ?? 1) ? warning::INFO : warning::BLOCKING;
@@ -161,7 +165,7 @@ class validator {
             $warnings[] = new warning('mutual', $level, [], $groupids, self::mutual_a($mutual, $membership));
         }
 
-        $warnings = array_merge($warnings, $type->validate_allocation($allocation));
+        $warnings = array_merge($warnings, self::long_lists($allocation), $type->validate_allocation($allocation));
 
         $rank = array_flip(warning::LEVELS);
         usort($warnings, fn(warning $a, warning $b) => $rank[$a->level] <=> $rank[$b->level]);
@@ -169,9 +173,59 @@ class validator {
     }
 
     /**
-     * The pairs of teams that rate each other both ways in an allocation (D24): a member of team A rates
-     * someone in team B and a member of team B rates someone in team A, required or optional pairs alike.
-     * Raters outside the teams are left out.
+     * The lists nobody could fill in as the round asks: a rater's people in one team are one list, and the round's
+     * method says what a list of that length would need.
+     *
+     * @param allocation $allocation The allocation, with its round and membership.
+     * @return warning[] None or one.
+     */
+    protected static function long_lists(allocation $allocation): array {
+        $round = $allocation->get_round();
+        $name = (string)($round->rankmethod ?? '');
+        if (!\mod_contribution\rank\registry::exists($name)) {
+            return [];
+        }
+        $method = \mod_contribution\rank\registry::get_method($name);
+        $config = \mod_contribution\rank\registry::config($name, $round->rankconfig ?? null);
+        $membership = $allocation->get_membership();
+        $needs = [];
+        $lists = [];
+        $raters = [];
+        $count = 0;
+        foreach ($allocation->get_raters() as $raterid) {
+            $sizes = [];
+            foreach ($allocation->ratees_of($raterid) as [$groupid]) {
+                $sizes[(int)$groupid] = ($sizes[(int)$groupid] ?? 0) + 1;
+            }
+            foreach ($sizes as $groupid => $people) {
+                $needs[$people] = $needs[$people] ?? (string)$method->list_needs($config, $people);
+                if ($needs[$people] !== '') {
+                    $lists[$groupid . ':' . $people] = [$groupid, $people];
+                    $raters[$raterid] = $raterid;
+                    $count++;
+                }
+            }
+        }
+        if (!$count) {
+            return [];
+        }
+        $position = array_flip(array_keys($membership->get_teams()));
+        usort($lists, fn($a, $b) => ($position[$a[0]] ?? PHP_INT_MAX) <=> ($position[$b[0]] ?? PHP_INT_MAX) ?: $a[1] <=> $b[1]);
+        $named = [];
+        foreach (array_slice($lists, 0, self::LISTS_NAMED) as [$groupid, $people]) {
+            $named[] = get_string('listtoolong_list', 'mod_contribution', (object)['team' => $membership->team_name($groupid),
+                'people' => $people, 'needs' => $needs[$people]]);
+        }
+        $more = count($lists) - count($named);
+        $level = \mod_contribution\local\round\current_rules::has($round) ? warning::BLOCKING : warning::WARNING;
+        return [new warning('listtoolong', $level, array_values($raters), array_unique(array_column($lists, 0)), (object)[
+            'count' => $count, 'limit' => $method->list_limit($config), 'lists' => implode('; ', $named)
+                . ($more > 0 ? ' ' . get_string('mutualmore', 'mod_contribution', $more) : '')], $method->get_component())];
+    }
+
+    /**
+     * The pairs of teams that rate each other both ways in an allocation: a member of team A rates someone in team B
+     * and a member of team B rates someone in team A, required or optional pairs alike.
      *
      * @param allocation $allocation The allocation, with its membership.
      * @return array Pairs [team a, team b], a before b in team order, in team order.
@@ -230,9 +284,9 @@ class validator {
     }
 
     /**
-     * The minimum number of raters that applies to a round: the lower of the participation policy's
-     * minimum and the number of raters the type's default rules give a person (self and lead rounds:
-     * one), so the policy cannot ask for more than the round type can give (finding C10).
+     * The minimum number of raters that applies to a round: the lower of the participation policy's minimum and the
+     * number of raters the type's default rules give a person (self and lead rounds: one), so the policy cannot ask for
+     * more than the round type can give.
      *
      * @param \stdClass $round The round.
      * @param round_base $type Its type.

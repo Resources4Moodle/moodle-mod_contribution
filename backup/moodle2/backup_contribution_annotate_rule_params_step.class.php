@@ -24,11 +24,7 @@
  */
 
 /**
- * Annotates the groups, groupings and roles that rule rows name, so a backup carries them and
- * restore can map them (Section 17.1).
- *
- * A rule's parameter is a group, grouping or role id depending on its set type, so the structure
- * step cannot annotate the field as one kind of id.
+ * Annotates the groups, groupings and roles that rule rows name, so a backup carries them and restore can map them.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

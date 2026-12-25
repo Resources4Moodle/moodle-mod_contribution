@@ -17,8 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * A teacher acted on an integrity flag (Section 11): dismissed it with a note, left a rater out, or wrote to the
- * people it concerns. "other" holds the action (dismiss, exclude or message) besides the round, the check and the team.
+ * A teacher acted on an integrity flag: dismissed it with a note, left a rater out, or wrote to the people it concerns.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

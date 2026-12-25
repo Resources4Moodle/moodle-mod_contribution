@@ -15,10 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Command line: preview who rates whom, answer membership changes, edit single pairs, choose a primary
- * team. Run with --help for the actions and options.
- *
- * The work is done by \mod_contribution\cli\allocation; this script only reads the arguments.
+ * Command line: preview who rates whom, answer membership changes, edit single pairs, choose a primary team.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

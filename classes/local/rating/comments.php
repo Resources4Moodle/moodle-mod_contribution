@@ -19,10 +19,8 @@ namespace mod_contribution\local\rating;
 use stdClass;
 
 /**
- * The comments a person received in a round, for teachers on the results page: each submitted rating's
- * justification with its prompt answers, the text on what the person did well among them (DECISIONS
- * M4-15). Who wrote them is never given, whatever the round's anonymity, and they come in no particular
- * order; the moderation and the students' view of Section 12 arrive in M6.
+ * The comments a person received in a round, for teachers on the results page: each submitted rating's justification
+ * with its prompt answers, the text on what the person did well among them.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -30,7 +28,7 @@ use stdClass;
  */
 class comments {
     /**
-     * The comments a person received in a round, from submitted ratings only.
+     * The comments a person received in a round, from submitted ratings only (itemised:comment_statuses()).
      *
      * @param stdClass $round The round.
      * @param int $userid The person rated.
@@ -38,14 +36,15 @@ class comments {
      */
     public static function received(stdClass $round, int $userid): array {
         global $DB;
+        [$in, $params] = $DB->get_in_or_equal(\mod_contribution\local\review\itemised::comment_statuses($round), SQL_PARAMS_NAMED);
         $rows = $DB->get_records_sql(
             "SELECT rt.id, rt.justification, rt.feedback
                FROM {contribution_rating} rt
                JOIN {contribution_allocation} a ON a.id = rt.allocationid
                JOIN {contribution_submission} s ON s.id = rt.submissionid
               WHERE a.roundid = :roundid AND a.rateeid = :userid AND rt.criterionid = 0
-                    AND s.status IN ('submitted', 'late') AND a.raterid <> a.rateeid",
-            ['roundid' => $round->id, 'userid' => $userid]
+                    AND s.status $in AND a.raterid <> a.rateeid",
+            $params + ['roundid' => $round->id, 'userid' => $userid]
         );
         $out = [];
         foreach ($rows as $row) {

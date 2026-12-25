@@ -22,9 +22,8 @@ use moodle_url;
 use stdClass;
 
 /**
- * The appeals' bulk actions (SPEC 23.11): the appeals waiting, filtered by status and team; take several into review,
- * or reject several with one response. Upholding stays one appeal at a time: it carries the person's own change
- * (R103-B-16). Each is the page's own action with the person's feature.
+ * The appeals' bulk actions: the appeals waiting, filtered by status and team; take several into review, or reject
+ * several with one response.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

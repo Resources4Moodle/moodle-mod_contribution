@@ -17,12 +17,7 @@
 namespace mod_contribution\local\rules;
 
 /**
- * Turns a rule's set types into users, against a round's membership (Section 7.1).
- *
- * Raters must be able to rate in the activity; they may come from outside the teams (a review panel
- * named by a group, grouping or role). People rated are always team participants, since only they
- * receive a contribution grade. Sets relative to the rater (own team, other teams, self) are worked
- * out per rater and cached per team.
+ * Turns a rule's set types into users, against a round's membership.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -137,8 +132,7 @@ class set_resolver {
     }
 
     /**
-     * The teams of the people a rater is to rate under a rule: what a scope chooses from. For sets made
-     * of whole teams (everyone, the other teams) the teams are read without listing their people.
+     * The teams of the people a rater is to rate under a rule: what a scope chooses from.
      *
      * @param rule $rule The rule.
      * @param int $raterid The rater.

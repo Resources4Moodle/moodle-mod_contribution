@@ -22,12 +22,8 @@ use moodle_exception;
 use stdClass;
 
 /**
- * The "Create teams..." helper (Section 5.1): makes a grouping and its groups in a course, at random,
- * from a list, or empty for students to join later.
- *
- * Only core group functions are used, so the groups are ordinary course groups. Random teams are made
- * from the course's users who may rate in Contribution 360 activities (mod/contribution:rate) and have
- * an active enrolment.
+ * The "Create teams..." helper: makes a grouping and its groups in a course, at random, from a list, or empty for
+ * students to join later.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -39,17 +35,17 @@ class teams_creator {
     /** @var string Split the students into teams of a size. */
     const BY_MEMBERS = 'members';
 
-    /** @var string A team name that is already a group of the course is refused (the default; finding C5). */
+    /** @var string A team name that is already a group of the course is refused (the default). */
     const EXISTING_REFUSE = 'refuse';
     /** @var string A team name that is already a group gets a number added: "Team A (2)". */
     const EXISTING_SUFFIX = 'suffix';
 
-    /** @var int The most teams one run makes (review pass 2, W8: the limit lives in the class). */
+    /** @var int The most teams one run makes. */
     const MAX_TEAMS = 500;
 
     /**
-     * The course's groups by name, compared without case, worked out in PHP so that every database
-     * gives the same answer (review pass 2, W7).
+     * The course's groups by name, compared without case, worked out in PHP so that every database gives the same
+     * answer.
      *
      * @param int $courseid The course.
      * @return \stdClass[] lower-case name => group (id, name, participation)
@@ -100,7 +96,7 @@ class teams_creator {
     }
 
     /**
-     * Team names that are not yet groups of the course: a taken name gets " (2)", " (3)" ... added.
+     * Team names that are not yet groups of the course: a taken name gets " (2)", " (3)"... added.
      *
      * @param int $courseid The course.
      * @param string[] $names The wanted names.
@@ -142,7 +138,7 @@ class teams_creator {
     }
 
     /**
-     * Team names from a pattern: "@" becomes A, B, C ...; "#" becomes 1, 2, 3 ...; otherwise a number is added.
+     * Team names from a pattern: "@" becomes A, B, C...; "#" becomes 1, 2, 3...; otherwise a number is added.
      *
      * @param string $pattern The pattern, e.g. "Team @".
      * @param int $count How many names.
@@ -227,15 +223,14 @@ class teams_creator {
     }
 
     /**
-     * Makes teams from a list: one "team name,person" per line, the person named by username, e-mail
-     * address or ID number (finding C15).
+     * Makes teams from a list: one "team name,person" per line, the person named by username, e-mail address or ID
+     * number.
      *
      * @param int $courseid The course.
      * @param string $groupingname The grouping to make.
      * @param string $csv The list.
-     * @return stdClass As random(); errors lists every line that could not be used, each with its number,
-     *     its text and why; reused the names of existing groups the list named (a list may name a group
-     *     that exists; finding C5).
+     * @return stdClass As random(); errors lists every line that could not be used, each with its number, its text and
+     *     why; reused the names of existing groups the list named (a list may name a group that exists).
      */
     public static function from_list(int $courseid, string $groupingname, string $csv): stdClass {
         $enrolled = array_flip(array_map('intval', array_keys(get_enrolled_users(
@@ -270,7 +265,7 @@ class teams_creator {
                 );
                 continue;
             }
-            // Names are compared without case, so "team a" and "Team A" are one team (W7).
+            // Names are compared without case, so "team a" and "Team A" are one team.
             $key = \core_text::strtolower($team);
             $spelling[$key] = $spelling[$key] ?? $team;
             $teams[$spelling[$key]][] = $userid;
@@ -279,8 +274,8 @@ class teams_creator {
             throw new refused('err_createteams_emptylist');
         }
         self::check_run($courseid, count($teams));
-        // A list may name a group that exists: it is used as it is and reported, unless it is not a
-        // participation group, which could never be a team (W7).
+        // A list may name a group that exists: it is used as it is and reported, unless it is not a participation
+        // group, which could never be a team.
         $existing = self::existing_groups($courseid);
         $reused = [];
         $ids = [];
@@ -301,9 +296,9 @@ class teams_creator {
     }
 
     /**
-     * The enrolled person a list names, by username, e-mail address (without case) or ID number; or why
-     * there is none: noperson (the cell is empty), unknown (nobody has it), notenrolled (only people who
-     * are not enrolled have it), ambiguous (more than one enrolled person has it).
+     * The enrolled person a list names, by username, e-mail address (without case) or ID number; or why there is none:
+     * noperson (the cell is empty), unknown (nobody has it), notenrolled (only people who are not enrolled have it),
+     * ambiguous (more than one enrolled person has it).
      *
      * @param string $who The cell.
      * @param array $enrolled userid => true for the course's enrolled users.
@@ -353,8 +348,7 @@ class teams_creator {
     }
 
     /**
-     * Creates the grouping, the groups and the memberships. A group of the same name is used as it
-     * is (only lists may name one; random and empty teams resolve names first).
+     * Creates the grouping, the groups and the memberships.
      *
      * @param int $courseid The course.
      * @param string $groupingname The grouping.

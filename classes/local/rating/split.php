@@ -16,16 +16,14 @@
 
 namespace mod_contribution\local\rating;
 
+use mod_contribution\local\integrity\checks;
 use mod_contribution\rank\method_base;
 use stdClass;
 
 /**
- * One card's split as a rater gives it (SPEC 23.3, 23.5): the people of the card who are rated, their values, whether the
- * split is level or nearly so (the confirm step, C3), the split the evidence answers propose and the people whose points
- * differ from it beyond the tolerance. The rating page, the validator and the submission read it the same way.
- *
- * Only the people the card stores who are not marked "couldn't observe", never the rater's own row; a self-placement
- * card has no split.
+ * One card's split as a rater gives it: the people of the card who are rated, their values, whether the split is level
+ * or nearly so (the confirm step), the split the evidence answers propose and the people whose points differ from it
+ * beyond the tolerance.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -52,20 +50,20 @@ class split {
     }
 
     /**
-     * The values of a card's split (criterion 0: the methods that propose and confirm have no criteria).
+     * The threshold at or below which a card of a round counts as nearly level, in points per 100: the method's own, or
+     * the site's for a method without one (a scale), as the integrity check "Equal and near-equal shares" takes it.
      *
-     * @param stdClass $card The card.
-     * @param array $values criterionid => [row key => value].
-     * @param array $skip allocationid => true for the rows marked "couldn't observe".
-     * @return array Row key => value, the rows given a value only.
+     * @param task $task The task.
+     * @return float
      */
-    public static function values(stdClass $card, array $values, array $skip): array {
-        return array_intersect_key($values[0] ?? [], self::rows($card, $skip));
+    public static function near_equal(task $task): float {
+        return $task->method->near_equal($task->config) ?? checks::setting('integrity_flatshares_spread');
     }
 
     /**
-     * Whether a card's split is level or nearly so and the round asks the rater to confirm it: at least two people,
-     * every one of them given a value, and a spread at or below the round's near-equal threshold.
+     * Whether a card is level or nearly so and the round asks the rater to confirm it: at least two people, every one
+     * of them given a value on every criterion, and a spread (over the criteria, by their weights) at or below the
+     * round's near-equal threshold.
      *
      * @param task $task The task.
      * @param stdClass $card The card.
@@ -74,17 +72,22 @@ class split {
      * @return bool
      */
     public static function asks_confirmation(task $task, stdClass $card, array $values, array $skip): bool {
-        $threshold = $task->method->near_equal($task->config);
-        if (!$task->method->confirms_flat($task->config) || $threshold === null) {
-            return false;
-        }
         $rows = self::rows($card, $skip);
-        $given = self::values($card, $values, $skip);
-        if (count($rows) < 2 || count($given) < count($rows)) {
+        if (!$task->method->confirms_flat($task->config) || count($rows) < 2) {
             return false;
         }
-        $spread = $task->method->spread($task->config, $given, $task->method->outof($card, count($given)));
-        return $spread !== null && $spread <= $threshold + 0.000001;
+        $lists = [];
+        $weights = [];
+        foreach ($task->criteria as $criterionid => $criterion) {
+            $lists[$criterionid] = array_intersect_key($values[$criterionid] ?? [], $rows);
+            $weights[$criterionid] = (float)($criterion->weight ?? 1);
+            if (count($lists[$criterionid]) < count($rows)) {
+                return false;
+            }
+        }
+        $outof = $task->method->outof($card, count($rows));
+        $spread = $task->method->card_spread($task->config, $lists, $weights, $outof);
+        return $spread !== null && $spread <= self::near_equal($task) + 0.000001;
     }
 
     /**
@@ -118,6 +121,25 @@ class split {
     }
 
     /**
+     * Whether every evidence question is answered about everyone of a card's split: only then is the proposal the
+     * rater's.
+     *
+     * @param task $task The task.
+     * @param stdClass $card The card.
+     * @param array $answers allocationid => [questionid => level].
+     * @param array $skip allocationid => true for the rows marked "couldn't observe".
+     * @return bool
+     */
+    public static function complete(task $task, stdClass $card, array $answers, array $skip): bool {
+        foreach (self::rows($card, $skip) as $row) {
+            if (array_diff_key($task->questions, $answers[(int)$row->allocationid] ?? [])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * The people of a card whose points differ from the proposal by more than the tolerance.
      *
      * @param task $task The task.
@@ -129,14 +151,9 @@ class split {
      */
     public static function deviations(task $task, stdClass $card, array $values, array $answers, array $skip): array {
         $proposal = self::proposal($task, $card, $answers, $skip);
-        if (!$proposal) {
-            return [];
-        }
         // Until every question is answered about everyone, the proposal is not the rater's: no reason is asked yet.
-        foreach (array_keys($proposal) as $allocationid) {
-            if (array_diff_key($task->questions, $answers[$allocationid] ?? [])) {
-                return [];
-            }
+        if (!$proposal || !self::complete($task, $card, $answers, $skip)) {
+            return [];
         }
         $tolerance = evidence::tolerance((int)($task->config['total'] ?? 100));
         $out = [];

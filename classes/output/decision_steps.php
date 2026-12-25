@@ -21,9 +21,8 @@ use moodle_url;
 use stdClass;
 
 /**
- * The steps of one action on many items (SPEC 23.8, 23.11): the confirmation that names what will be done and to how
- * many, carrying the selection in hidden fields, and the summary of what was done and what was refused, with each
- * refusal's reason. Shared by the flags page's decisions and the bulk actions of the other pages.
+ * The steps of one action on many items: the confirmation that names what will be done and to how many, carrying the
+ * selection in hidden fields, and the summary of what was done and what was refused, with each refusal's reason.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

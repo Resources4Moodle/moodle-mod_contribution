@@ -20,8 +20,7 @@ use core_component;
 use mod_contribution\local\refused;
 
 /**
- * The calculators: the installed contributioncalc subplugins (Section 10.3), in the order each gives
- * itself.
+ * The calculators: the installed contributioncalc subplugins, in the order each gives itself.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

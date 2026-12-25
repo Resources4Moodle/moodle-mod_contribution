@@ -19,26 +19,9 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    The Overrides page (SPEC 22.1): a filter by round; for each round shown, its own dates and network address, the
-    buttons to add a student override and a team override, and its student overrides and team overrides with their
-    dates, network address and note, each with Edit, Copy and Delete.
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * none
-
-    Context variables required for this template:
-    * cmid - The course module id.
-    * action - The page's address (the filter's form sends to it).
-    * selectclass - The class of a select box (Bootstrap 4 or 5).
-    * filter - value, name, selected: every round, led by all rounds.
-    * limited - Whether the teacher sees their own groups only.
-    * hasrounds, rounds - id, name, dates (the round's own, in words), adduserurl, addgroupurl (or null), hasusers, users,
-      hasteams, teams: each override with id, who, timeopen, timedue, timecutoff, network, reason, editurl, copyurl,
-      deleteurl (or null); hasgrants, grants: the approved extensions and requests for more time that decide (who,
-      timedue, timecutoff, decided), read only.
+    The Overrides page: a filter by round; for each round shown, its own dates and network address, the buttons to add a
+    student override and a team override, and its student overrides and team overrides with their dates, network address
+    and note, each with Edit, Copy and Delete.
 
     Example context (json):
     {

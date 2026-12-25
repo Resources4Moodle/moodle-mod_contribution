@@ -19,21 +19,10 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    Entries made on a student's behalf from the command line (SPEC 21.8, 21.10): for staff, every entry among their
-    groups' students; for a student, their own. Each entry with its mark (who entered it, when and why), whether it
-    changed since, the evidence, the dispute with its file, the decision and the actions the viewer may take (dispute;
-    keep or void; approve, reject or withdraw a void proposed). The state is said in words, never by colour alone.
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * none
-
-    Context variables required for this template:
-    * staff - Whether the viewer is staff (the list of every entry in their groups) or the student.
-    * entries, hasentries - what, mark, state, changed, evidence ({name, url} or null), dispute, disputefile ({name, url}
-      or null), decision, actions (label, url, primary).
+    Entries made on a student's behalf from the command line: for staff, every entry among their groups' students; for a
+    student, their own. Each entry with its mark (who entered it, when and why), whether it changed since, the evidence,
+    the dispute with its file, the decision and the actions the viewer may take (dispute; keep or void; approve, reject
+    or withdraw a void proposed). The state is said in words, never by colour alone.
 
     Example context (json):
     {

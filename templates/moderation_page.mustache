@@ -19,28 +19,10 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    The moderation queue (Section 12.2): the filters, the counts, and one page of the comments, each with its state in
-    words, its text with the marked words highlighted, its history and the actions: Approve, Withhold, and for a
-    withheld comment Show it again and Change the note. A comment is never edited. A comment is named by its key in
-    element ids and forms, never by its rating id (DECISIONS M5.1-05).
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * none
-
-    Context variables required for this template:
-    * actionurl, cmid, sesskey - Where the forms go.
-    * params - name, value: the list's filters and page, kept by the forms.
-    * filters - rounds, teams, words, states: each value, label, selected.
-    * help - round, team, words, state: the help icons (HTML).
-    * summary - The counts, in words.
-    * nowords - Whether the site has no words to mark comments with.
-    * comments, hascomments - id, key, title, byline, statekey, state, badgeclass, withheld, changed, text (justification,
-      answers, wordsline), note, history (text, note), hashistory, approve, withholdurl, showurl, changenoteurl.
-    * approveall - label, url, or null: the bulk approve of the list.
-    * pagingbar - The paging bar (HTML), or empty.
+    The moderation queue: the filters, the counts, and one page of the comments, each with its state in words, its text
+    with the marked words highlighted, its history and the actions: Approve, Withhold, and for a withheld comment Show
+    it again and Change the note. A comment is never edited. A comment is named by its key in element ids and forms,
+    never by its rating id.
 
     Example context (json):
     {
@@ -57,6 +39,7 @@
         "help": {"round": "", "team": "", "words": "", "state": ""},
         "summary": "You see 3 comments: 2 not looked at yet, 0 approved and 1 withheld. To look at (marked words, shown once released): 1.",
         "nowords": false,
+        "waits": [{"text": "Week 2: the comments about some students are shown once two raters have submitted."}],
         "comments": [{"id": "mod_contribution-comment-2-15-0f3a9c2b7d1e4a58", "key": "2-15-0f3a9c2b7d1e4a58",
             "title": "About Sam Student", "byline": "Written by Sue Student in Week 1 (Team 1)", "statekey": "waiting",
             "state": "Not looked at yet", "badgeclass": "badge bg-secondary text-dark", "withheld": false,
@@ -115,6 +98,7 @@
     </form>
     <p data-region="mod_contribution-moderationsummary">{{summary}}</p>
     {{#nowords}}<p class="small text-muted">{{#str}}moderation_nowords, mod_contribution{{/str}}</p>{{/nowords}}
+    {{#waits}}<p class="alert alert-info" data-region="mod_contribution-moderationwaits">{{text}}</p>{{/waits}}
     {{#approveall}}<p><a class="btn btn-secondary" href="{{url}}">{{label}}</a></p>{{/approveall}}
     {{#hascomments}}
         <ul class="list-unstyled" data-region="mod_contribution-moderationlist">

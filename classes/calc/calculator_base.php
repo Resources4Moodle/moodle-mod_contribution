@@ -20,19 +20,7 @@ use MoodleQuickForm;
 use stdClass;
 
 /**
- * Base of a calculator, the contract of a contributioncalc subplugin (Section 10.3).
- *
- * A subplugin contributioncalc_<type> provides \contributioncalc_<type>\calculator extending this class.
- * The module works out the relative scores, the round factors and the combined factor of every person
- * (Sections 10.1 and 10.2) and the team grades; the calculator turns them into a grade before
- * penalties. The module then applies the penalties for not taking part (Section 9.4), the grade floor and
- * the limits 0 and the maximum, through finish(), so no calculator can give a grade outside them (owner's
- * decision D30).
- *
- * A calculator declares its settings once, as typed descriptors (whole number, decimal, yes or no, with
- * limits); this class builds from them the fields of the activity form (shown while the calculator is
- * chosen), their checks, and the stored JSON (contribution.calcconfig). A calculator adds checks of its
- * own in check(); one with more than settings (the formula) adds its own fields and storage.
+ * Base of a calculator, the contract of a contributioncalc subplugin.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -93,8 +81,7 @@ abstract class calculator_base {
     }
 
     /**
-     * The calculator's settings, by key: descriptors made with int_setting(), float_setting() or
-     * bool_setting(). Each has the strings setting_<key> and setting_<key>_help in the component.
+     * The calculator's settings, by key: descriptors made with int_setting(), float_setting() or bool_setting().
      *
      * @return stdClass[]
      */
@@ -234,10 +221,11 @@ abstract class calculator_base {
     }
 
     /**
-     * Checks the calculator's part of submitted activity settings: the limits of each setting, then
-     * the calculator's own checks.
+     * Checks the calculator's part of submitted activity settings: the limits of each setting, then the calculator's
+     * own checks.
      *
-     * @param array $data Submitted values (form elements, or calcconfig as JSON or an array).
+     * @param array $data Submitted values (form elements, or calcconfig as JSON or an array); storedformula: the
+     *     formula the activity has now, '' for a new activity.
      * @param string[] $varnames The variable names of the activity's rounds.
      * @return array Errors by form element.
      */
@@ -290,8 +278,8 @@ abstract class calculator_base {
     }
 
     /**
-     * The activity fields to store for submitted settings: the configuration as JSON (calcconfig); a
-     * calculator with more to store adds it.
+     * The activity fields to store for submitted settings: the configuration as JSON (calcconfig); a calculator with
+     * more to store adds it.
      *
      * @param array $data Submitted values (form elements, or calcconfig as JSON or an array).
      * @return array field => value
@@ -301,8 +289,7 @@ abstract class calculator_base {
     }
 
     /**
-     * Whether the calculator's grade follows the person's contribution factor, so that a factor cap (P12) can
-     * act on it (audit item #5). Yes by default; a formula says so only when it names a factor.
+     * Whether the calculator's grade follows the person's contribution factor, so that a factor cap can act on it.
      *
      * @param stdClass $contribution The activity, with its calculator settings.
      * @return bool
@@ -312,8 +299,8 @@ abstract class calculator_base {
     }
 
     /**
-     * Works out the grade before penalties of everyone in one team, from their combined factors and
-     * team grades (Section 10.3), and finishes it with finish().
+     * Works out the grade before penalties of everyone in one team, from their combined factors and team grades, and
+     * finishes it with finish().
      *
      * @param team_context $context The team: its people with their factors, team grades and round results.
      * @return grade_result[] userid => result
@@ -321,10 +308,9 @@ abstract class calculator_base {
     abstract public function calculate(team_context $context): array;
 
     /**
-     * Finishes a grade before penalties: the penalties for not taking part (the person's total, capped,
-     * Section 9.4) unless the calculator applied them itself, the grade floor (a share of the team grade
-     * below which no grade falls), and the limits 0 and the maximum. The lines of each penalty follow the
-     * grade before penalties. A grade that cannot be worked out stays empty.
+     * Finishes a grade before penalties: the penalties for not taking part (the person's total, capped) unless the
+     * calculator applied them itself, the grade floor (a share of the team grade below which no grade falls), and the
+     * limits 0 and the maximum.
      *
      * @param team_context $context The team.
      * @param stdClass $person The person.
@@ -351,8 +337,7 @@ abstract class calculator_base {
         $max = $context->maxgrade;
         $rawgrade = max(0.0, min($max, $rawgrade));
         $lines[] = ['beforepenalties', $rawgrade];
-        // What each penalty is for, in plain words (Section 12.4: "Missed Cross-team round: -10%"); an excusal
-        // or an extension is said too (Section 9.8).
+        // What each penalty is for, in plain words; an excusal or an extension is said too.
         foreach ($person->penaltylines ?? [] as $line) {
             $lines[] = $line;
         }

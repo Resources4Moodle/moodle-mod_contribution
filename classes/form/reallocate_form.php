@@ -21,11 +21,8 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * The confirmation of "Re-allocate the people affected" (Section 6.3, finding C7), with the tick box
- * "Tell the raters who get new people to rate" (owner's decision D23), which starts from the round's
- * setting. Sent by POST with the session key.
- *
- * Custom data: cmid, roundid, notify (the round's setting).
+ * The confirmation of "Re-allocate the people affected", with the tick box "Tell the raters who get new people to
+ * rate", which starts from the round's setting.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

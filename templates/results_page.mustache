@@ -19,34 +19,10 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    The results page: for staff, a tab for the activity and one for each finished round, the buttons that
-    apply (recalculate, release or withdraw, team grades) and notices, above the results table; for a
-    student, their own released results with the sections of Section 12.4 their gates and the teacher's
-    settings let them see (M6): how the grade was worked out, the place in each round and the 360 degree
-    comparison, each from its own template.
-
-    Two named blocks are left empty for the parts of M6 built beside this page: "commentssection" (the
-    comments the student received, from the moderation part; its data in own.comments) and "appealsection"
-    (the appeal status and button, from the appeals part; its data in own.appeal).
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * none
-
-    Context variables required for this template:
-    * staff - Whether the user sees everyone's results.
-    * tabs - name, url, active (staff).
-    * buttons, hasbuttons - label, url, primary (staff): each leads to a confirmation or a form.
-    * notices - text (staff).
-    * own - hasfinal, factor, grade, factorhidden, gradehidden (a gate hides them, M5), lines (text: the breakdown's
-      words, kept for callers before M6), status (adjudicated, or the date until which it may change;
-      null when neither), rounds (name, factor, raters, outcomes), hasrounds, hasoutcomes (a student; outcomes
-      when a round shows them, CS7), gates (text, rateurl: the gates closed for the student, why and what to do,
-      with a link to rate when they still can; M5), hasgates; breakdown (mod_contribution/results_breakdown),
-      position (mod_contribution/results_position), comparison (mod_contribution/results_comparison), each null
-      when it does not show; comments, appeal (null until the integrator fills the placeholders).
+    The results page: for staff, a tab for the activity and one for each finished round, the buttons that apply
+    (recalculate, release or withdraw, team grades) and notices, above the results table; for a student, their own
+    released results with the sections their gates and the teacher's settings let them see: how the grade was worked
+    out, the place in each round and the 360 degree comparison, each from its own template.
 
     Example context (json):
     {
@@ -78,6 +54,7 @@
     {{/staff}}
     {{^staff}}
         {{#own}}
+            {{#held}}<div class="alert alert-info" role="note" data-region="mod_contribution-held">{{held}}</div>{{/held}}
             {{#hasgates}}
                 <div class="alert alert-warning" role="note" data-region="mod_contribution-gates">
                     <ul class="mb-0">
@@ -88,7 +65,7 @@
             {{#hasfinal}}
                 <h3 class="h5">{{#str}}results_yours, mod_contribution{{/str}}</h3>
                 <dl class="row">
-                    <dt class="col-sm-4">{{#str}}results_factor, mod_contribution{{/str}}</dt><dd class="col-sm-8">{{#factorhidden}}{{#str}}results_hidden, mod_contribution{{/str}}{{/factorhidden}}{{^factorhidden}}{{factor}}{{/factorhidden}}</dd>
+                    <dt class="col-sm-4">{{#str}}results_factor, mod_contribution{{/str}}</dt><dd class="col-sm-8">{{#factorhidden}}{{#str}}results_hidden, mod_contribution{{/str}}{{/factorhidden}}{{^factorhidden}}{{factor}}{{#factorsays}}<div class="small" data-region="mod_contribution-factorsays">{{factorsays}}</div>{{/factorsays}}{{/factorhidden}}</dd>
                     <dt class="col-sm-4">{{#str}}results_grade, mod_contribution{{/str}}</dt><dd class="col-sm-8">{{#gradehidden}}{{#str}}results_hidden, mod_contribution{{/str}}{{/gradehidden}}{{^gradehidden}}{{grade}}{{/gradehidden}}</dd>
                 </dl>
                 {{#breakdown}}{{> mod_contribution/results_breakdown}}{{/breakdown}}
@@ -108,23 +85,18 @@
                             </tr>
                         </thead>
                         <tbody>
-                            {{#rounds}}<tr><td>{{name}}</td><td>{{factor}}</td><td>{{raters}}</td>{{#own.hasoutcomes}}<td>{{outcomes}}</td>{{/own.hasoutcomes}}</tr>{{/rounds}}
+                            {{#rounds}}<tr><td>{{name}}</td><td>{{factor}}{{#says}}<div class="small">{{says}}</div>{{/says}}</td><td>{{raters}}</td>{{#own.hasoutcomes}}<td>{{outcomes}}</td>{{/own.hasoutcomes}}</tr>{{/rounds}}
                         </tbody>
                     </table>
                 </div>
             {{/hasrounds}}
             {{#position}}{{> mod_contribution/results_position}}{{/position}}
             {{#comparison}}{{> mod_contribution/results_comparison}}{{/comparison}}
-            {{! Placeholder "comments" (M6, for the integrator): the comments the student received, from the moderation
-                part (Section 12.2 as the owner changed it; M6-D1 and M6-D2), each round's behind its feedback gate
-                only (local\results\sections::round_open() with the feedback gate), never its results gate. Its data:
-                own.comments, from output\results_page::export_comments(), which gets every released round whatever
-                its gates. Fill the block with that part's template. }}
+            {{! Placeholder "comments" (for the integrator): the comments the student received, from the moderation part, each round's behind its feedback gate only (local\results\sections:round_open() with the feedback gate), never its results gate. }}
             {{$commentssection}}{{/commentssection}}
-            {{! Placeholder "appeal" (M6, for the integrator): the appeal status and the appeal button while the window is
-                open (Section 13.4), from the appeals part. Its data: own.appeal, from
-                output\results_page::export_appeal(). Fill the block with that part's template. }}
+            {{! Placeholder "appeal" (for the integrator): the appeal status and the appeal button while the window is open, from the appeals part. }}
             {{$appealsection}}{{/appealsection}}
+            {{#example}}{{> mod_contribution/example_panel}}{{/example}}
             <p class="small text-muted">{{#str}}results_private, mod_contribution{{/str}}</p>
         {{/own}}
     {{/staff}}

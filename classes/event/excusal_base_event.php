@@ -20,9 +20,8 @@ use context_module;
 use stdClass;
 
 /**
- * Common ground of the events of extensions and excusals (Section 9.8: every change fires an event): the
- * object is the excusal (contribution_excusal), the related user the student it names (none for a team), and
- * "other" holds the round, the team, the kind and the status. The reason is kept in the row, not in the log.
+ * Common ground of the events of extensions and excusals: the object is the excusal (contribution_excusal), the related
+ * user the student it names (none for a team), and "other" holds the round, the team, the kind and the status.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -88,7 +87,7 @@ abstract class excusal_base_event extends \core\event\base {
     }
 
     /**
-     * Restore mapping of the object: excusals are user data, restored with it (M7).
+     * Restore mapping of the object: excusals are user data, restored with it.
      *
      * @return array
      */

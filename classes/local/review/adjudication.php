@@ -29,16 +29,8 @@ use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * Adjudication, the last step in the life of a mark (owner's decisions D31 and D39): calculated, reviewed,
- * released, adjudicated, with an optional window after the release (the activity's "Days before results
- * can be adjudicated", for questions from students; appeals themselves come in M6).
- *
- * Adjudicating freezes a person's results in the activity (the activity's result and the round and
- * criterion results behind it): a calculation no longer changes them and keeps what it would give apart,
- * to be shown as a notice; overrides are refused; and the person's grade is locked in the gradebook. Only
- * a holder of mod/contribution:reopenadjudicated reopens an adjudicated result, with a reason; the record
- * keeps it, the grade is unlocked (when adjudicating locked it), the results are worked out again and the
- * student is told.
+ * Adjudication, the last step in the life of a mark: calculated, reviewed, released, adjudicated, with an optional
+ * window after the release (the activity's "Days before results can be adjudicated", for questions from students).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -46,8 +38,8 @@ use stdClass;
  */
 class adjudication {
     /**
-     * Why the activity's results cannot be adjudicated yet, or null: every enabled round must be finished
-     * and released, so the activity's result is complete.
+     * Why the activity's results cannot be adjudicated yet, or null: every enabled round must be finished and released,
+     * so the activity's result is complete.
      *
      * @param stdClass $contribution The activity.
      * @return string|null An error string identifier.
@@ -67,10 +59,8 @@ class adjudication {
     }
 
     /**
-     * When a released result can be adjudicated, and when its days for appeals end (Section 13.4): the person's latest
-     * release plus the activity's days. Released round by round, the activity's result keeps the time of its first
-     * release while each later round's release changes it, so the latest release of any of the person's results
-     * counts: a round released later opens its own days for appeals (M6, the appeals review's finding 3).
+     * When a released result can be adjudicated, and when its days for appeals end: the person's latest release plus
+     * the activity's days.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $final The final result.
@@ -89,10 +79,9 @@ class adjudication {
     }
 
     /**
-     * The people whose result waits for a decision and so is not adjudicated (Sections 13.3 and 13.4, the review's
-     * finding 4): an appeal waiting for its answer, or a change proposed and not yet approved, rejected or withdrawn
-     * (also the change an upheld appeal proposed under the four-eyes rule). Two queries for the whole activity, or for
-     * one person.
+     * The people whose result waits for a decision and so is not adjudicated (the review's finding 4): an appeal
+     * waiting for its answer, or a change proposed and not yet approved, rejected or withdrawn (also the change an
+     * upheld appeal proposed under the four-eyes rule).
      *
      * @param stdClass $contribution The activity.
      * @param int $userid One person, or 0 for everyone.
@@ -163,7 +152,7 @@ class adjudication {
         if (self::window_ends($contribution, $final, $latest) > ($now ?? time())) {
             return 'err_adjudicate_window';
         }
-        // An appeal waiting for its answer, or a change proposed, keeps the result open (Sections 13.3 and 13.4).
+        // An appeal waiting for its answer, or a change proposed, keeps the result open.
         $held = $known ? $known->held : self::held($contribution, $userid);
         if (isset($held[$userid])) {
             return $held[$userid];
@@ -176,7 +165,7 @@ class adjudication {
 
     /**
      * What eligible() and held_count() read once for every person of the activity: their latest release and who waits
-     * for a decision. One query each, whatever the number of people (SPEC 18.6).
+     * for a decision.
      *
      * @param stdClass $contribution The activity.
      * @return stdClass {latest: userid => time, held: userid => refusal}
@@ -311,9 +300,8 @@ class adjudication {
     }
 
     /**
-     * Reopens an adjudicated result (mod/contribution:reopenadjudicated): back to released, the grade
-     * unlocked when adjudicating locked it, the results worked out again, the record kept and the student
-     * told.
+     * Reopens an adjudicated result (mod/contribution:reopenadjudicated): back to released, the grade unlocked when
+     * adjudicating locked it, the results worked out again, the record kept and the student told.
      *
      * @param stdClass $contribution The activity.
      * @param int $userid The person.
@@ -377,7 +365,7 @@ class adjudication {
     }
 
     /**
-     * Whether results of a round are adjudicated (the round then cannot be deleted: D31).
+     * Whether results of a round are adjudicated.
      *
      * @param stdClass $round The round.
      * @return bool

@@ -28,13 +28,7 @@ use moodle_url;
 use stdClass;
 
 /**
- * The page "Entries on a student's behalf" (SPEC 21.8, 21.10), rendered with the mod_contribution/onbehalf_page
- * template. Staff who see everyone's results read every entry among their groups' students, newest first: the mark
- * ("Entered on (student)'s behalf by (operator), (date): (reason)"), whether it changed since, the evidence, the
- * dispute with its file and the decision; the teachers who decide keep or void a disputed entry, and approve, reject or
- * withdraw a void proposed under the four-eyes rule. A student reads their own entries with the same mark (the
- * operator's name as the site shows it to students), opens the evidence and disputes an entry while it may be disputed.
- * Every link is in the data only when local\features allows it.
+ * The page "Entries on a student's behalf", rendered with the mod_contribution/onbehalf_page template.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -67,7 +61,7 @@ class onbehalf_page implements renderable, templatable {
 
     /**
      * The mark of an entry for the student's own page (the rating page of its round, the statement page): the mark, its
-     * state, the evidence and the link to the page of entries, where it is disputed (SPEC 21.8). HTML, escaped.
+     * state, the evidence and the link to the page of entries, where it is disputed.
      *
      * @param stdClass $contribution The activity.
      * @param context_module $context Its context.
@@ -94,9 +88,9 @@ class onbehalf_page implements renderable, templatable {
     }
 
     /**
-     * The note for staff on the pages of results and of a round's allocation (SPEC 21.8): how many entries among the
-     * teacher's groups' students were made on a student's behalf (in the round, when one is given), how many wait for a
-     * decision, and the link to their page; '' when there are none or the person does not reach that page. HTML, escaped.
+     * The note for staff on the pages of results and of a round's allocation: how many entries among the teacher's
+     * groups' students were made on a student's behalf (in the round, when one is given), how many wait for a decision,
+     * and the link to their page; '' when there are none or the person does not reach that page.
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.

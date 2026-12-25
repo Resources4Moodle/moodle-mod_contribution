@@ -17,7 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * A rater submitted their ratings in a round, on time or late (Section 8.4).
+ * A rater submitted their ratings in a round, on time or late.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

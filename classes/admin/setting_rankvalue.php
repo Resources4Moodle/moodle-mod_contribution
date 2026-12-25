@@ -21,8 +21,8 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/adminlib.php');
 
 /**
- * The site default of a ranking method's number setting, checked against the setting's limits, so
- * that no administrator can lock a default that no round could be saved with (review pass 2, section 2).
+ * The site default of a ranking method's number setting, checked against the setting's limits, so that no administrator
+ * can lock a default that no round could be saved with.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

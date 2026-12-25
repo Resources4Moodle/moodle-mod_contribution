@@ -17,7 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * A person's result was adjudicated (owner's decision D31): frozen, and the grade locked in the gradebook.
+ * A person's result was adjudicated: frozen, and the grade locked in the gradebook.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

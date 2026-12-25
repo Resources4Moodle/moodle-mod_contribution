@@ -26,10 +26,9 @@ use mod_contribution\local\participation\status;
 use mod_contribution\local\refused;
 
 /**
- * Non-participation from the command line (cli/participation.php, M5): the raters' statuses of a round, the
- * extensions and excusals (list, grant, request, approve, reject, revoke), reminding pending raters, adding
- * backup raters and applying cut-offs now. Each action calls the class the page calls (owner's rule O3) and
- * needs what the page needs.
+ * Non-participation from the command line (cli/participation.php): the raters' statuses of a round, the extensions and
+ * excusals (list, grant, request, approve, reject, revoke), reminding pending raters, adding backup raters and applying
+ * cut-offs now.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -62,7 +61,7 @@ class participation extends command {
             'remind' => ['cmid!', 'roundid!'],
             'backup' => ['cmid!', 'roundid!', 'confirm'],
             'close' => ['cmid!'],
-            // Overrides of a round's dates and network address (SPEC 22.1): list, save (add or replace), delete.
+            // Overrides of a round's dates and network address: list, save (add or replace), delete.
             'overrides' => ['cmid!', 'roundid'],
             'override' => ['cmid!', 'roundid!', 'userid', 'groupid', 'timeopen', 'timedue', 'timecutoff', 'subnetmode', 'subnet',
                 'reason'],
@@ -71,7 +70,7 @@ class participation extends command {
     }
 
     /**
-     * The capabilities the operator must hold for an action (SPEC 21.3): those the action asks of --asuser.
+     * The capabilities the operator must hold for an action: those the action asks of --asuser.
      *
      * @param string $action The action.
      * @return string[]
@@ -98,18 +97,22 @@ class participation extends command {
         $ids = fn(string $name) => array_values(array_filter(array_map('intval', explode(',', (string)($options[$name] ?? '')))));
         switch ($action) {
             case 'status':
-                // The allocation page's condition: the person reaches the activity and sees its rounds (audit item #40).
+                // The allocation page's condition: the person reaches the activity and sees its rounds.
                 $this->require_any($context, ['mod/contribution:viewreports', 'mod/contribution:managerounds']);
                 $round = $this->load_round($contribution, $options);
                 features::require_feature('allocation', $contribution, $cm, $context, $userid, $round);
                 $out = [];
+                // What the quality check found tells of a rater's list: not where raters are hidden from the teachers
+                // too.
+                $hidden = \mod_contribution\local\review\itemised::guards($round);
                 foreach (status::for_round($round) as $raterid => $info) {
                     if ($allowed !== null && !in_array($info->groupid, array_map('intval', $allowed), true)) {
                         continue;
                     }
                     $out[] = ['userid' => $raterid, 'groupid' => $info->groupid, 'lead' => $info->islead, 'status' => $info->status,
                         'due' => $info->dates->due, 'cutoff' => $info->dates->cutoff, 'extended' => $info->dates->extended,
-                        'lateminutes' => $info->lateminutes, 'quality' => $info->qualityflags, 'blockedby' => $info->blocked];
+                        'lateminutes' => $info->lateminutes, 'quality' => $hidden ? [] : $info->qualityflags,
+                        'blockedby' => $info->blocked];
                 }
                 return ['round' => (int)$round->id, 'raters' => $out];
             case 'excusals':
@@ -215,7 +218,7 @@ class participation extends command {
                 return (array)backup_raters::add($contribution, $round, $context, $allowed);
             default:
                 // Close: the cut-offs of this activity's rounds applied now, as the scheduled task does; the condition
-                // of the page's Recalculate (managerounds, every group, the activity reached; audit item #40).
+                // of the page's Recalculate (managerounds, every group, the activity reached).
                 $this->require_any($context, ['mod/contribution:managerounds']);
                 features::require_feature('recalculate', $contribution, $cm, $context, $userid);
                 return (array)closing::run_for($contribution);

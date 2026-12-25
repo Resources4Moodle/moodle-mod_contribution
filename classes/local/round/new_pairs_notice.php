@@ -22,14 +22,7 @@ use moodle_url;
 use stdClass;
 
 /**
- * The notice "new people to rate" (owner's decision D23, message provider newpairs).
- *
- * When a teacher's change (adding a pair, moving a person, re-allocating after membership changes)
- * gives raters new people to rate in an open round, and the teacher chose to tell them, each such
- * rater gets one notice for the change: the round, the activity, how many new people, the due date
- * and a link to the rating page. It never names the people to rate, so anonymous rounds stay
- * anonymous. Only active participants of the round who can still rate are told. The callers send it
- * after the change is saved, so a change that fails sends nothing.
+ * The notice "new people to rate" (message provider newpairs).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -48,7 +41,7 @@ class new_pairs_notice {
     }
 
     /**
-     * What a page adds to its confirmation when raters were told: " 3 raters were told ...", or nothing.
+     * What a page adds to its confirmation when raters were told: " 3 raters were told...", or nothing.
      *
      * @param int $sent How many raters were told.
      * @return string
@@ -73,7 +66,7 @@ class new_pairs_notice {
         global $DB;
         $gains = array_filter(array_map('intval', $gains), fn($n) => $n > 0);
         if ($round->status !== lifecycle::OPEN || empty($round->enabled) || !$gains) {
-            // A disabled round sends nothing: its rating page would refuse (audit item #17).
+            // A disabled round sends nothing: its rating page would refuse.
             return 0;
         }
         // Active participants of the round who can still rate: active in the snapshot, enrolled with
@@ -95,13 +88,13 @@ class new_pairs_notice {
         $url = new moodle_url('/mod/contribution/rate.php', ['id' => $cm->id, 'roundid' => $round->id]);
         $sent = 0;
         foreach ($recipients as $user) {
-            // Only to someone whose link opens: the rating page (audit item #42).
+            // Only to someone whose link opens: the rating page.
             if (!\mod_contribution\local\features::can('rate', $contribution, $cm, $context, (int)$user->id, $round)) {
                 continue;
             }
-            // The person's own due date, an extension included (audit item #45).
+            // The person's own due date, an extension included.
             $due = (int)\mod_contribution\local\participation\dates::for_user($round, (int)$user->id)->due;
-            // Written in the person's language, the date in their time zone (QA-03).
+            // Written in the person's language, the date in their time zone.
             $build = function () use ($contribution, $round, $context, $gains, $due, $url, $user): message {
                 $a = (object)[
                     'count' => $gains[(int)$user->id],

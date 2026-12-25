@@ -19,11 +19,7 @@ namespace mod_contribution\local\rules;
 use stdClass;
 
 /**
- * The rater to person-rated pairs of a round, as the allocator made them or as stored (Section 7.2).
- *
- * A pair is required (from a "must" row) or optional (only from "may" rows). Pairs are kept in nested
- * arrays (rater => person rated), which stays small enough for a course of 600 rating everyone in
- * other teams (Section 18.6).
+ * The rater to person-rated pairs of a round, as the allocator made them or as stored.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -214,8 +210,8 @@ class allocation {
     }
 
     /**
-     * A copy holding only the pairs in which the rater or the person rated is one of some people (a
-     * teacher limited to their own groups; finding C6).
+     * A copy holding only the pairs in which the rater or the person rated is one of some people (a teacher limited to
+     * their own groups).
      *
      * @param int[] $userids The people.
      * @return self
@@ -234,7 +230,7 @@ class allocation {
     }
 
     /**
-     * A copy holding only the pairs of some raters (the matrix of one team, D21).
+     * A copy holding only the pairs of some raters (the matrix of one team).
      *
      * @param int[] $raterids The raters.
      * @return self
@@ -250,7 +246,7 @@ class allocation {
     }
 
     /**
-     * The preview summary (Section 7.4): totals, ratings per rater and raters per person.
+     * The preview summary: totals, ratings per rater and raters per person.
      *
      * @return stdClass {pairs, required, optional, perrater: {min, median, max}, perratee: {min, median, max}}
      */

@@ -19,37 +19,9 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    One person's result on the review page: the result and how it was worked out, the flags, the
-    ratings received in each finished round (with an action to leave one out or count it again), the
-    overrides in effect, the record of changes and the buttons of the changes the viewer may make.
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * none
-
-    Context variables required for this template:
-    * name, team, state - The person, their team and the state of the result.
-    * hasresult - Whether the person has an activity result.
-    * flags, hasflags - text: the review flags in words.
-    * facts - label, value: the figures of the result.
-    * lines - text: how the result was worked out.
-    * notices - text: adjudicated, a pending calculation, the window, a gradebook override.
-    * participation - text: how the person took part in each round (status, own dates, the quality check's reasons);
-      action (label, url) or null: an extension or excusal to grant for a round the person missed.
-    * rounds, hasrounds - name, factor, raters, ratings (label, rel, justification, answers (text), excluded,
-      onbehalf (the mark of an entry made on the rater's behalf, or ''), onbehalfurl, action (label, url) or null),
-      hasratings.
-    * onbehalfentries - text, state, evidence (name, url) or null: the entries made on the person's own behalf.
-    * onbehalfurl - The page of entries made on students' behalf.
-    * inforce, hasinforce - text, url (or null), label: the overrides in effect.
-    * history, hashistory - time, who, what, reason.
-    * buttons, hasbuttons - label, url, primary.
-    * proposals, hasproposals - what, reason, who, time, now (the result as it is now), stale (the result changed since
-      the proposal, which can then only be rejected or withdrawn), actions (label, url, primary): the changes proposed,
-      waiting.
-    * listurl - The review list.
+    One person's result on the review page: the result and how it was worked out, the flags, the ratings received in
+    each finished round (with an action to leave one out or count it again), the overrides in effect, the record of
+    changes and the buttons of the changes the viewer may make.
 
     Example context (json):
     {
@@ -60,12 +32,23 @@
         "notices": [{"text": "The gradebook holds an overridden grade: 20.00."}],
         "participation": [{"text": "Week 12: share the points: Missed.", "action": {"label": "Grant an extension or excusal",
             "url": "https://example.com/"} }],
-        "rounds": [{"name": "Week 12: share the points", "factor": "0.62", "raters": 2, "hasratings": true,
+        "rounds": [{"name": "Week 12: share the points", "factor": "0.62", "raters": "2 + 1 counted as equal shares",
+            "note": "This round lets a result rest on one rater, so it does not protect who gave it.", "oldercount": "", "strictercounturl": null,
+            "hasratings": true, "waits": "", "onlyresult": "",
             "ratings": [{"label": "Student One", "rel": "0.60", "justification": "Missed two meetings.",
                 "answers": [{"text": "Tested the import."}], "excluded": false,
+                "lines": [{"text": "Asked why everyone got (nearly) the same: \"We split every task.\""}],
                 "onbehalf": "Entered on Student One's behalf by Teacher One, 8/12/26, 10:00: Paper form handed in. (Not disputed)",
                 "onbehalfurl": "https://example.com/",
-                "action": {"label": "Leave this rating out", "url": "https://example.com/"} }]}],
+                "action": {"label": "Leave this rating out", "url": "https://example.com/"} }],
+            "apart": false, "comments": [], "hascomments": false, "lines": [], "haslines": false},
+            {"name": "Week 14: hidden from teachers", "factor": "0.90", "raters": "2", "note": "", "oldercount": "",
+            "strictercounturl": null, "hasratings": false, "ratings": [], "waits": "",
+            "onlyresult": "This round hides its raters from teachers too. You see the result and how many people rated.",
+            "apart": true, "hascomments": true, "comments": [{"justification": "Wrote the tests.",
+                "answers": [{"label": "One thing they did well", "text": "Clear notes."}]}],
+            "haslines": true, "lines": [{"text": "Asked why everyone got (nearly) the same: \"We split every task.\""}]}],
+        "stillopen": [{"text": "Week 15: the ratings are shown once the round has closed."}],
         "hasrounds": true,
         "onbehalfentries": [{"text": "Entered on Student Three's behalf by Teacher One, 8/12/26, 10:00: Paper form.",
             "state": "Not disputed", "evidence": {"name": "form.pdf", "url": "https://example.com/"} }],
@@ -150,6 +133,14 @@
         {{#hasrounds}}
             <h4 class="h6">{{#str}}review_received, mod_contribution{{/str}}</h4>
             {{#rounds}}
+                {{#note}}<div class="alert alert-warning" data-region="mod_contribution-reviewunprotected">{{note}}</div>{{/note}}
+                {{#oldercount}}<div class="alert alert-warning" data-region="mod_contribution-oldercount">{{oldercount}}{{#strictercounturl}} <a href="{{strictercounturl}}">{{#str}}strictercount_use, mod_contribution{{/str}}</a>{{/strictercounturl}}</div>{{/oldercount}}
+                {{#apart}}
+                    <p class="mb-1" data-region="mod_contribution-reviewresult">{{name}}: {{#str}}results_factor, mod_contribution{{/str}} {{factor}}, {{#str}}results_raters, mod_contribution{{/str}} {{raters}}</p>
+                    <p class="text-muted" data-region="mod_contribution-onlyresult">{{onlyresult}}</p>
+                    {{#waits}}<p class="text-muted" data-region="mod_contribution-reviewwaits">{{#str}}review_commentsapart, mod_contribution{{/str}}: {{waits}}</p>{{/waits}}
+                {{/apart}}
+                {{^apart}}
                 <div class="table-responsive">
                     <table class="generaltable table">
                         <caption>{{name}}: {{#str}}results_factor, mod_contribution{{/str}} {{factor}}, {{#str}}results_raters, mod_contribution{{/str}} {{raters}}</caption>
@@ -166,7 +157,7 @@
                                 <tr{{#excluded}} class="text-muted"{{/excluded}}>
                                     <td>{{label}}{{#excluded}} <span class="badge bg-warning text-dark">{{#str}}review_leftout, mod_contribution{{/str}}</span>{{/excluded}}{{#onbehalf}}<div class="small" data-region="mod_contribution-onbehalfmark">{{onbehalf}} <a href="{{onbehalfurl}}">{{#str}}onbehalf_open, mod_contribution{{/str}}</a></div>{{/onbehalf}}</td>
                                     <td>{{rel}}</td>
-                                    <td>{{justification}}{{#answers}}<div class="small">{{text}}</div>{{/answers}}</td>
+                                    <td>{{justification}}{{#answers}}<div class="small">{{text}}</div>{{/answers}}{{#lines}}<div class="small mt-1" data-region="mod_contribution-raterline">{{text}}</div>{{/lines}}</td>
                                     <td>{{#action}}<a href="{{url}}">{{label}}</a>{{/action}}</td>
                                 </tr>
                             {{/ratings}}
@@ -176,7 +167,29 @@
                         </tbody>
                     </table>
                 </div>
+                {{/apart}}
+                {{#hascomments}}
+                    <div class="mb-3" data-region="mod_contribution-reviewcomments">
+                        <h5 class="h6">{{#str}}review_commentsapart, mod_contribution{{/str}}</h5>
+                        <p class="text-muted">{{#str}}review_commentsapart_note, mod_contribution{{/str}}</p>
+                        <ul class="list-unstyled">
+                            {{#comments}}
+                                <li class="border-top py-2">{{#justification}}<div>{{justification}}</div>{{/justification}}{{#answers}}<div class="small"><strong>{{label}}:</strong> {{text}}</div>{{/answers}}</li>
+                            {{/comments}}
+                        </ul>
+                    </div>
+                {{/hascomments}}
+                {{#haslines}}
+                    <div class="mb-3" data-region="mod_contribution-reviewlines">
+                        <h5 class="h6">{{#str}}review_lines, mod_contribution{{/str}}</h5>
+                        <p class="text-muted">{{#str}}review_lines_note, mod_contribution{{/str}}</p>
+                        <ul class="list-unstyled">
+                            {{#lines}}<li class="border-top py-2" data-region="mod_contribution-raterline">{{text}}</li>{{/lines}}
+                        </ul>
+                    </div>
+                {{/haslines}}
             {{/rounds}}
+            {{#stillopen}}<p class="alert alert-info" data-region="mod_contribution-reviewopen">{{text}}</p>{{/stillopen}}
         {{/hasrounds}}
         {{#hashistory}}
             <h4 class="h6">{{#str}}review_history, mod_contribution{{/str}}</h4>

@@ -19,17 +19,7 @@ namespace mod_contribution\local\integrity;
 use stdClass;
 
 /**
- * An integrity check (Section 11): looks at a finished round, one team's matrix at a time, and returns flags for a
- * teacher. A check never changes a grade (D12). New checks extend this class in the namespace
- * mod_contribution\local\integrity\check and are named in checks::NAMES.
- *
- * The runner calls run() with the round's cards a few at a time (the teams rated, SPEC 10.6 and 18.6), and once with the
- * teams of the raters for a check that looks at the raters' own teams (per_team_of_raters()). A check object lives for
- * one run, so it may keep what it read once (another round's scores, earlier flags) between the calls.
- *
- * Each flag carries the key of its finding (finding()): the check, the team it is filed under and what identifies the
- * finding (the people, the rater, the person rated, the other round). A teacher's decision on a flag holds for its
- * finding only (integrity-flags-1).
+ * An integrity check: looks at a finished round, one team's matrix at a time, and returns flags for a teacher.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -44,7 +34,7 @@ abstract class check_base {
     const HIGH = 'high';
 
     /**
-     * The check's name, one of checks::NAMES.
+     * The check's name, one of checks:NAMES.
      *
      * @return string
      */
@@ -71,7 +61,7 @@ abstract class check_base {
 
     /**
      * Flags worked out once the round's cards have all been read: a check that compares across the round (the usual
-     * agreement of the round's raters) or across rounds (patterns) gives them here (SPEC 23.7). None by default.
+     * agreement of the round's raters) or across rounds (patterns) gives them here.
      *
      * @param stdClass $round The round.
      * @param stdClass[] $found The flags the run's checks found in the round so far.
@@ -94,9 +84,7 @@ abstract class check_base {
     /**
      * One rater's scores of a set of people as if the list had held that set alone, so two raters can be compared over
      * the people both rated (each rater's own list leaves them out, which shifts every relative score: a team that
-     * agreed one order would otherwise look as if each favoured the person below themselves). An order is scored again
-     * by its places within the set (ties share the mean of their places), as the calculation scores a list of that
-     * length; values (points, steps) are taken over their mean within the set. 1 is an average contribution either way.
+     * agreed one order would otherwise look as if each favoured the person below themselves).
      *
      * @param array $scores person => relative score, of the people of the set.
      * @param bool $ranks Whether the round ranks people by their order.
@@ -132,9 +120,8 @@ abstract class check_base {
     }
 
     /**
-     * The spread of one rater's list on a card in points per 100 (SPEC 23.6): the highest relative score less the
-     * lowest, over the number of people in the list (for points exactly the highest share less the lowest in points of
-     * 100). Null for a list of fewer than two people.
+     * The spread of one rater's list on a card in points per 100: the highest relative score less the lowest, over the
+     * number of people in the list (for points exactly the highest share less the lowest in points of 100).
      *
      * @param array $given person => relative score.
      * @return float|null
@@ -176,8 +163,8 @@ abstract class check_base {
     }
 
     /**
-     * A note that a card's ratings cannot tell who is out of line (R103-B-51): "info", filed under the card (the team
-     * rated), naming nobody, one per check and card.
+     * A note that a card's ratings cannot tell who is out of line: "info", filed under the card (the team rated),
+     * naming nobody, one per check and card.
      *
      * @param int $card The card.
      * @return stdClass

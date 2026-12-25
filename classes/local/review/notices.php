@@ -21,11 +21,8 @@ use moodle_url;
 use stdClass;
 
 /**
- * Tells a student that their released result changed (message provider "resultchanged"): a teacher's
- * override after the release, an adjudicated result reopened, or a calculation that worked a released result
- * out again to other values (DECISIONS M5.1-02). The notice names the activity and says what kind of change it
- * was, in plain words; it never names a rater or gives a reason, and links to the student's results, where the
- * lines of the result say what changed. It goes only to people who reach their results now (M5.1, audit item #42).
+ * Tells a student that their released result changed (message provider "resultchanged"): a teacher's override after the
+ * release, an adjudicated result reopened, or a calculation that worked a released result out again to other values.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -54,12 +51,12 @@ class notices {
         }
         $context = \mod_contribution\local\round\round_manager::get_context($contribution);
         $cm = get_coursemodule_from_instance('contribution', $contribution->id, $contribution->course, false, MUST_EXIST);
-        // Only to someone who opens the link: the results page (audit item #42).
+        // Only to someone who opens the link: the results page.
         if (!\mod_contribution\local\features::can('results', $contribution, $cm, $context, $userid)) {
             return false;
         }
         $url = (new moodle_url('/mod/contribution/results.php', ['id' => $context->instanceid]))->out(false);
-        // Written in the student's language (QA-03).
+        // Written in the student's language.
         $build = function () use ($contribution, $context, $url, $user, $kind): message {
             $a = (object)['activity' => format_string($contribution->name, true, ['context' => $context]), 'url' => $url];
             $message = new message();
@@ -83,7 +80,7 @@ class notices {
 
     /**
      * Tells the teachers who approve changes, among those who see the person's team, that a change of the person's
-     * result is proposed (Section 13.3; message provider "review"), linked to the person's review page.
+     * result is proposed (message provider "review"), linked to the person's review page.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $row The proposal.
@@ -199,8 +196,7 @@ class notices {
      * @param string $provider The message provider.
      * @param stdClass $user The recipient.
      * @param string $key The strings: $key_subject and $key_body (with {$a->activity}, {$a->name}, {$a->note}).
-     * @param callable $values Gives the words, called in the recipient's language (QA-03); a teacher's note is sent as
-     *     written.
+     * @param callable $values Gives the words, called in the recipient's language; a teacher's note is sent as written.
      * @param string $url The link.
      * @return bool
      */

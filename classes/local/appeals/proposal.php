@@ -23,18 +23,7 @@ use mod_contribution\local\review\overrides;
 use stdClass;
 
 /**
- * The change of the result that upholding an appeal starts (Section 13.4: "a pre-filled override proposal, which
- * follows 13.3").
- *
- * The teacher who upholds gets the change filled in from the appeal: an adjusted factor (the person's factor as it
- * stands, within the activity's factor limits) or a set grade (the grade as it stands, from 0 to the maximum), and a
- * reason naming the appeal, which they complete. The change is made through the review's overrides (M4.1,
- * local\review\overrides; a proposal for another teacher's approval under the four-eyes rule, Section 13.3, M6-06),
- * never by writing a grade here: the same reason of at least 20 characters, the same limits,
- * the same refusals (an adjudicated result, a person outside the teacher's groups), the same record of who, when,
- * before and after, the results worked out again and, after a release, the gradebook and the student's notice. The
- * appeal keeps the change (`overrideid`). A teacher may uphold without a change here, for example when they left a
- * rating out on the review page first.
+ * The change of the result that upholding an appeal starts (which follows 13.3").
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -49,8 +38,8 @@ class proposal {
     /**
      * The change filled in for the teacher who upholds an appeal: the factor first, with the person's factor and grade
      * as they stand (to two decimals), the limits of each, a reason that names the appeal, and the stored values the
-     * form is built from (basefactor, basegrade: value_text(), '' for none), which the form carries so that a value left
-     * as it was is no change and a result changed meanwhile is never overwritten (the review's finding 1).
+     * form is built from (basefactor, basegrade: value_text(), '' for none), which the form carries so that a value
+     * left as it was is no change and a result changed meanwhile is never overwritten (the review's finding 1).
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $appeal The appeal.
@@ -79,8 +68,8 @@ class proposal {
      *
      * @param stdClass $data The form's data: target, factor, grade, reason, and the values it was built from
      *     (basefactor, basegrade).
-     * @return stdClass|null {target, value, reason, base (the stored value of the target the form was built from, '' for
-     *     none, or null when the form did not carry it)}
+     * @return stdClass|null {target, value, reason, base (the stored value of the target the form was built from, ''
+     *     for none, or null when the form did not carry it)}
      */
     public static function from_form(stdClass $data): ?stdClass {
         $target = (string)($data->target ?? self::NONE);
@@ -98,8 +87,8 @@ class proposal {
     }
 
     /**
-     * Whether a value chosen is the value the form showed, which is no change (the review's finding 1): the stored value
-     * itself, or that value to the two decimals the form shows.
+     * Whether a value chosen is the value the form showed, which is no change (the review's finding 1): the stored
+     * value itself, or that value to the two decimals the form shows.
      *
      * @param string|null $base The stored value the form was built from ('' or null for none).
      * @param float $value The value chosen.
@@ -113,12 +102,7 @@ class proposal {
     }
 
     /**
-     * Makes the change through the review's overrides (M4.1).
-     *
-     * A value left as the form showed it is no change: nothing is written or pinned (the review's finding 1). Otherwise
-     * the change is made only while the result still has the value the form was built from (`base`; when the caller
-     * gives none, the result as it is now): a result changed meanwhile, for example by a rating left out on the review
-     * page, is refused inside the activity's lock (err_review_changed) and nothing changes.
+     * Makes the change through the review's overrides.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $appeal The appeal being upheld.
@@ -161,8 +145,8 @@ class proposal {
         if (self::unchanged($base, (float)$change->value)) {
             return null;
         }
-        // One path for every change (Section 13.3): under the four-eyes rule the change is a proposal that another
-        // teacher approves; otherwise it takes effect at once, as the review's changes do (M6-05, M6-06).
+        // One path for every change: under the four-eyes rule the change is a proposal that another teacher approves;
+        // otherwise it takes effect at once, as the review's changes do.
         $propose = overrides::must_propose(\mod_contribution\local\round\round_manager::get_context($contribution), $actorid);
         if ($target === overrides::FACTOR) {
             return overrides::set_factor(
@@ -180,10 +164,9 @@ class proposal {
     }
 
     /**
-     * Voids an entry made on a student's behalf after the student's dispute (SPEC 21.10): the same path as the change an
-     * upheld appeal makes, through the review's overrides with the four-eyes rule (Section 13.3, M6-06), so a teacher who
-     * must propose makes a proposal that another teacher approves, and otherwise the void takes effect at once. The
-     * reason is the review's (at least 20 characters).
+     * Voids an entry made on a student's behalf after the student's dispute: the same path as the change an upheld
+     * appeal makes, through the review's overrides with the four-eyes rule, so a teacher who must propose makes a
+     * proposal that another teacher approves, and otherwise the void takes effect at once.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $entry The row of contribution_onbehalf, disputed.
@@ -249,10 +232,9 @@ class proposal {
     }
 
     /**
-     * What became of the change an upheld appeal started, for the student (their appeals and their privacy export),
-     * by the state of the change (the review's finding 2): a proposal still waiting for a second teacher, a change made
-     * (in effect, or replaced or taken away since), or a change not made (rejected or withdrawn). No figures: the
-     * student reads the values on their results page, where its gates apply. '' when the appeal started no change.
+     * What became of the change an upheld appeal started, for the student (their appeals and their privacy export), by
+     * the state of the change (the review's finding 2): a proposal still waiting for a second teacher, a change made
+     * (in effect, or replaced or taken away since), or a change not made (rejected or withdrawn).
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $appeal The appeal.

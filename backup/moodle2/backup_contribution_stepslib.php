@@ -24,14 +24,7 @@
  */
 
 /**
- * Defines the backup structure (Section 17.1). Without user data: the activity settings, rounds, criteria, rules,
- * dependencies, reminders, outcome tags and the teams' overrides of the rounds' dates (SPEC 22.8). With user data (M7;
- * DECISIONS M1-10, M4.1-09, M5-21, M6-08 ended): also the team leads, primary teams, each round's snapshot, pairs,
- * submissions with their ratings, extensions and excusals with the files of their requests, the students' overrides,
- * the moderation of the comments and the integrity flags; the contribution
- * statements with their files; the results, typed team grades, the record of entries made on a student's behalf with
- * the evidence and the disputes' files (SPEC 21.11), the record of changes with its proposals, the appeals with their
- * files, and the acknowledgements. The stored previews are never backed up (DECISIONS M3.1-02).
+ * Defines the backup structure.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -52,11 +45,13 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
             'hardreleasedate', 'completionsubmitall', 'completionontime', 'completionstatement', 'completionack',
             'reviewbelow', 'appealdays', 'releasenotice', 'showbreakdown', 'positionshow', 'show360', 'askack', 'timecreated',
             'timemodified', 'reviewweight', 'showdistribution', 'reviewpool', 'reviewmin', 'reviewsdk', 'reviewfloor',
-            'reviewfloormark',
+            'reviewfloormark', 'holdflagged',
         ]);
 
         $rounds = new backup_nested_element('rounds');
-        $round = new backup_nested_element('round', ['id'], [
+        // Without user data a round's secret stays where it is, only whether it had one goes (salt); so does the seed
+        // the released feedback was shuffled with: such a backup is handed to colleagues and to other sites.
+        $round = new backup_nested_element('round', ['id'], array_merge($userinfo ? ['salt', 'feedbackseed'] : ['salted'], [
             'roundtype', 'name', 'sortorder', 'varname', 'enabled', 'countsforgrade', 'weight', 'groupingid',
             'preset', 'rulesmode', 'rankmethod', 'rankconfig', 'allownotobserved',
             'notobservedcap', 'anonymity', 'aliasstyle', 'justify', 'justifymin', 'prompts', 'showposition',
@@ -66,15 +61,15 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
             'reliabilityweight', 'leadpolicy', 'allowmutual', 'notifynewpairs', 'askwelldone', 'welldonemin', 'showoutcomes',
             'capfactor', 'capfactorlate', 'commentvisibility', 'status', 'allocationfrozen', 'snapshottime', 'snapshotack',
             'releasedtime', 'leadremindersent', 'timecreated', 'timemodified', 'subnet', 'justifyprivate', 'feedbackmin',
-            'feedbackseed', 'nominations', 'reviewmark',
-        ]);
+            'nominations', 'reviewmark', 'minreal',
+        ]));
 
-        // The evidence questions of a round (SPEC 23.3): settings, with and without user data.
+        // The evidence questions of a round: settings, with and without user data.
         $questions = new backup_nested_element('questions');
         $question = new backup_nested_element('question', ['id'], ['sortorder', 'text', 'anchors', 'weight']);
 
-        // Overrides of a round's dates and network address (SPEC 22.8): a team's travel with the activity, a student's
-        // with user data.
+        // Overrides of a round's dates and network address: a team's travel with the activity, a student's with user
+        // data.
         $dateoverrides = new backup_nested_element('dateoverrides');
         $dateoverride = new backup_nested_element('dateoverride', ['id'], ['userid', 'groupid', 'timeopen', 'timedue',
             'timecutoff', 'subnetmode', 'subnet', 'reason', 'opennotified', 'usermodified', 'timecreated',
@@ -97,14 +92,13 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
         $reminders = new backup_nested_element('reminders');
         $reminder = new backup_nested_element('reminder', ['id'], ['relativeto', 'offsetsecs', 'audience', 'sent', 'timesent']);
 
-        // Outcome tags are settings (M4.1): they travel with and without user data, by key with their label.
+        // Outcome tags are settings: they travel with and without user data, by key with their label.
         $tags = new backup_nested_element('tags');
         $tag = new backup_nested_element('tag', ['id'], ['criterionid', 'entrykey', 'entrylevel', 'recordrevisionid',
             'fwrevisionid', 'share', 'label', 'status', 'timecreated', 'timemodified']);
 
-        // User data of a round (M7): its snapshot, pairs, submissions with their ratings, extensions and excusals, the
-        // moderation of its comments and its integrity flags. A round's children come in this order, so that ratings
-        // find their pairs and the moderation finds its ratings when restored.
+        // User data of a round: its snapshot, pairs, submissions with their ratings, extensions and excusals, the
+        // moderation of its comments and its integrity flags.
         $snapshots = new backup_nested_element('snapshots');
         $snapshot = new backup_nested_element('snapshot', ['id'], ['userid', 'groupid', 'teamorder', 'islead', 'israter',
             'isratee', 'state', 'source']);
@@ -114,7 +108,7 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
         $submissions = new backup_nested_element('submissions');
         $submission = new backup_nested_element('submission', ['id'], ['raterid', 'status', 'timefirstview', 'timestarted',
             'timesubmitted', 'timemodified', 'secondsactive', 'orderchanged', 'lateminutes', 'qualityflags', 'flatreason']);
-        // A rater's answers to the evidence questions and their nominations (SPEC 23.3, 23.4).
+        // A rater's answers to the evidence questions and their nominations.
         $answers = new backup_nested_element('answers');
         $answer = new backup_nested_element('answer', ['id'], ['allocationid', 'questionid', 'level']);
         $nominations = new backup_nested_element('nominations');
@@ -132,7 +126,7 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
         $flag = new backup_nested_element('flag', ['id'], ['checktype', 'severity', 'subjects', 'details', 'status',
             'reviewedby', 'note', 'timecreated', 'timereviewed', 'groupid', 'actions']);
 
-        // User data of the activity (M7).
+        // User data of the activity.
         $leads = new backup_nested_element('leads');
         $lead = new backup_nested_element('lead', ['id'], ['groupid', 'userid', 'usermodified', 'timemodified']);
         $primaryteams = new backup_nested_element('primaryteams');
@@ -144,16 +138,15 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
         $result = new backup_nested_element('result', ['id'], ['roundid', 'criterionid', 'userid', 'groupid', 'nraters',
             'rawscore', 'normscore', 'factor', 'latepenalty', 'missedpenalty', 'qualitypenalty', 'deppenalty', 'totalpenalty',
             'factorcap', 'teamgrade', 'rawgrade', 'grade', 'fallbackused', 'breakdown', 'flags', 'timecalculated', 'isfinal',
-            'state', 'timereleased', 'usermodified', 'pending']);
+            'state', 'timereleased', 'usermodified', 'pending', 'nreal']);
         $teamgrades = new backup_nested_element('teamgrades');
         $teamgrade = new backup_nested_element('teamgrade', ['id'], ['groupid', 'grade', 'usermodified', 'timemodified']);
-        // The decisions on clusters, selections and teams (SPEC 23.8, 23.9), before the record of changes, whose rows name
-        // them.
+        // The decisions on clusters, selections and teams, before the record of changes, whose rows name them.
         $decisions = new backup_nested_element('decisions');
         $decision = new backup_nested_element('decision', ['id'], ['kind', 'groupid', 'members', 'flags', 'params', 'note',
             'status', 'userid', 'timecreated', 'undoneby', 'timeundone']);
-        // Entries made on a student's behalf from the command line (SPEC 21.11), before the record of changes, whose voids
-        // name them.
+        // Entries made on a student's behalf from the command line, before the record of changes, whose voids name
+        // them.
         $onbehalfs = new backup_nested_element('onbehalfs');
         $onbehalf = new backup_nested_element('onbehalf', ['id'], ['roundid', 'kind', 'entryid', 'userid', 'operatorid',
             'sysuser', 'host', 'reason', 'timecreated', 'entryhash', 'disputestate', 'disputetext', 'timedisputed', 'decidedby',
@@ -201,6 +194,11 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
         $moderations->add_child($moderation);
         $round->add_child($flags);
         $flags->add_child($flag);
+        // The teams a release of the round holds back, user data as the results are.
+        $holds = new backup_nested_element('holds');
+        $hold = new backup_nested_element('hold', ['id'], ['groupid', 'timecreated']);
+        $round->add_child($holds);
+        $holds->add_child($hold);
         $contribution->add_child($leads);
         $leads->add_child($lead);
         $contribution->add_child($primaryteams);
@@ -223,7 +221,13 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
         $acks->add_child($ack);
 
         $contribution->set_source_table('contribution', ['id' => backup::VAR_ACTIVITYID]);
-        $round->set_source_table('contribution_round', ['contributionid' => backup::VAR_PARENTID], 'sortorder ASC, id ASC');
+        $round->set_source_sql(
+            'SELECT r.*, CASE WHEN r.salt IS NULL THEN 0 ELSE 1 END AS salted
+               FROM {contribution_round} r
+              WHERE r.contributionid = ?
+           ORDER BY r.sortorder ASC, r.id ASC',
+            [backup::VAR_PARENTID]
+        );
         $criterion->set_source_table('contribution_criteria', ['roundid' => backup::VAR_PARENTID], 'sortorder ASC, id ASC');
         $question->set_source_table('contribution_question', ['roundid' => backup::VAR_PARENTID], 'sortorder ASC, id ASC');
         $rule->set_source_table('contribution_rule', ['roundid' => backup::VAR_PARENTID], 'sortorder ASC, id ASC');
@@ -231,7 +235,7 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
         $reminder->set_source_table('contribution_reminder', ['roundid' => backup::VAR_PARENTID], 'id ASC');
         $tag->set_source_table('contribution_tag', ['roundid' => backup::VAR_PARENTID], 'criterionid ASC, id ASC');
         // Without user data only the teams' overrides go, without the teacher's reason (free text that may name a
-        // student) and without who saved them (B-7).
+        // student) and without who saved them.
         $dateoverride->set_source_sql(
             $userinfo ? 'SELECT * FROM {contribution_dateoverride} WHERE roundid = ? ORDER BY id ASC'
                 : 'SELECT id, userid, groupid, timeopen, timedue, timecutoff, subnetmode, subnet, NULL AS reason, opennotified,
@@ -254,6 +258,7 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
             $excusal->set_source_table('contribution_excusal', $byround, 'id ASC');
             $moderation->set_source_table('contribution_moderation', $byround, 'id ASC');
             $flag->set_source_table('contribution_flag', $byround, 'id ASC');
+            $hold->set_source_table('contribution_hold', $byround, 'id ASC');
             $lead->set_source_table('contribution_leads', $byactivity, 'id ASC');
             $primaryteam->set_source_table('contribution_primaryteam', $byactivity, 'id ASC');
             $statement->set_source_table('contribution_statement', $byactivity, 'id ASC');
@@ -271,6 +276,7 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
         $round->annotate_ids('grouping', 'groupingid');
         $snapshot->annotate_ids('user', 'userid');
         $snapshot->annotate_ids('group', 'groupid');
+        $hold->annotate_ids('group', 'groupid');
         $allocation->annotate_ids('user', 'raterid');
         $allocation->annotate_ids('user', 'rateeid');
         $allocation->annotate_ids('group', 'rateegroupid');
@@ -301,7 +307,7 @@ class backup_contribution_activity_structure_step extends backup_activity_struct
         foreach (['userid', 'operatorid', 'decidedby'] as $field) {
             $onbehalf->annotate_ids('user', $field);
         }
-        // A void (target voidentry, SPEC 21.10) leaves targetref empty: the row of contribution_onbehalf names it.
+        // A void (target voidentry) leaves targetref empty: the row of contribution_onbehalf names it.
         foreach (['userid', 'targetref', 'proposedby', 'decidedby'] as $field) {
             $override->annotate_ids('user', $field);
         }

@@ -23,23 +23,8 @@ use mod_contribution\local\integrity\team_matrix;
 use stdClass;
 
 /**
- * Blocs (SPEC 23.7, the owner's E5): raters of the same card whose lists agree far more than the round's raters usually
- * agree, and together disagree with the card's other raters. Two raters' difference is the mean absolute difference of
- * their relative scores over the people both rated (other than themselves, at least two); a pair is near-identical when
- * it is at most the site's tolerance (default 0.05) and at most the site's share (default 25 per cent) of the round's
- * median difference. Near-identical pairs that join up form a group. A group that holds every rater of its team on the
- * card is no bloc (R103-B-40): a whole team that agrees an order, or splits its points in the same proportions, is the
- * identical check's.
- *
- * A group is a bloc only when it disagrees with the view of at least two other raters of the card (R103-B-53): the
- * largest difference of the two views (agreement::apart()) at least half the least difference of favour, in the
- * method's own unit. A group that agrees with the others is honest agreement, however close; a group of all the raters
- * but one has only one other rater to compare with, so the ratings cannot tell whether the group copied or the one is
- * out of line, and the card gets one note ("info") naming nobody. Two raters a warning, three or more high.
- *
- * The round's median is known only once every card has been read: the differences are counted in steps of 0.001 as the
- * cards come (so a round of any size costs little memory), the near-identical pairs and each card's raters kept, and
- * the blocs found after.
+ * Blocs: raters of the same card whose lists agree far more than the round's raters usually agree, and together
+ * disagree with the card's other raters.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -83,7 +68,7 @@ class blocs extends check_base {
         if (count($common) < 2) {
             return null;
         }
-        // Both taken over the people in common, as if each list had held them alone (check_base::within()).
+        // Both taken over the people in common, as if each list had held them alone (check_base:within()).
         $ga = self::within($common, $ranks);
         $gb = self::within(array_intersect_key($gb, $common), $ranks);
         $sum = 0.0;
@@ -203,11 +188,11 @@ class blocs extends check_base {
                 sort($members);
                 $team = $teams[$members[0]];
                 if (count($members) >= ($this->ofteam[(int)$card][(int)$team] ?? PHP_INT_MAX)) {
-                    // Every rater of the team agrees: the identical check's, not a bloc (G2-5, R103-B-40).
+                    // Every rater of the team agrees: the identical check's, not a bloc.
                     continue;
                 }
-                // Compared with the card's other raters (R103-B-53): agreeing with them is no bloc; with one other
-                // rater only, the ratings cannot tell who is out of line.
+                // Compared with the card's other raters: agreeing with them is no bloc; with one other rater only, the
+                // ratings cannot tell who is out of line.
                 $others = array_values(array_diff(array_keys(agreement::lists($matrix)), $members));
                 $apart = agreement::apart($matrix, $used, $steps, $members, $others, $flat);
                 // Two raters may agree by chance on a short list: a pair needs the whole least difference, a group of
@@ -225,7 +210,8 @@ class blocs extends check_base {
                     count($members) >= count($others)
                         || agreement::voices($matrix, $others, $used, $flat) < agreement::SUPPORT
                 ) {
-                    // As many raters in the group as outside it, or one rater outside: who is out of line cannot be told.
+                    // As many raters in the group as outside it, or one rater outside: who is out of line cannot be
+                    // told.
                     $unclear = true;
                     continue;
                 }

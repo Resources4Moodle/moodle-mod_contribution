@@ -29,10 +29,10 @@ use moodle_url;
 use stdClass;
 
 /**
- * The Overrides page (overrides.php, SPEC 22.1), rendered with the mod_contribution/overrides_page template: a filter by
- * round, and for each round (or the one chosen) its own dates, "Add a student override" and "Add a team override", and
- * the round's student overrides and team overrides with their dates, network address and note, each with Edit, Copy and
- * Delete. A teacher limited to their own groups sees the overrides of their students and teams only.
+ * The Overrides page (overrides.php), rendered with the mod_contribution/overrides_page template: a filter by round,
+ * and for each round (or the one chosen) its own dates, "Add a student override" and "Add a team override", and the
+ * round's student overrides and team overrides with their dates, network address and note, each with Edit, Copy and
+ * Delete.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -148,8 +148,8 @@ class overrides_page implements renderable, templatable {
     }
 
     /**
-     * The approved extensions and requests for more time that decide for a student or a team in a round (R103-22): they
-     * give at least their dates on top of the overrides, and are changed on the page of extensions and excusals.
+     * The approved extensions and requests for more time that decide for a student or a team in a round: they give at
+     * least their dates on top of the overrides, and are changed on the page of extensions and excusals.
      *
      * @param stdClass $round The round.
      * @param int[]|null $allowed The teacher's groups when limited to them, or null.

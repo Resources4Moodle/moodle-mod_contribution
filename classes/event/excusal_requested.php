@@ -17,7 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * A student asked for an extension or to be excused from a round (Section 9.8).
+ * A student asked for an extension or to be excused from a round.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

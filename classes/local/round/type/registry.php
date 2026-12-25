@@ -20,10 +20,7 @@ use mod_contribution\local\round\round_base;
 use moodle_exception;
 
 /**
- * The round types (Section 6.1), in display order: within team, cross-team, self, lead.
- *
- * Round types are plain classes since R1 (finding C1, decision D8): they differ only in defaults and
- * a few checks, so the subplugin seam moved to the ranking methods (mod_contribution\rank\registry).
+ * The round types, in display order: within team, cross-team, self, lead.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

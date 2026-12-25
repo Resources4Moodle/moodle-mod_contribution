@@ -33,12 +33,12 @@ $observers = [
         'eventname' => '\core\event\group_member_removed',
         'callback' => '\mod_contribution\local\group_observer::group_member_removed',
     ],
-    // A grade in an activity that supplies team grades changed: the results are worked out again (Section 14).
+    // A grade in an activity that supplies team grades changed: the results are worked out again.
     [
         'eventname' => '\core\event\user_graded',
         'callback' => '\mod_contribution\local\grade_observer::user_graded',
     ],
-    // A course was deleted: its templates go with it (QA-16); the site's templates stay.
+    // A course was deleted: its templates go with it; the site's templates stay.
     [
         'eventname' => '\core\event\course_deleted',
         'callback' => '\mod_contribution\local\templates\course_observer::course_deleted',

@@ -19,24 +19,13 @@ namespace mod_contribution\local\integrity;
 use mod_contribution\local\calculation\engine;
 use mod_contribution\local\calculation\scores;
 use mod_contribution\local\participation\dates;
+use mod_contribution\local\review\itemised;
 use mod_contribution\local\round\activity_lock;
 use stdClass;
 
 /**
- * Runs the integrity checks of a finished round (Section 11; task run_integrity_checks, queued when a round closes and
- * when a late submission changes a finished round) and keeps their flags.
- *
- * The round is read as the calculation scores it, a few team cards at a time (SPEC 10.6 and 11: one team's matrix in
- * memory at a time; at most about BATCHPAIRS pairs at once, integrity-flags-6); each check the site uses looks at each
- * batch, and the timing check once at the raters' own teams. Raters whose ratings do not count, and people withdrawn
- * from the round or excluded from it, are left out of every read, the times and the justifications too (DECISIONS
- * M4-31, integrity-flags-10).
- *
- * The flags are kept under the activity's lock (SPEC 15.5), the round read again inside it: a round deleted, opened
- * again or disabled meanwhile gets no flags (integrity-flags-12). A new run keeps each finding by its key
- * (check_base::finding()): a finding found again keeps its flag, its state and its history; a finding a teacher
- * dismissed or acted on is not raised again; an open flag no longer found goes, unless a teacher acted on it (a message
- * sent), when it stays as "no longer found" with its history (integrity-flags-1, -3). Flags change no grade (D12).
+ * Runs the integrity checks of a finished round (task run_integrity_checks, queued when a round closes and when a late
+ * submission changes a finished round) and keeps their flags.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -47,7 +36,7 @@ class runner {
     const OPEN = 'open';
     /** @var string A flag a teacher dismissed, with a note. */
     const DISMISSED = 'dismissed';
-    /** @var string A flag a teacher acted on: a rater's ratings left out, or proposed to be (Section 11, 13). */
+    /** @var string A flag a teacher acted on: a rater's ratings left out, or proposed to be. */
     const ACTIONED = 'actioned';
     /** @var string An open flag a teacher had written about (a message) that a later run no longer found. */
     const CLEARED = 'cleared';
@@ -65,17 +54,25 @@ class runner {
      * @param stdClass $round The round.
      * @param int|null $now The time.
      * @return stdClass {flags (how many open flags the run leaves), checks (the names run), skipped (true when the
-     *     round was no longer finished, or gone, when the flags were to be kept), created (the flags written new),
-     *     notices (how many teachers were told of them)}
+     *     round was no longer finished, or gone, when the flags were to be kept), until (when the round hides its raters
+     *     from the teachers too and somebody can still submit: until when, and nothing was checked; else 0), created (the
+     *     flags written new), notices (how many teachers were told of them)}
      */
     public static function run(stdClass $round, ?int $now = null): stdClass {
         global $DB;
         $names = checks::enabled_names();
-        $out = (object)['flags' => 0, 'checks' => $names, 'skipped' => false, 'created' => [], 'notices' => 0];
+        $out = (object)['flags' => 0, 'checks' => $names, 'skipped' => false, 'until' => 0, 'created' => [], 'notices' => 0];
         if (!engine::finished($round)) {
             return $out;
         }
+        $out->until = itemised::guards($round) ? itemised::open_until($round, $now) : 0;
+        if ($out->until) {
+            return $out;
+        }
         $found = $names ? self::find($round, $names) : [];
+        if (itemised::guards($round)) {
+            $found = card_findings::merge(array_diff_key($found, itemised::flags_waiting($round, $found)));
+        }
         $contribution = $DB->get_record('contribution', ['id' => $round->contributionid]);
         if (!$contribution) {
             $out->skipped = true;
@@ -90,7 +87,7 @@ class runner {
             }
             return self::store($current, $found, $now ?? time(), $out);
         }, engine::LOCKWAIT);
-        // The teachers who look at the flags hear of new ones once, outside the lock (Section 15.4, flags_ready).
+        // The teachers who look at the flags hear of new ones once, outside the lock (flags_ready).
         if ($out->created) {
             $out->notices = flags_notice::send($contribution, $round, $out->created);
         }
@@ -135,7 +132,7 @@ class runner {
                 array_push($found, ...$check->run($round, $teams));
             }
         }
-        // Checks that compare across the round or across rounds, once everything else is found (SPEC 23.7).
+        // Checks that compare across the round or across rounds, once everything else is found.
         foreach ($checks as $check) {
             array_push($found, ...$check->after($round, $found));
         }
@@ -192,14 +189,13 @@ class runner {
     }
 
     /**
-     * Matrices of some of the round's cards (all when no groups are given): the scores from one read as the
-     * calculation makes it, the justifications from one more; only raters whose ratings count, about people still in
-     * the round.
+     * Matrices of some of the round's cards (all when no groups are given): the scores from one read as the calculation
+     * makes it, the justifications from one more; only raters whose ratings count, about people still in the round.
      *
      * @param stdClass $round The round.
      * @param int[]|null $groups The teams rated, or null for every card of the round.
      * @param int[]|null $ratergroups rater => own team in the round, or null to read it from the snapshot.
-     * @param stdClass|null $setup The round's setup (engine::round_setup()), or null to work it out.
+     * @param stdClass|null $setup The round's setup (engine:round_setup()), or null to work it out.
      * @return team_matrix[] By group id.
      */
     public static function matrices(
@@ -231,6 +227,12 @@ class runner {
             if ($result->normscore !== null) {
                 $teams[$groupid]->norms[(int)$userid] = (float)$result->normscore;
             }
+            if ($result->rawscore !== null) {
+                $teams[$groupid]->factors[(int)$userid] = (float)$result->rawscore;
+            }
+            foreach ($result->silent ?? [] as $raterid) {
+                $teams[$groupid]->silent[(int)$raterid][(int)$userid] = true;
+            }
             foreach ($result->byrater ?? [] as $raterid => $score) {
                 if ($score !== null) {
                     $teams[$groupid]->scores[(int)$raterid][(int)$userid] = (float)$score;
@@ -239,8 +241,13 @@ class runner {
             }
         }
         unset($results);
+        // Where raters are hidden from the teachers too the same lists give the same findings, whatever the order of
+        // their rows: of two that stand out alike a check takes the first.
+        foreach (itemised::guards($round) ? $teams : [] as $team) {
+            $team->in_order();
+        }
         foreach ($teams as $team) {
-            foreach ($team->raters() as $raterid) {
+            foreach (array_merge($team->raters(), array_keys($team->silent)) as $raterid) {
                 if (isset($ratergroups[$raterid])) {
                     $team->ratergroups[$raterid] = (int)$ratergroups[$raterid];
                 }
@@ -301,8 +308,8 @@ class runner {
     }
 
     /**
-     * The teams of the raters, each with its members' submission times, every rater once (the timing check): the
-     * raters whose ratings count, grouped by their own team in the round.
+     * The teams of the raters, each with its members' submission times, every rater once (the timing check): the raters
+     * whose ratings count, grouped by their own team in the round.
      *
      * @param stdClass $round The round.
      * @param bool[] $counted rater => true, the raters whose ratings count.
@@ -337,8 +344,8 @@ class runner {
     }
 
     /**
-     * The key of a stored flag's finding: written with the flag (details "key"), or, for a flag stored before keys
-     * were kept, its check, team and people.
+     * The key of a stored flag's finding: written with the flag (details "key"), or, for a flag stored before keys were
+     * kept, its check, team and people.
      *
      * @param stdClass $row The flag (checktype, groupid, subjects, details).
      * @return string
@@ -354,15 +361,13 @@ class runner {
     }
 
     /**
-     * Keeps a run's flags, under the activity's lock: each finding by its key. A finding found again keeps its flag
-     * (its state, note and history), its numbers brought up to date; a finding a teacher decided is not raised again;
-     * an open flag no longer found goes, or, when a teacher wrote about it, stays as CLEARED.
+     * Keeps a run's flags, under the activity's lock: each finding by its key.
      *
      * @param stdClass $round The round.
      * @param stdClass[] $flags The flags found.
      * @param int $now The time.
      * @param stdClass|null $out The run's result: its "created" list gets the flags written new (for the notice
-     *     flags_ready, Section 15.4).
+     *     flags_ready).
      * @return int How many open flags the run leaves.
      */
     protected static function store(stdClass $round, array $flags, int $now, ?stdClass $out = null): int {
@@ -374,10 +379,26 @@ class runner {
             'contribution_flag',
             ['roundid' => $round->id],
             'id',
-            'id, checktype, groupid, subjects, details, status, actions'
+            'id, checktype, severity, groupid, subjects, details, status, actions'
         );
+        $hidden = itemised::guards($round);
         foreach ($rows as $row) {
-            $existing[self::key_of($row)][] = $row;
+            if ($hidden && card_findings::is_silent($row) && $row->status === self::OPEN) {
+                // Notes nobody was shown have no state to keep: each run writes them anew.
+                $DB->delete_records('contribution_flag', ['id' => $row->id]);
+                continue;
+            }
+            // One flag for a team where raters are hidden from the teachers too, whenever it was stored.
+            $key = $hidden ? card_findings::key($row->checktype, (int)$row->groupid, json_decode((string)$row->details, true) ?: [])
+                : self::key_of($row);
+            $existing[$key][] = $row;
+        }
+        if ($hidden) {
+            // Of several stored before release 1.0.5 the one with a history is kept.
+            foreach ($existing as $key => $mine) {
+                usort($mine, fn($a, $b) => card_findings::is_untouched($a) <=> card_findings::is_untouched($b));
+                $existing[$key] = $mine;
+            }
         }
         $seen = [];
         $count = 0;
@@ -386,21 +407,37 @@ class runner {
             if (isset($seen[$key])) {
                 continue;
             }
-            $seen[$key] = true;
             $mine = $existing[$key] ?? [];
-            if (array_filter($mine, fn($row) => in_array($row->status, self::DECIDED, true))) {
-                continue;
+            if ($hidden) {
+                $flag = card_findings::undecided($flag, $mine);
+                $mine = array_values(array_filter($mine, fn($row) => !in_array($row->status, self::DECIDED, true)));
+                if (!$flag) {
+                    // Its open flags, if any, are of findings no longer there.
+                    continue;
+                }
             }
             $record = (object)['roundid' => $round->id, 'checktype' => $flag->checktype, 'severity' => $flag->severity,
                 'subjects' => json_encode($flag->subjects), 'details' => json_encode($flag->details),
                 'status' => self::OPEN, 'groupid' => (int)$flag->groupid];
+            if ($hidden && card_findings::is_silent($record)) {
+                // Notes of a round hidden from the teachers too: kept for the other rounds' checks, told to nobody.
+                $DB->insert_record('contribution_flag', (object)((array)$record + ['timecreated' => $now]));
+                continue;
+            }
+            $seen[$key] = true;
+            if (array_filter($mine, fn($row) => in_array($row->status, self::DECIDED, true))) {
+                continue;
+            }
             if ($mine) {
                 $record->id = (int)$mine[0]->id;
                 $DB->update_record('contribution_flag', $record);
+                // Others of the team, stored before release 1.0.5 and untouched: the one flag stands for them.
+                $rest = $hidden ? array_filter(array_slice($mine, 1), [card_findings::class, 'is_untouched']) : [];
+                $DB->delete_records_list('contribution_flag', 'id', array_column($rest, 'id'));
             } else {
                 $record->timecreated = $now;
                 $record->id = $DB->insert_record('contribution_flag', $record);
-                // A new finding is logged (Section 18.2); one found again is the same flag and logs nothing.
+                // A new finding is logged; one found again is the same flag and logs nothing.
                 $context = $context ?? \mod_contribution\local\round\round_manager::get_context(
                     $DB->get_record('contribution', ['id' => $round->contributionid], 'id, course', MUST_EXIST)
                 );
@@ -426,7 +463,7 @@ class runner {
                 }
             }
         }
-        // The clusters of linked students follow every change of the flags (SPEC 23.8).
+        // The clusters of linked students follow every change of the flags.
         clusters::rebuild((object)['id' => (int)$round->contributionid]);
         $transaction->allow_commit();
         return $count;

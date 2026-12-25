@@ -24,14 +24,8 @@ use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * Contribution statements (Section 8.5): what each student says they did, shown beside their alias
- * to the people who rate them in cross-team rounds. One statement per person and activity (round 0);
- * its files are in the file area "statement" with the statement's id as item.
- *
- * A statement can be written while the activity has an enabled cross-team round and no cross-team
- * round has opened yet; from then on raters read it, so it no longer changes (docs/DECISIONS.md,
- * M3-10). It may hold at most the site's number of characters (2000 by default), and it may not hold
- * the author's first name, last name or username, since it is shown under an alias.
+ * Contribution statements: what each student says they did, shown beside their alias to the people who rate them in
+ * cross-team rounds.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -41,7 +35,7 @@ class statement {
     /** @var string The file area of statements. */
     const FILEAREA = 'statement';
 
-    /** @var int The default longest statement, in characters (Section 8.5). */
+    /** @var int The default longest statement, in characters. */
     const MAXCHARS = 2000;
 
     /** @var int The most files in one statement. */
@@ -82,8 +76,8 @@ class statement {
     }
 
     /**
-     * Why statements cannot be written now, or null when they can: the activity has an enabled
-     * cross-team round, and no cross-team round has opened.
+     * Why statements cannot be written now, or null when they can: the activity has an enabled cross-team round, and no
+     * cross-team round has opened.
      *
      * @param stdClass $contribution The activity.
      * @return string|null An error string identifier.
@@ -115,8 +109,8 @@ class statement {
     }
 
     /**
-     * The author's names that a text contains: first name, last name and username, each as a whole
-     * word, without regard to capitals.
+     * The author's names that a text contains: first name, last name and username, each as a whole word, without regard
+     * to capitals.
      *
      * @param string $text The text (HTML or plain).
      * @param stdClass $user The author (firstname, lastname, username).
@@ -127,8 +121,8 @@ class statement {
         $found = [];
         foreach (['firstname', 'lastname', 'username'] as $field) {
             $name = trim((string)($user->$field ?? ''));
-            // Scripts written without spaces (Chinese, Japanese) have no word boundaries: any occurrence counts,
-            // and one character is a whole name. Elsewhere a name is a whole word of two or more characters.
+            // Scripts written without spaces (Chinese, Japanese) have no word boundaries: any occurrence counts, and
+            // one character is a whole name.
             $nospaces = (bool)preg_match('/^[\p{Han}\p{Hiragana}\p{Katakana}]+$/u', $name);
             if ($name === '' || (!$nospaces && \core_text::strlen($name) < 2)) {
                 continue;
@@ -213,7 +207,7 @@ class statement {
             $DB->set_field('contribution_statement', 'text', $record->text, ['id' => $record->id]);
         }
         statement_updated::create_for($context, $record)->trigger();
-        // The rule "write a contribution statement" is now met (Section 15.1).
+        // The rule "write a contribution statement" is now met.
         \mod_contribution\local\completion_rules::update_user($contribution, $userid);
         return $record;
     }
@@ -242,8 +236,8 @@ class statement {
     }
 
     /**
-     * The statements of some people, ready to show on a rating page: formatted, with their files'
-     * addresses made into links.
+     * The statements of some people, ready to show on a rating page: formatted, with their files' addresses made into
+     * links.
      *
      * @param stdClass $contribution The activity.
      * @param context_module $context The activity's context.
@@ -263,7 +257,7 @@ class statement {
             "contributionid = :contributionid AND roundid = 0 AND userid $insql",
             $params
         );
-        // A statement entered on its author's behalf and voided after their dispute is read by nobody (SPEC 21.10).
+        // A statement entered on its author's behalf and voided after their dispute is read by nobody.
         $voided = \mod_contribution\local\onbehalf\entries::voided_statement_users($contribution);
         foreach ($rows as $row) {
             if (isset($voided[(int)$row->userid])) {
@@ -297,8 +291,8 @@ class statement {
     }
 
     /**
-     * Whether a user may read the files of a statement: its author, someone who rates the author in a
-     * cross-team round that has opened, or someone who sees the activity's reports.
+     * Whether a user may read the files of a statement: its author, someone who rates the author in a cross-team round
+     * that has opened, or someone who sees the activity's reports.
      *
      * @param stdClass $contribution The activity.
      * @param context_module $context The activity's context.

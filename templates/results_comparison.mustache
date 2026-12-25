@@ -19,27 +19,12 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    The 360 degree comparison (Section 12.4, item 3), on a student's results page: a small bar chart in SVG, one bar a
-    round on the 0 to 1 scale of the normalised score, grouped by view (the student's own, the team's, the team
-    lead's, the other teams'). Every bar has its view, round and value in words, so nothing rests on colour; the chart
-    is hidden from screen readers, which read the same values in the table under it. The geometry comes worked out
+    The 360 degree comparison (item 3), on a student's results page: a small bar chart in SVG, one bar a round on the 0
+    to 1 scale of the normalised score, grouped by view (the student's own, the team's, the team lead's, the other
+    teams'). Every bar has its view, round and value in words, so nothing rests on colour; the chart is hidden from
+    screen readers, which read the same values in the table under it. The geometry comes worked out
     (output\results_comparison), in the units of the view box. The chart is laid out left to right on every page
     (direction="ltr"): on a right-to-left page its words would otherwise start at the wrong end of their place.
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * none
-
-    Context variables required for this template:
-    * width, height - The view box.
-    * x0, x1, axisy - The axis: from the scale's 0 to its 1, and its height.
-    * bars - view, round, label (the words above the bar), valuetext, title (the tooltip), fill, path (the bar's
-      outline), haspath (false for a value of 0), labelx, labely, trackx, tracky, trackwidth, barheight, valuex, valuey.
-    * legend - name, fill: the views shown, in their fixed order.
-    * ticks - x, tickend, labely, label, anchor.
-    * helpicon - The help icon (HTML).
 
     Example context (json):
     {

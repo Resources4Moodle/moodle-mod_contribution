@@ -21,12 +21,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * A team picker: a type-to-search box of teams that asks the server (mod_contribution/form_search), sent by
- * GET. The allocation page's "matrix for one team" searches the round's teams (owner's decisions D21 and
- * D22); the Team leads page searches the activity's teams (scope "leads", owner's answer to M3.1-OI-4).
- *
- * Custom data: cmid, roundid (the round scope), teamid (the team shown, 0 for none), teamname (its name),
- * scope ("round", the default, or "leads").
+ * A team picker: a type-to-search box of teams that asks the server (mod_contribution/form_search), sent by GET.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

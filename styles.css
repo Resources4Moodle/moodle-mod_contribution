@@ -1,7 +1,4 @@
-/* The matrix of who rates whom (allocation page): it scrolls inside its box (owner's decision D21). While it scrolls
-   down, its whole header stays in view, the legend of the marks and the row of the people rated together (the owner's
-   look of 29 Nov 2026: "As the table scrolls, the header row and legend should be visible"); while it scrolls
-   sideways, the raters' column stays in view, the legend with it. CSS only: position: sticky inside the box. */
+/* The matrix of who rates whom (allocation page): it scrolls inside its box. */
 .mod_contribution-matrixscroll {
     max-height: 70vh;
     overflow: auto;
@@ -35,9 +32,7 @@
     z-index: 3;
 }
 
-/* The legend stays at the box's left edge only while it is no wider than the box: a sticky element cannot leave the
-   cell that holds it, so a legend wider than the box slid out at the far right (Boost on 5.2, gate of 29 Nov 2026).
-   Its lines wrap within 18rem, narrower than the box on any screen the page is made for. */
+/* The legend stays at the box's left edge only while it is no wider than the box: a sticky element cannot leave the cell that holds it, so a legend wider than the box slid out at the far right (Boost on 5.2). */
 .mod_contribution-legendsticky {
     position: sticky;
     left: 0;
@@ -45,9 +40,7 @@
     max-width: 18rem;
 }
 
-/* Each pair's status at a glance (the owner's look of 29 Nov 2026, OL-3): a mark with its own shape (the glyph, from
-   local\participation\progress::MARKS) and its own colour, never the colour alone; the colours keep a contrast of at
-   least 4.5:1 on white. The bars of the progress summary take the colour of their mark. */
+/* Each pair's status at a glance: a mark with its own shape (the glyph, from local\participation\progress:MARKS) and its own colour, never the colour alone; the colours keep a contrast of at least 4.5:1 on white. */
 .mod_contribution-mark {
     display: inline-block;
     min-width: 1.2em;
@@ -118,8 +111,7 @@
     background-color: #5a4a9c;
 }
 
-/* Text for screen readers only, and bold text: the same on Moodle 4.5 (Bootstrap 4: sr-only, font-weight-bold) and
-   5.x (Bootstrap 5: visually-hidden, fw-bold), which share neither class (audit A1-09). */
+/* Text for screen readers only, and bold text: the same on Moodle 4.5 (Bootstrap 4: sr-only, font-weight-bold) and 5.x (Bootstrap 5: visually-hidden, fw-bold), which share neither class. */
 .mod_contribution-sr-only {
     position: absolute;
     width: 1px;
@@ -136,7 +128,7 @@
     font-weight: bold;
 }
 
-/* The rating page's chart of a split against an equal share (SPEC 23.5, C1); the text beside it says the same. */
+/* The rating page's chart of a split against an equal share; the text beside it says the same. */
 .mod_contribution-chart {
     width: 100%;
     max-width: 30rem;
@@ -153,7 +145,7 @@
     stroke-dasharray: 4 3;
 }
 
-/* The distribution of factors (SPEC 23.10): bars, the normal curve, the person's own place. */
+/* The distribution of factors: bars, the normal curve, the person's own place. */
 .mod_contribution-histbar {
     fill: #5a7fa6;
 }
@@ -169,7 +161,7 @@
     stroke-width: 3;
 }
 
-/* The evidence heatmap of a cluster (SPEC 23.8): shading as well as the number, never colour alone. */
+/* The evidence heatmap of a cluster: shading as well as the number, never colour alone. */
 .mod_contribution-heat-up {
     background-color: #f8d7da;
 }

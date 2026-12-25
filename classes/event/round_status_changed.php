@@ -17,7 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * A round moved from one status to another (Section 6.2); "from" and "to" are in other.
+ * A round moved from one status to another; "from" and "to" are in other.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

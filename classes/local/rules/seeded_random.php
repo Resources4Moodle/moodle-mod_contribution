@@ -17,10 +17,7 @@
 namespace mod_contribution\local\rules;
 
 /**
- * A small seeded random number generator, so that allocation and aliases repeat exactly (Section 7.2).
- *
- * It keeps its own state instead of seeding PHP's global generator, which other code shares. The
- * sequence is a 32-bit xorshift, the same on every platform and PHP version.
+ * A small seeded random number generator, so that allocation and aliases repeat exactly.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

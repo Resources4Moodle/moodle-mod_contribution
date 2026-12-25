@@ -19,41 +19,24 @@ namespace mod_contribution\local\participation;
 use stdClass;
 
 /**
- * Penalties for not taking part, built into the person's own grade (Section 9.4, decision D9). Every
- * value is a percentage of the contribution grade.
+ * Penalties for not taking part, built into the person's own grade.
  *
- * In a round, for a rater:
- * - late: the late value per hour or per day started (rounded up), at most the late cap; a lead's value
- *   and cap are multiplied by the lead policy's factor (Section 9.6);
- * - missed: fixed points (as a percentage of the maximum), a percentage, or proportional to what is
- *   missing (the value times the share of the required people, per criterion, not rated in a draft); a
- *   lead's is multiplied by the lead policy's factor;
- * - quality: a failed quality check takes the partial penalty, or the missed penalty when the round
- *   treats it as missed;
- * - dependencies: the extra penalties of the round's dependencies on earlier rounds missed or late (6.4);
- * - excused: nothing at all.
- * The new kind of P12, "cap the factor at x", is a round setting: a person who missed the round (or, when
- * the round says so, was late) has their own combined factor capped, at most x (the lowest cap of the
- * rounds that apply); it is applied with the factor, not as a percentage.
- *
- * Over the rounds in the activity's grade the penalties add up, at most the total penalty cap (a lead's
- * cap is 1.5 times it). The calculator's finish() applies the total: grade = max(floor, grade before
- * penalties x (1 - total / 100)), never below 0. When Moodle's core grade penalties take the late part
- * (core_penalty::active()), the late penalty here is 0 and the line says the gradebook applies it.
+ * The calculator's finish() applies the total: grade = max(floor, grade before penalties x (1 - total / 100)), never
+ * below 0.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class penalties {
-    /** @var float A lead's cap: this many times the total penalty cap (Section 9.6). */
+    /** @var float A lead's cap: this many times the total penalty cap. */
     const LEADCAP = 1.5;
 
     /**
      * A rater's penalties in one round.
      *
      * @param stdClass $round The round.
-     * @param stdClass|null $info The rater's information (status::for_round()), or null when they do not rate in it.
+     * @param stdClass|null $info The rater's information (status:for_round()), or null when they do not rate in it.
      * @param float $max The maximum grade (fixed points become a percentage of it).
      * @param bool $corelate Whether Moodle's core grade penalties take the late part.
      * @return stdClass {status, late, missed, quality, dep, total, cap (float or null), lines}
@@ -69,8 +52,8 @@ class penalties {
             $out->lines[] = ['pen_excused', ['round' => $id]];
             return $out;
         }
-        // The person's own dates of an override, earlier or later (SPEC 22.3 (b)); the line keeps its key "pen_extended",
-        // which stored breakdowns already hold.
+        // The person's own dates of an override, earlier or later; the line keeps its key "pen_extended", which stored
+        // breakdowns already hold.
         if (!empty($info->dates->extended) || !empty($info->dates->overridden) || !empty($info->dates->granted)) {
             $out->lines[] = ['pen_extended', ['round' => $id, 'due' => (int)$info->dates->due,
                 'cutoff' => (int)$info->dates->cutoff]];
@@ -160,8 +143,8 @@ class penalties {
     }
 
     /**
-     * The penalties over the rounds in the grade: their sum, at most the total penalty cap (1.5 times it for
-     * someone who led their team in one of the rounds), and the lowest factor cap that applies.
+     * The penalties over the rounds in the grade: their sum, at most the total penalty cap (1.5 times it for someone
+     * who led their team in one of the rounds), and the lowest factor cap that applies.
      *
      * @param stdClass[] $perround roundid => for_round()'s result.
      * @param stdClass $contribution The activity (totalpenaltycap).

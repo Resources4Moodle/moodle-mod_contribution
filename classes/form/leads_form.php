@@ -21,13 +21,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * The team leads page's form (D10): one "Lead" tick box per member of each team shown. With more teams than
- * a page holds (owner's answer to M3.1-OI-4, "Search box and paging"), the buttons that move to another page
- * submit the form, so the ticks of the page are saved before the next one shows and none is lost.
- *
- * Custom data: teams (groupid => {id, name, members: [userid => full name]}), leads (groupid =>
- * [userid => userid]), readonly (true when the leads come from a role), page (from 0) and pages, the pages'
- * labels (page => text) for the "Go to" list.
+ * The team leads page's form: one "Lead" tick box per member of each team shown.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -119,8 +113,8 @@ class leads_form extends \moodleform {
     }
 
     /**
-     * The page to show once the ticks are saved: the previous or next one, the one chosen in "Go to", or null to
-     * stay on this page ("Save leads").
+     * The page to show once the ticks are saved: the previous or next one, the one chosen in "Go to", or null to stay
+     * on this page ("Save leads").
      *
      * @return int|null The page, from 0.
      */

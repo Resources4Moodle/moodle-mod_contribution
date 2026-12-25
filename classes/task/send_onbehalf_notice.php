@@ -17,10 +17,8 @@
 namespace mod_contribution\task;
 
 /**
- * Tells a student at once that a rating or their statement was entered on their behalf from the command line (SPEC
- * 21.9, message provider onbehalfentry): what, when, by whom, why and how to dispute it, in their language and time
- * zone. Queued by local\onbehalf\entries::record() for each new row; returns quietly when the row or its activity is
- * gone.
+ * Tells a student at once that a rating or their statement was entered on their behalf from the command line (message
+ * provider onbehalfentry): what, when, by whom, why and how to dispute it, in their language and time zone.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

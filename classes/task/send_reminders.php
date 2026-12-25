@@ -19,8 +19,8 @@ namespace mod_contribution\task;
 use mod_contribution\local\participation\reminders;
 
 /**
- * Sends the reminders whose time has come (Section 9.9, "send_reminders"; every 15 minutes), with the lead
- * policy's extra reminder to leads (local\participation\reminders).
+ * Sends the reminders whose time has come ("send_reminders", every 15 minutes), with the lead policy's extra reminder
+ * to leads (local\participation\reminders).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

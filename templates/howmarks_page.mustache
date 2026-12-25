@@ -19,22 +19,18 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    How the marks are calculated (SPEC 23.9, RB-11b): the activity's settings of the cross-team review mark, the six
-    steps with why each is there, and the worked example in a team pool and a class pool, with the floor off and on.
-
-    Context variables required for this template:
-    * intro - The page's opening words.
-    * settings - The activity's settings: label, value.
-    * steps - The six steps: number, title, text, why.
-    * example - What the example is.
-    * people - The people of the example: name, team.
-    * reviewers - Each reviewer: name, habit, cells (value: the steps given for the two criteria).
-    * pools - Each pool: title, rows (name, team, m, s, n, r, f, mark, markfloor, contribution, grade, gradefloor).
-    * reading - How to read the tables.
+    How the marks are calculated: the steps from the ratings to the grade with why each is there, the invented team of
+    four with the activity's settings, and the review mark: its settings, its steps, and the worked example in a team
+    pool and a class pool, with the floor off and on.
 
     Example context (json):
     {
-        "intro": "A person's grade can take a share from the other teams' reviews.",
+        "intro": "How the ratings become a grade, with the formulas.",
+        "factorsteps": [{"number": 1, "title": "What one rater's list says", "text": "Every value becomes a score from 0 to 1.",
+            "why": "Only the differences count."}],
+        "example4": {"rows": [{"name": "Asha", "equalcell": "factor 1.00, mark 70.0", "cell": "factor 1.40, mark 98.0"}],
+            "equal": true, "marks": true, "lines": [{"text": "No factor goes below 0.80."}], "teamgrade": "70.0", "links": []},
+        "review": {"intro": "A person's grade can take a share from the other teams' reviews.",
         "settings": [{"label": "Weight of the cross-team review mark", "value": "30%"}],
         "steps": [{"number": 1, "title": "Reviewer habits", "text": "Each reviewer's scores are compared with their own.",
             "why": "A generous reviewer helps nobody more than a strict one."}],
@@ -44,19 +40,34 @@
         "pools": [{"title": "Team pool", "rows": [{"name": "A", "team": 1, "m": "0.920", "s": "0.021", "n": 3, "r": "0.907",
             "f": "1.000", "mark": "100.00", "markfloor": "100.00", "contribution": "72.00", "grade": "80.40",
             "gradefloor": "80.40"}]}],
-        "reading": "m is the mean of the reviews."
+        "reading": "m is the mean of the reviews."}
     }
 }}
 <div class="mod_contribution-howmarks" data-region="mod_contribution-howmarks">
     <p>{{intro}}</p>
-    <h3>{{#str}} howmarks_thisactivity, mod_contribution {{/str}}</h3>
+    <h3>{{#str}} howmarks_ratings, mod_contribution {{/str}}</h3>
+    <ol data-region="mod_contribution-howmarks-factor">
+        {{#factorsteps}}
+        <li>
+            <strong>{{title}}</strong>
+            <p>{{text}}</p>
+            <p class="text-muted">{{why}}</p>
+        </li>
+        {{/factorsteps}}
+    </ol>
+    <h4>{{#str}} howmarks_team4, mod_contribution {{/str}}</h4>
+    {{#example4}}{{> mod_contribution/example_panel}}{{/example4}}
+    {{#review}}
+    <h3>{{#str}} howmarks_review, mod_contribution {{/str}}</h3>
+    <p>{{intro}}</p>
+    <h4>{{#str}} howmarks_thisactivity, mod_contribution {{/str}}</h4>
     <dl class="row">
         {{#settings}}
         <dt class="col-sm-5">{{label}}</dt>
         <dd class="col-sm-7">{{value}}</dd>
         {{/settings}}
     </dl>
-    <h3>{{#str}} howmarks_steps, mod_contribution {{/str}}</h3>
+    <h4>{{#str}} howmarks_steps, mod_contribution {{/str}}</h4>
     <ol>
         {{#steps}}
         <li>
@@ -66,9 +77,9 @@
         </li>
         {{/steps}}
     </ol>
-    <h3>{{#str}} howmarks_workedexample, mod_contribution {{/str}}</h3>
+    <h4>{{#str}} howmarks_workedexample, mod_contribution {{/str}}</h4>
     <p>{{example}}</p>
-    <div class="table-responsive">
+    <div class="table-responsive" tabindex="0" role="region" aria-label="{{#str}} howmarks_input, mod_contribution {{/str}}">
         <table class="table table-sm generaltable" data-region="mod_contribution-howmarks-input">
             <caption>{{#str}} howmarks_input, mod_contribution {{/str}}</caption>
             <thead>
@@ -92,17 +103,17 @@
         </table>
     </div>
     {{#pools}}
-    <div class="table-responsive">
+    <div class="table-responsive" tabindex="0" role="region" aria-label="{{title}}">
         <table class="table table-sm generaltable" data-region="mod_contribution-howmarks-pool">
             <caption>{{title}}</caption>
             <thead>
                 <tr>
                     <th scope="col">{{#str}} howmarks_person, mod_contribution {{/str}}</th>
-                    <th scope="col">m</th>
-                    <th scope="col">s</th>
-                    <th scope="col">n</th>
-                    <th scope="col">r</th>
-                    <th scope="col">f</th>
+                    <th scope="col">{{#str}} howmarks_col_m, mod_contribution {{/str}}</th>
+                    <th scope="col">{{#str}} howmarks_col_s, mod_contribution {{/str}}</th>
+                    <th scope="col">{{#str}} howmarks_col_n, mod_contribution {{/str}}</th>
+                    <th scope="col">{{#str}} howmarks_col_r, mod_contribution {{/str}}</th>
+                    <th scope="col">{{#str}} howmarks_col_f, mod_contribution {{/str}}</th>
                     <th scope="col">{{#str}} howmarks_mark, mod_contribution {{/str}}</th>
                     <th scope="col">{{#str}} howmarks_markfloor, mod_contribution {{/str}}</th>
                     <th scope="col">{{#str}} howmarks_contribution, mod_contribution {{/str}}</th>
@@ -131,4 +142,5 @@
     </div>
     {{/pools}}
     <p>{{reading}}</p>
+    {{/review}}
 </div>

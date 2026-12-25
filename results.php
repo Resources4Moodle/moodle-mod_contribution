@@ -15,13 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Results of an activity (Section 12.4, basic, as release needs it; Section 12.3 release).
- *
- * Staff (mod/contribution:viewreports or managerounds) see everyone's results in a table for the
- * activity and for each finished round, the comments a person received in a round, and, with the
- * capabilities, recalculate, release or withdraw results and type team grades. A student
- * (mod/contribution:viewownresults) sees their own released results only. Changes are confirmed on a
- * GET and made by a POST with the session key.
+ * Results of an activity (basic, as release needs it).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -37,7 +31,7 @@ use mod_contribution\local\round\round_manager;
 
 require(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
-// A refusal or an address that leads nowhere shows a plain page, not an error page (LK-01).
+// A refusal or an address that leads nowhere shows a plain page, not an error page.
 \mod_contribution\local\page_guard::start();
 
 $id = required_param('id', PARAM_INT);
@@ -49,7 +43,7 @@ require_login($course, true, $cm);
 $context = context_module::instance($cm->id);
 require_capability('mod/contribution:view', $context);
 $userid = (int)$USER->id;
-// Who reaches what: local\features (docs/FEATURES.md).
+// Who reaches what: local\features.
 features::require_feature('results', $contribution, $cm, $context, $userid);
 $staff = features::can_see_all_results($context, $userid);
 $round = null;
@@ -63,20 +57,46 @@ $PAGE->set_title(format_string($contribution->name) . ': ' . get_string('results
 $PAGE->set_heading(format_string($course->fullname));
 $PAGE->activityheader->disable();
 
-// How the marks are calculated (SPEC 23.9, RB-11b): the cross-team review mark's steps and the worked example, for
-// everyone who sees results.
+// How the marks are calculated has moved to the activity's help; a link kept from before leads there.
 if ($do === 'howmarks') {
-    $PAGE->set_url(new moodle_url($url, ['do' => 'howmarks']));
-    $PAGE->navbar->add(get_string('howmarks', 'mod_contribution'));
-    echo $OUTPUT->header();
-    echo $OUTPUT->heading(get_string('howmarks', 'mod_contribution'));
-    echo $OUTPUT->render(new \mod_contribution\output\howmarks_page($contribution));
-    echo $OUTPUT->single_button($url, get_string('back'), 'get');
-    echo $OUTPUT->footer();
-    exit;
+    redirect(new moodle_url('/mod/contribution/help.php', ['id' => $cm->id, 'topic' => 'marks']));
 }
 
-// Changes: recalculate, release, withdraw. A GET only asks; the POST from the confirmation does it (C7).
+// The stricter count of a round released before release 1.0.5: who changes and by how much, then the confirmation.
+if ($do === 'strictercount') {
+    if (!$round) {
+        throw new moodle_exception('invalidaction');
+    }
+    features::require_feature('stricter_count', $contribution, $cm, $context, $userid, $round);
+    $name = format_string($round->name, true, ['context' => $context]);
+    if (!data_submitted() || !optional_param('confirm', 0, PARAM_BOOL)) {
+        echo $OUTPUT->header();
+        echo $OUTPUT->heading(get_string('confirmtitle_strictercount', 'mod_contribution', $name));
+        echo $OUTPUT->render(new \mod_contribution\output\stricter_count_page($contribution, $round, $context));
+        echo $OUTPUT->confirm(
+            get_string('confirm_strictercount', 'mod_contribution', $name),
+            new single_button(
+                new moodle_url($url, ['do' => $do, 'confirm' => 1]),
+                get_string('strictercount_use', 'mod_contribution'),
+                'post',
+                single_button::BUTTON_PRIMARY
+            ),
+            new single_button($url, get_string('cancel'), 'get')
+        );
+        echo $OUTPUT->footer();
+        exit;
+    }
+    require_sesskey();
+    try {
+        $done = \mod_contribution\local\calculation\stricter_count::apply($contribution, $round, $context, $userid);
+    } catch (\mod_contribution\local\refused $e) {
+        redirect($url, $e->getMessage(), null, \core\output\notification::NOTIFY_ERROR);
+    }
+    $message = get_string('done_strictercount', 'mod_contribution', (object)['round' => $name, 'changed' => $done->changed]);
+    redirect($url, $message, null, \core\output\notification::NOTIFY_SUCCESS);
+}
+
+// Changes: recalculate, release, withdraw.
 if (in_array($do, ['recalculate', 'release', 'unrelease'], true)) {
     $feature = $do === 'recalculate' ? 'recalculate' : $do . ($round ? '' : '_final');
     // Asked before the confirmation: nothing is offered that would be refused.
@@ -88,15 +108,20 @@ if (in_array($do, ['recalculate', 'release', 'unrelease'], true)) {
         $key = $do === 'recalculate' ? 'recalculate' : $do . '_' . $which;
         echo $OUTPUT->heading(get_string('confirmtitle_' . $key, 'mod_contribution', $name));
         if ($do === 'release' && ($notice = \mod_contribution\output\results_page::unreviewed_notice($contribution, $cm))) {
-            // A release is never blocked; its confirmation names the flagged results nobody reviewed (M51-D15).
+            // A release is never blocked; its confirmation names the flagged results nobody reviewed.
             echo $OUTPUT->notification($notice, \core\output\notification::NOTIFY_WARNING);
         }
-        // Nor by the comments with marked words nobody looked at, nor by open integrity flags (M6-D3): it names them.
+        // Nor by the comments with marked words nobody looked at, nor by open integrity flags: it names them.
         $moderationnotice = \mod_contribution\output\moderation_release_notice::notice($contribution, $cm, $round);
         if ($do === 'release' && $moderationnotice) {
             echo $OUTPUT->notification($moderationnotice, \core\output\notification::NOTIFY_WARNING);
         }
-        // The open flags of what this release releases: the round's, or the unreleased finished rounds' (integrity-flags-11).
+        // The teams this release holds back, and the ones held before that it frees, named before it is confirmed.
+        if ($do === 'release' && ($held = \mod_contribution\output\results_page::hold_notice($contribution, $round, $context))) {
+            echo $OUTPUT->notification($held, \core\output\notification::NOTIFY_WARNING, false);
+        }
+        // The open flags of what this release releases: the round's, or the unreleased finished rounds'
+        // (integrity-flags-11).
         if ($do === 'release' && ($open = \mod_contribution\local\integrity\flag_store::release_count($contribution, $round))) {
             $link = html_writer::link(
                 new moodle_url('/mod/contribution/flags.php', ['id' => $cm->id, 'status' => 'open']
@@ -133,6 +158,12 @@ if (in_array($do, ['recalculate', 'release', 'unrelease'], true)) {
                 : release::release_final($contribution, $context, $userid);
             $message = $result->deferred ? get_string('done_release_deferred', 'mod_contribution', $result->people)
                 : get_string('done_release', 'mod_contribution', $result->notified);
+            $teams = array_unique(array_merge([], ...array_values($result->held)));
+            $message .= $teams ? ' ' . get_string(
+                'done_release_held' . (count($teams) === 1 ? '_one' : ''),
+                'mod_contribution',
+                count($teams)
+            ) : '';
         } else {
             $result = $round ? release::unrelease_round($contribution, $round, $context, $userid)
                 : release::unrelease_final($contribution, $context, $userid);
@@ -185,7 +216,7 @@ if ($do === 'teamgrades') {
     exit;
 }
 
-// A student acknowledges their results, with an optional action plan (Section 12.4 item 5, M7): the form posts here.
+// A student acknowledges their results, with an optional action plan: the form posts here.
 if ($do === 'acknowledge') {
     features::require_feature('acknowledge', $contribution, $cm, $context, $userid);
     $ackform = new \mod_contribution\form\acknowledge_form(
@@ -203,15 +234,14 @@ if ($do === 'acknowledge') {
     redirect($url);
 }
 
-// The comments a person received in a finished round (staff, for people in the groups they see; never who
-// wrote them).
+// The comments a person received in a finished round (staff, for people in the groups they see; never who wrote them).
 if ($do === 'comments') {
     if (!$round) {
         throw new moodle_exception('invalidaction');
     }
     features::require_feature('results_comments', $contribution, $cm, $context, $userid, $round);
     $personid = required_param('userid', PARAM_INT);
-    // Only a person of the round is named here, whatever groups the viewer sees (audit A1-03).
+    // Only a person of the round is named here, whatever groups the viewer sees.
     if (!\mod_contribution\local\round\snapshot::knows($contribution, $round, $context, $personid)) {
         throw new moodle_exception('invalidaction');
     }
@@ -224,6 +254,12 @@ if ($do === 'comments') {
     echo $OUTPUT->heading(get_string('results_commentsof', 'mod_contribution', (object)['name' => fullname($person),
         'round' => format_string($round->name, true, ['context' => $context])]));
     $received = \mod_contribution\local\rating\comments::received($round, (int)$person->id);
+    $notice = \mod_contribution\local\review\itemised::reason($round, (int)$person->id);
+    if ($notice !== null) {
+        // Hidden from the teachers too: not until the round has closed and two raters have submitted.
+        $received = [];
+        echo $OUTPUT->notification($notice, \core\output\notification::NOTIFY_INFO, false);
+    }
     echo $OUTPUT->render_from_template('mod_contribution/results_comments', ['comments' => array_map(fn($c) => [
         'justification' => $c->justification, 'answers' => $c->answers], $received), 'hascomments' => !empty($received),
         'backurl' => $url->out(false)]);
@@ -236,15 +272,15 @@ echo $OUTPUT->heading(get_string('resultsof', 'mod_contribution', format_string(
 echo $OUTPUT->render(new \mod_contribution\output\help_panel($staff ? 'results' : 'ownresults'));
 echo $OUTPUT->render(new \mod_contribution\output\results_page($contribution, $context, $cm, $roundid));
 if (!$staff) {
-    // The student's appeals: until when they may appeal, the button, each appeal's status and response (Section 13.4).
+    // The student's appeals: until when they may appeal, the button, each appeal's status and response.
     echo $OUTPUT->render(new \mod_contribution\output\appeal_status($contribution, $cm, $context, $userid));
     // The comments the student received, by the rounds' comment visibility, and their own comments a teacher withheld,
-    // with the notes (M6-D1, M6-D2); each renders nothing when there is nothing to show.
+    // with the notes; each renders nothing when there is nothing to show.
     echo $OUTPUT->render(new \mod_contribution\output\moderation_received($contribution, $context, $userid));
     echo $OUTPUT->render(new \mod_contribution\output\moderation_written($contribution, $userid));
-    // Where the student stands among the class, when the activity shows it (SPEC 23.10).
+    // Where the student stands among the class, when the activity shows it.
     echo \mod_contribution\output\distribution_section::for_student($contribution, $userid, $OUTPUT);
-    // Acknowledge the results, with an optional action plan (Section 12.4 item 5), when the teacher asks for it.
+    // Acknowledge the results, with an optional action plan, when the teacher asks for it.
     if (features::can('acknowledge', $contribution, $cm, $context, $userid)) {
         $ack = \mod_contribution\local\results\acknowledgement::get($contribution, $userid);
         echo $OUTPUT->heading(get_string('ack_heading', 'mod_contribution'), 3);
@@ -273,12 +309,5 @@ if ($staff) {
         ['roundid' => $roundid]
     );
     echo $report->output();
-}
-// While the activity weighs the cross-team review mark, everyone is shown how the marks are calculated (RB-11b).
-if ((float)$contribution->reviewweight > 0) {
-    echo html_writer::div(html_writer::link(
-        new moodle_url('/mod/contribution/results.php', ['id' => $cm->id, 'do' => 'howmarks']),
-        get_string('howmarks', 'mod_contribution')
-    ), 'mod_contribution-howmarks-link mt-3');
 }
 echo $OUTPUT->footer();

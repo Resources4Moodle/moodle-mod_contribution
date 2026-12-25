@@ -17,7 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * A rater saved ratings in a round for the first time (Section 18.2).
+ * A rater saved ratings in a round for the first time.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

@@ -24,19 +24,8 @@ use moodle_url;
 use stdClass;
 
 /**
- * Entries made on a student's behalf from the command line (SPEC 21): the provenance table contribution_onbehalf, the
- * evidence, the mark people read, and the student's dispute with the teacher's decision.
- *
- * An entry is a rating submission (cli/rating.php) or a contribution statement (cli/statement.php) written as the
- * student by an operator who holds mod/contribution:enteronbehalf, while the site allows it (setting onbehalfenabled),
- * with a reason and, unless the site makes it optional, the evidence (file area onbehalfevidence, item: the row). Each
- * such entry has one row here, written once and never deleted except by privacy deletion, course reset and the deletion
- * of the activity. The row keeps a hash of the entry as written, so a later change is visible.
- *
- * The entry counts at once (21.7). The student may dispute it while they could still rate in its round (a statement:
- * while raters still read it); a teacher who decides appeals keeps it or voids it, the void going through the proposal
- * path of appeals (local\appeals\proposal::void_entry(), the review's overrides with target voidentry and their
- * four-eyes rule). A voided entry stays, and is left out of the results (voided_raters(), voided_statement_users()).
+ * Entries made on a student's behalf from the command line: the provenance table contribution_onbehalf, the evidence,
+ * the mark people read, and the student's dispute with the teacher's decision.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -184,8 +173,8 @@ class entries {
 
     /**
      * Why a new entry cannot be made for a student, or null: the student's own entry is never overwritten, so a draft,
-     * submission or statement of theirs that was not entered on their behalf, or that they changed after it was, refuses
-     * it.
+     * submission or statement of theirs that was not entered on their behalf, or that they changed after it was,
+     * refuses it.
      *
      * @param string $kind RATING or STATEMENT.
      * @param stdClass $contribution The activity.
@@ -196,7 +185,8 @@ class entries {
     public static function own_entry_refusal(string $kind, stdClass $contribution, int $roundid, int $userid): ?string {
         global $DB;
         if ($kind === self::RATING) {
-            // A draft or a submission is an entry; a row the plugin keeps for a status (not started, missed, excused) is not.
+            // A draft or a submission is an entry; a row the plugin keeps for a status (not started, missed, excused)
+            // is not.
             $submission = $DB->get_record('contribution_submission', ['roundid' => $roundid, 'raterid' => $userid]);
             $status = $submission ? (string)$submission->status : '';
             if (
@@ -213,18 +203,13 @@ class entries {
             }
             $entryid = (int)$statement->id;
         }
-        // Entered on their behalf and unchanged since: it may be replaced by a new entry on their behalf. Changed since, the
-        // student made it their own.
+        // Entered on their behalf and unchanged since: it may be replaced by a new entry on their behalf.
         $row = self::for_entry($kind, $entryid);
         return $row && !self::changed($row) ? null : 'err_onbehalf_ownentry';
     }
 
     /**
-     * The hash of an entry as it is stored now: SHA-256 over its content in a fixed order. A rating: every rating row of
-     * the submission with its pair (its place in the rater's list and its aliases), criterion (its place and name), value,
-     * size of list, "could not observe" mark, justification and answers, without ids, so that a restored entry keeps its
-     * hash (not the submission's status, which the plugin's own checks may set later). A statement: its text and format.
-     * '' when the entry is gone.
+     * The hash of an entry as it is stored now: SHA-256 over its content in a fixed order.
      *
      * @param string $kind RATING or STATEMENT.
      * @param int $entryid The submission or the statement.
@@ -237,9 +222,9 @@ class entries {
             if (!$submission) {
                 return '';
             }
-            // Each pair and criterion by what a backup brings back unchanged (the person rated by username, the pair's place
-            // in the rater's list and its aliases, the criterion's place and name), never by ids, so a restored entry keeps
-            // its hash.
+            // Each pair and criterion by what a backup brings back unchanged (the person rated by username, the pair's
+            // place in the rater's list and its aliases, the criterion's place and name), never by ids, so a restored
+            // entry keeps its hash.
             $rows = [];
             $records = $DB->get_records_sql(
                 "SELECT rt.id, u.username, a.displayorder, a.alias, a.teamalias, c.sortorder AS csort, c.name AS cname,
@@ -279,8 +264,8 @@ class entries {
     }
 
     /**
-     * Records an entry made on a student's behalf: the row with its hash, the evidence file, the event and the student's
-     * notice (an ad hoc task, SPEC 21.9).
+     * Records an entry made on a student's behalf: the row with its hash, the evidence file, the event and the
+     * student's notice (an ad hoc task).
      *
      * @param stdClass $contribution The activity.
      * @param context_module $context Its context.
@@ -470,7 +455,7 @@ class entries {
     /**
      * Until when an entry may be disputed, as a test: a rating while the student could still rate in its round
      * themselves (the round open, or their own extended cut-off to come); a statement while some enabled cross-team
-     * round of the activity has not finished, as raters still read it. Never once decided or disputed.
+     * round of the activity has not finished, as raters still read it.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $row The row.
@@ -564,7 +549,7 @@ class entries {
     }
 
     /**
-     * Whether someone decides disputes: as for appeals (local\appeals\access::may_decide()), approveoverride and
+     * Whether someone decides disputes: as for appeals (local\appeals\access:may_decide()), approveoverride and
      * everyone's results; limited to their groups when they are.
      *
      * @param context_module $context The activity's context.
@@ -640,9 +625,9 @@ class entries {
     }
 
     /**
-     * A teacher voids a disputed entry, with a reason: through the proposal path of appeals (local\appeals\proposal), so
-     * under the four-eyes rule, or for a teacher who may only propose, the void waits for another teacher's approval;
-     * otherwise it takes effect at once (apply_void()).
+     * A teacher voids a disputed entry, with a reason: through the proposal path of appeals (local\appeals\proposal),
+     * so under the four-eyes rule, or for a teacher who may only propose, the void waits for another teacher's
+     * approval; otherwise it takes effect at once (apply_void()).
      *
      * @param stdClass $contribution The activity.
      * @param int $id The row.
@@ -701,8 +686,8 @@ class entries {
                     'roundid = ? AND raterid = ?',
                     [$row->roundid, $row->userid]
                 ));
-                // A cross-team round compared across the class moves every team's review marks, as an exclusion does
-                // (A-8, R103-B-46): every team is worked out again.
+                // A cross-team round compared across the class moves every team's review marks, as an exclusion does:
+                // every team is worked out again.
                 $everyone = \mod_contribution\local\calculation\review_mark::reaches_other_teams($contribution, $round);
                 if ($teams) {
                     $done = engine::calculate($contribution, true, $actorid, $everyone ? null : $teams);
@@ -748,8 +733,7 @@ class entries {
 
     /**
      * The raters whose entry made on their behalf was voided, by round: their ratings are left out of every score of
-     * that round (SPEC 21.10), as ratings left out by the review. Only while the entry is as it was recorded: ratings
-     * the student changed themselves afterwards are theirs and count.
+     * that round, as ratings left out by the review.
      *
      * @param stdClass $contribution The activity.
      * @return array roundid => [raterid => true]
@@ -770,7 +754,8 @@ class entries {
     }
 
     /**
-     * Ratings left out for some people rated in a round: the review's (overrides::excluded_in()) and the voided entries'.
+     * Ratings left out for some people rated in a round: the review's (overrides:excluded_in()) and the voided
+     * entries'.
      *
      * @param array $excluded rateeid => [raterid => true], the review's.
      * @param array $voided raterid => true, the voided raters of the round (voided_raters()[$roundid]).
@@ -864,8 +849,8 @@ class entries {
     }
 
     /**
-     * Whether someone may open a row's evidence or dispute file: the student, or staff who see the row. lib.php serves it
-     * always as a download.
+     * Whether someone may open a row's evidence or dispute file: the student, or staff who see the row. lib.php serves
+     * it always as a download.
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.
@@ -884,9 +869,7 @@ class entries {
     }
 
     /**
-     * The words of a row for a reader (SPEC 21.8): "Entered on (student)'s behalf by (operator), (date): (reason)". The
-     * student reads "your behalf", and the operator's name only when the site shows it to students; in a round anonymous
-     * to everyone, staff read the rater's label for the student's name when it is given.
+     * The words of a row for a reader: "Entered on (student)'s behalf by (operator), (date): (reason)".
      *
      * @param stdClass $row The row.
      * @param bool $forstudent True for the student's own pages.

@@ -19,12 +19,8 @@ namespace mod_contribution;
 use context;
 
 /**
- * Recalculates core grade penalties for Contribution 360 when a teacher asks for it in the gradebook
- * (Moodle 5.0 and later: core's penalty manager looks for \mod_<name>\penalty_recalculator). The released
- * results of the activities in the context are written to the gradebook again, and core applies its late
- * penalty to each (local\participation\core_penalty).
- *
- * Only core 5.0 and later load this class; Moodle 4.5 has no parent class for it and never asks for it.
+ * Recalculates core grade penalties for Contribution 360 when a teacher asks for it in the gradebook (Moodle 5.0 and
+ * later: core's penalty manager looks for \mod_<name>\penalty_recalculator).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -32,8 +28,8 @@ use context;
  */
 class penalty_recalculator extends \core_grades\penalty_recalculator {
     /**
-     * Writes the released grades of the activity (module context) or of every Contribution 360 activity of the
-     * course (course context) again, with core's penalties.
+     * Writes the released grades of the activity (module context) or of every Contribution 360 activity of the course
+     * (course context) again, with core's penalties.
      *
      * @param context $context A module or course context.
      * @param int $usermodified Who asked.

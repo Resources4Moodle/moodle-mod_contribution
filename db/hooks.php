@@ -15,8 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Hook callbacks of mod_contribution (M4.1). The Curriculum Store is optional: Moodle keeps a callback for a
- * hook whose class is not installed without loading anything, so this file is harmless without the store.
+ * Hook callbacks of mod_contribution.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

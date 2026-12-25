@@ -25,14 +25,8 @@ use core_reportbuilder\local\report\filter;
 use lang_string;
 
 /**
- * A pair of a round, for the Pairs table of the allocation page (owner's decision D21): the teams of
- * the rater and of the person rated, required or optional, and once the round is open the aliases, who
- * made the pair and the rater's submission.
- *
- * The same columns read the stored preview before the round opens (contribution_preview) and the frozen
- * pairs after (contribution_allocation), so the table looks and behaves the same in both states. The
- * report gives the SQL of each source through configure(); the names of the people come from core's
- * user entity.
+ * A pair of a round, for the Pairs table of the allocation page: the teams of the rater and of the person rated,
+ * required or optional, and once the round is open the aliases, who made the pair and the rater's submission.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -116,7 +110,7 @@ class pair extends base {
     /**
      * A submission state in words.
      *
-     * @param string $state notstarted, draft, submitted, late ...
+     * @param string $state notstarted, draft, submitted, late...
      * @return string
      */
     public static function state_name(string $state): string {

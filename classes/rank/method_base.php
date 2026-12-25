@@ -23,29 +23,7 @@ use MoodleQuickForm;
 use stdClass;
 
 /**
- * Base of a ranking method, the contract of a contributionrank subplugin (finding C1, decision D8;
- * docs/DECISIONS.md, R1-03 and R1-18).
- *
- * A subplugin contributionrank_<type> provides \contributionrank_<type>\method extending this class.
- * The module owns rounds, criteria, pairs and storage; the method owns:
- *
- * - its name, description and place in the list (get_name(), get_description(), get_sort_order());
- * - its settings, declared once as typed descriptors (whole number, decimal, yes or no, or a choice,
- *   with limits) in get_settings(). From them this class builds, and a method does not override: the
- *   fields of the round form, the site defaults with their "locked" and "advanced" flags (stored in
- *   the subplugin's own configuration, so they go when it is uninstalled), the checks of the limits,
- *   and the stored JSON (contribution_round.rankconfig). A method adds checks of its own in
- *   check_config();
- * - whether it ranks per criterion (uses_criteria(); the criteria stay with the round, because rubrics
- *   map criteria to outcomes);
- * - its part of the rating (milestone M3; docs/DECISIONS.md, M3-05): the kind of widget raters use
- *   (get_widget(): an ordered list, a number or a step on a scale per person), the check of the values
- *   of each list (check_values()) and the score of a value (score_value()). The shapes are fixed so
- *   that no calculator ever branches on the method. A submission is a list of rows {allocationid,
- *   criterionid (0 for a method without criteria), value}, one per pair and criterion; the value is
- *   the method's own number (a position, points, a scale step), stored in contribution_rating.value
- *   with the size of its list (outof()). A score is, per person rated and criterion, a number from 0
- *   to 1, higher meaning more contribution, on a ratio scale: [rateeid => [criterionid => score]].
+ * Base of a ranking method, the contract of a contributionrank subplugin.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -60,6 +38,9 @@ abstract class method_base {
     const BOOL = 'bool';
     /** @var string A choice among options. */
     const SELECT = 'select';
+
+    /** @var string The key of the line in the round form that says how long a list the settings allow (list_limit()). */
+    const LIMIT = 'listlimit';
 
     /**
      * The method's type: the subplugin name, e.g. "points", as stored in contribution_round.rankmethod.
@@ -117,9 +98,8 @@ abstract class method_base {
     }
 
     /**
-     * The method's settings, by key: descriptors made with int_setting(), float_setting(),
-     * bool_setting() or select_setting(). Each has the strings setting_<key> (and, for help,
-     * setting_<key>_help) in the method's component.
+     * The method's settings, by key: descriptors made with int_setting(), float_setting(), bool_setting() or
+     * select_setting().
      *
      * @return stdClass[]
      */
@@ -230,8 +210,7 @@ abstract class method_base {
     }
 
     /**
-     * A complete, typed configuration: known keys only; missing ones take the site default. A stored
-     * value is read as stored, even when the site has locked the setting since (owner's decision F4).
+     * A complete, typed configuration: known keys only; missing ones take the site default.
      *
      * @param array $config Key => value, possibly partial.
      * @return array Key => value.
@@ -257,9 +236,8 @@ abstract class method_base {
     }
 
     /**
-     * The configuration to store for a round that has not opened: a setting the site locked takes the
-     * site default (owner's decision F4: a lock applies to rounds not yet opened, never to rounds
-     * already open or closed, whose values stay as stored).
+     * The configuration to store for a round that has not opened: a setting the site locked takes the site default
+     * (never to rounds already open or closed, whose values stay as stored).
      *
      * @param array $config Key => value.
      * @return array Key => value.
@@ -279,7 +257,7 @@ abstract class method_base {
      * Checks a configuration: the limits of each setting, then the method's own checks.
      *
      * @param array $config Key => value, as from config_from_formdata() or a command line.
-     * @param array $criteria The round's criteria, as items {name, ...}.
+     * @param array $criteria The round's criteria, as items {name...}.
      * @return array Errors by setting key; "criteria" for the criteria list.
      */
     final public function validate_config(array $config, array $criteria): array {
@@ -311,8 +289,8 @@ abstract class method_base {
     }
 
     /**
-     * Adds the settings to the round form, shown only while this method is chosen; each field is
-     * frozen when the site locked it and put behind "Show more" when the site marked it advanced.
+     * Adds the settings to the round form, shown only while this method is chosen; each field is frozen when the site
+     * locked it and put behind "Show more" when the site marked it advanced.
      *
      * @param MoodleQuickForm $mform The form.
      * @param string $methodfield The element that chooses the method.
@@ -348,11 +326,40 @@ abstract class method_base {
             }
         }
         $this->add_form_rules($mform);
+        if ($mform->elementExists($this->element_name(self::LIMIT))) {
+            $mform->hideIf($this->element_name(self::LIMIT), $methodfield, 'neq', $this->get_type());
+        }
     }
 
     /**
-     * The method's own rules between its fields in the round form, such as a field shown only while
-     * another is ticked (none by default).
+     * Writes the line that says how long a list the settings allow, for a method that has one (list_limit()), from the
+     * values the form holds; the script of the form keeps it up to date while the teacher types
+     * (mod_contribution/list_limit).
+     *
+     * @param MoodleQuickForm $mform The form, with its data.
+     * @param int $contextid The activity's context, for the script.
+     * @return void
+     */
+    final public function show_list_limit(MoodleQuickForm $mform, int $contextid): void {
+        if (!$mform->elementExists($this->element_name(self::LIMIT))) {
+            return;
+        }
+        $data = [];
+        foreach (array_keys($this->get_settings()) as $key) {
+            $value = $mform->getElementValue($this->element_name($key));
+            $data[$this->element_name($key)] = is_array($value) ? reset($value) : $value;
+        }
+        $mform->getElement($this->element_name(self::LIMIT))->setText(\html_writer::div(
+            s($this->list_limit($this->config_from_formdata($data))),
+            'small',
+            ['data-region' => 'mod_contribution-listlimit', 'data-method' => $this->get_type(), 'data-contextid' => $contextid,
+                'aria-live' => 'polite']
+        ));
+    }
+
+    /**
+     * The method's own rules between its fields in the round form, such as a field shown only while another is ticked
+     * (none by default).
      *
      * @param MoodleQuickForm $mform The form.
      * @return void
@@ -361,8 +368,8 @@ abstract class method_base {
     }
 
     /**
-     * The site defaults of the settings, as admin settings with "locked" and "advanced" flags, under the
-     * subplugin's own configuration; numbers are checked against their limits when saved.
+     * The site defaults of the settings, as admin settings with "locked" and "advanced" flags, under the subplugin's
+     * own configuration; numbers are checked against their limits when saved.
      *
      * @return admin_setting[]
      */
@@ -429,18 +436,11 @@ abstract class method_base {
         return $this->normalise_config($config);
     }
 
-    // Rating (milestone M3). The rating task (local\rating\task) gives the method its cards: one per
-    // team rated, each with rows {key, allocationid, rateeid, label, isself, displayorder}, and a flag
-    // "selfplacement" for the list in which raters place themselves among their team (Section 6.1),
-    // where only the rater's own row is stored. Values are keyed by row key, one list per criterion
-    // (criterion 0 for a method without criteria). The core checks everything that is the same for
-    // every method (whose pairs, completeness, "couldn't observe", justification); the method checks
-    // its values.
+    // Rating.
 
     /**
-     * How raters give their values: in order (WIDGET_LIST: the value is a position, 1 the most), as a
-     * number per person (WIDGET_NUMBER), or as a step on a scale per person (WIDGET_SCALE). The rating
-     * page, the web service and the command line read values the same way for every method of a kind.
+     * How raters give their values: in order (WIDGET_LIST: the value is a position, 1 the most), as a number per person
+     * (WIDGET_NUMBER), or as a step on a scale per person (WIDGET_SCALE).
      *
      * @return string One of the WIDGET_ constants.
      */
@@ -463,8 +463,8 @@ abstract class method_base {
     }
 
     /**
-     * The template of the method's part of a card on the rating page; the core's template for the
-     * method's kind of widget unless the method brings its own.
+     * The template of the method's part of a card on the rating page; the core's template for the method's kind of
+     * widget unless the method brings its own.
      *
      * @return string
      */
@@ -483,9 +483,7 @@ abstract class method_base {
     }
 
     /**
-     * The method's own checks of one list: the values a rater gave the observed people of one card for
-     * one criterion. A complete check is made on submission; a draft is checked only for values that
-     * can never be right (out of range, not a whole number where one is needed).
+     * The method's own checks of one list: the values a rater gave the observed people of one card for one criterion.
      *
      * @param array $config The configuration.
      * @param stdClass $card The card {key, rows, selfplacement}.
@@ -496,8 +494,7 @@ abstract class method_base {
     abstract protected function check_values(array $config, stdClass $card, array $values, bool $complete): array;
 
     /**
-     * A value's score: from 0 to 1, higher meaning more contribution, on a ratio scale. A calculator
-     * relates it to the mean score of the people the rater placed in the same list.
+     * A value's score: from 0 to 1, higher meaning more contribution, on a ratio scale.
      *
      * @param array $config The configuration.
      * @param float $value The value.
@@ -532,15 +529,24 @@ abstract class method_base {
                     $errors[] = (object)['card' => $card->key, 'criterionid' => $criterionid, 'message' => $message];
                 }
             }
+            $wrong = array_filter($errors, fn($error) => $error->card === $card->key);
+            if ($complete && !$wrong && empty($card->selfplacement)) {
+                $lists = [];
+                foreach ($criteria as $criterionid) {
+                    $lists[$criterionid] = array_intersect_key($values[$criterionid] ?? [], self::stored_keys($card));
+                }
+                foreach ($this->check_card($config, $card, $lists) as $message) {
+                    $errors[] = (object)['card' => $card->key, 'criterionid' => 0, 'message' => $message];
+                }
+            }
         }
         return $errors;
     }
 
     /**
-     * The checks of positions in an ordered list, for any method whose widget is a list: positions are
-     * whole numbers and form a strict permutation of 1 to k, k being the people observed (Section
-     * 8.3); two people in one place are a tie, refused even in a draft (D5). In a self-placement list
-     * the rater's own position is 1 to the size of their team.
+     * The checks of positions in an ordered list, for any method whose widget is a list: positions are whole numbers
+     * and form a strict permutation of 1 to k, k being the people observed; two people in one place are a tie, refused
+     * even in a draft.
      *
      * @param stdClass $card The card.
      * @param array $values Row key => position.
@@ -593,8 +599,8 @@ abstract class method_base {
     }
 
     /**
-     * The size of the list a stored value belongs to: in a self-placement list every row of the card,
-     * otherwise the observed rows of the list; 0 for a method that rates each person on their own.
+     * The size of the list a stored value belongs to: in a self-placement list every row of the card, otherwise the
+     * observed rows of the list; 0 for a method that rates each person on their own.
      *
      * @param stdClass $card The card.
      * @param int $observed How many rows of the list have a value.
@@ -608,11 +614,8 @@ abstract class method_base {
     }
 
     /**
-     * The mean score of a full list of a given size, for a list of which only one value is stored: the
-     * rater's own place in a self-placement list (Section 6.1). A calculator relates the rater's own
-     * score to it as it relates any score to the mean of its list (Section 10.1). For an ordered list the
-     * scores (k - p + 1) / k of positions 1 to k average (k + 1) / (2k); for shares of a total the mean
-     * share is 1 / k; for a scale, where people are rated one by one, there is no such mean (null).
+     * The mean score of a full list of a given size, for a list of which only one value is stored: the rater's own
+     * place in a self-placement list.
      *
      * @param array $config The configuration.
      * @param int $outof The size of the list (see outof()).
@@ -633,9 +636,9 @@ abstract class method_base {
     }
 
     /**
-     * The spread of one list: the highest score less the lowest, in points per 100 (SPEC 23.6): for points, the
-     * highest share less the lowest in points of 100; for a scale, the steps apart as a share of the scale; an ordered
-     * list is never level. Null for a list of fewer than two people (one person cannot be differentiated, R103-B-08).
+     * The spread of one list: the highest score less the lowest, in points per 100: for points, the highest share less
+     * the lowest in points of 100; for a scale, the steps apart as a share of the scale; an ordered list is never
+     * level.
      *
      * @param array $config The configuration.
      * @param array $values Row key => value, the observed rows of one list.
@@ -651,10 +654,128 @@ abstract class method_base {
     }
 
     /**
-     * Whether the method rates each person on their own (a scale), so that scores of people in teams of different
-     * sizes can be compared (the review mark's class pool, R103-B-36). No by default: a method that splits points
-     * among a list or orders it scores each person against the others of the list, and its scores depend on the
-     * list's length.
+     * The rules a new round of this method has and a configuration does not: what a teacher may give an older round
+     * before it opens.
+     *
+     * @param array $config The configuration, complete.
+     * @return stdClass[] key => {set: the settings that give it (key => value), text: what it does, in words}
+     */
+    public function newer_rules(array $config): array {
+        return [];
+    }
+
+    /**
+     * How far apart the highest and the lowest value of a list must be at least, in the method's own unit; 0 when the
+     * method or the round asks for no spread.
+     *
+     * @param array $config The configuration.
+     * @param int $count The people of the list.
+     * @return int
+     */
+    public function least_apart(array $config, int $count): int {
+        return 0;
+    }
+
+    /**
+     * How far apart any two values of a list must be at least, in the method's own unit (points under "no ties"): the
+     * gap the round asks for, or the largest one with which a list of so many people can be filled in; 0 where not even
+     * 1 fits, and the list then only may not give everyone the same.
+     *
+     * @param array $config The configuration.
+     * @param int $count The people of the list.
+     * @return int|null
+     */
+    public function least_gap(array $config, int $count): ?int {
+        return null;
+    }
+
+    /**
+     * What a rater reads about the gap that applies to a list of so many people; empty when none does.
+     *
+     * @param array $config The configuration.
+     * @param int $count The people of the list.
+     * @return string
+     */
+    public function gap_text(array $config, int $count): string {
+        return '';
+    }
+
+    /**
+     * How long a list can be with these settings, in words, for the teacher who sets the round up; empty when any
+     * length does.
+     *
+     * @param array $config The configuration, as typed: it may hold values the settings do not take.
+     * @return string
+     */
+    public function list_limit(array $config): string {
+        return '';
+    }
+
+    /**
+     * What a list of so many people would need to be filled in as the round asks, in words; null when it can be.
+     *
+     * @param array $config The configuration.
+     * @param int $count The people of the list.
+     * @return string|null
+     */
+    public function list_needs(array $config, int $count): ?string {
+        return null;
+    }
+
+    /**
+     * The spread of one card over all its criteria, in points per 100: each person's scores weighed by the criteria's
+     * weights, the highest person less the lowest; for a method without criteria exactly spread() of its one list.
+     *
+     * @param array $config The configuration.
+     * @param array $lists criterionid => [row key => value], the observed rows.
+     * @param float[] $weights criterionid => weight.
+     * @param int $outof The size of the list (see outof()).
+     * @return float|null
+     */
+    final public function card_spread(array $config, array $lists, array $weights, int $outof): ?float {
+        $scores = [];
+        foreach ($lists as $criterionid => $list) {
+            foreach ($list as $key => $value) {
+                $scores[$key][$criterionid] = $this->score_value($config, (float)$value, $outof);
+            }
+        }
+        $people = [];
+        foreach ($scores as $key => $given) {
+            if (count($given) < count($lists)) {
+                return null;
+            }
+            $people[$key] = \mod_contribution\local\calculation\scores::weighted($given, $weights);
+        }
+        return count($people) < 2 ? null : round(100 * (max($people) - min($people)), 6);
+    }
+
+    /**
+     * The method's own checks of a whole card on submission, over all its criteria (none by default): a rule no single
+     * list can break, such as "not everyone the same on every criterion".
+     *
+     * @param array $config The configuration.
+     * @param stdClass $card The card {key, rows, selfplacement}.
+     * @param array $lists criterionid => [row key => value], the observed rows only.
+     * @return string[] Error messages; none when the card is right.
+     */
+    protected function check_card(array $config, stdClass $card, array $lists): array {
+        return [];
+    }
+
+    /**
+     * Whether the results this method gives keep what a single rater gave unknown to somebody who sees the result of
+     * every member of a team: whether for every rating there are other lists that give everyone the same result and
+     * hold another value for it.
+     *
+     * @return bool
+     */
+    public function results_hide_ratings(): bool {
+        return false;
+    }
+
+    /**
+     * Whether the method rates each person on their own (a scale), so that scores of people in teams of different sizes
+     * can be compared (the review mark's class pool).
      *
      * @return bool
      */
@@ -663,8 +784,8 @@ abstract class method_base {
     }
 
     /**
-     * The round's near-equal threshold in points per 100 (SPEC 23.6: the confirm step and the check of flat shares), or
-     * null when the method has none of its own (the check then uses the site's).
+     * The round's near-equal threshold in points per 100, or null when the method has none of its own (the check then
+     * uses the site's).
      *
      * @param array $config The configuration.
      * @return float|null
@@ -674,7 +795,7 @@ abstract class method_base {
     }
 
     /**
-     * Whether a submission whose list is level or nearly so asks the rater to confirm it with a line (SPEC 23.5, C3).
+     * Whether a submission whose list is level or nearly so asks the rater to confirm it with a line.
      *
      * @param array $config The configuration.
      * @return bool
@@ -684,7 +805,7 @@ abstract class method_base {
     }
 
     /**
-     * Whether the method's values are shares of a total that the evidence answers can propose (SPEC 23.3).
+     * Whether the method's values are shares of a total that the evidence answers can propose.
      *
      * @return bool
      */
@@ -693,7 +814,7 @@ abstract class method_base {
     }
 
     /**
-     * The scores a rater's stored values give each person rated, per criterion (contract R1-18).
+     * The scores a rater's stored values give each person rated, per criterion.
      *
      * @param array $config The configuration.
      * @param array $rows Items {rateeid, criterionid, value, outof}; rows without a value are left out.
@@ -715,9 +836,8 @@ abstract class method_base {
     }
 
     /**
-     * Whether the values put the people of any list in another order than they were shown in: the
-     * people ranked by value (ties in the order shown) against their display order. Used by the
-     * quality check (Section 9.7, "unchanged").
+     * Whether the values put the people of any list in another order than they were shown in: the people ranked by
+     * value (ties in the order shown) against their display order.
      *
      * @param stdClass[] $cards The task's cards.
      * @param array $values criterionid => [row key => value], observed rows only.
@@ -758,9 +878,8 @@ abstract class method_base {
     }
 
     /**
-     * The rows of one list whose position or value is at an end: the first and last in order, the
-     * highest and lowest number, or (on a scale) the lowest and highest step. With the justification
-     * rule "top and bottom" these need a justification.
+     * The rows of one list whose position or value is at an end: the first and last in order, the highest and lowest
+     * number, or (on a scale) the lowest and highest step.
      *
      * @param array $config The configuration.
      * @param stdClass $card The card.

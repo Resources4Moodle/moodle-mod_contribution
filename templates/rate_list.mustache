@@ -19,26 +19,10 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    An ordered list of the rating page (ranking methods whose widget is a list): the people of one card for
-    one criterion, most first. The order is sent as the hidden field's row keys, so a tie cannot be sent.
-    Without scripts the move buttons send the form; mod_contribution/rate moves rows in place, with
-    Alt+Up and Alt+Down on a focused row, and by dragging.
-
-    Classes required for JS:
-    * mod_contribution-notobserved: a row marked "couldn't observe" (no place).
-
-    Data attributes required for JS:
-    * data-region="mod_contribution-ranklist" with data-card and data-criterion: the list.
-    * data-region="mod_contribution-listvalue": the hidden field with the order.
-    * data-key on each row; data-movable="1" on rows that can move; data-self="1" on the rater's own row.
-    * data-region="position": a row's place; data-action="moveup", "movedown": its buttons.
-
-    Context variables required for this template:
-    * cardkey, criterionid, label - The card, the criterion, and the list's name for screen readers.
-    * readonly - Whether the list can only be read.
-    * selfplacement - Whether the rater places themselves among their team.
-    * listname, listvalue - The hidden field's name and the row keys in order.
-    * rows - key, label, isself, position, notobserved, movable, up, down.
+    An ordered list of the rating page (ranking methods whose widget is a list): the people of one card for one
+    criterion, most first. The order is sent as the hidden field's row keys, so a tie cannot be sent. Without scripts
+    the move buttons send the form; mod_contribution/rate moves rows in place, with Alt+Up and Alt+Down on a focused
+    row, and by dragging.
 
     Example context (json):
     {

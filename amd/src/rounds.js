@@ -14,7 +14,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * The rounds page: the round form in a dialogue, and reordering rounds by dragging.
+ * The rounds page: the round form in a dialogue, with its line on how long a list the settings allow, and reordering
+ * rounds by dragging.
  *
  * @module     mod_contribution/rounds
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -26,6 +27,7 @@ import SortableList from 'core/sortable_list';
 import Notification from 'core/notification';
 import {call as fetchMany} from 'core/ajax';
 import {getString} from 'core/str';
+import {init as followListLimits} from 'mod_contribution/list_limit';
 import jQuery from 'jquery';
 
 /**
@@ -68,9 +70,8 @@ const putBack = (info) => {
 };
 
 /**
- * Saves a new order of the rounds, then reloads the page; the page then says how many dependencies of rounds
- * not yet opened the new order removed. A new order that would move rounds that have opened is refused by the
- * server, which says why: the row goes back to its place and the reason shows under a plain title.
+ * Saves a new order of the rounds, then reloads the page; the page then says how many dependencies of rounds not yet
+ * opened the new order removed.
  *
  * @param {Number} cmid The course module id.
  * @param {HTMLElement} rows The table body.
@@ -110,6 +111,7 @@ export const init = (selector) => {
         return;
     }
     const cmid = parseInt(root.dataset.cmid, 10);
+    followListLimits();
 
     root.addEventListener('click', (e) => {
         const add = e.target.closest('[data-action="mod_contribution-addround"]');
@@ -129,7 +131,7 @@ export const init = (selector) => {
     });
 
     // A link from another page (the activity's Settings, its main page) names the round whose dialogue opens at once,
-    // at Basics (SPEC 22.6, 22.7).
+    // at Basics.
     const openround = parseInt(root.dataset.openround || '0', 10);
     if (openround > 0) {
         const edit = root.querySelector('button[data-action="mod_contribution-editround"][data-roundid="' + openround + '"]');
@@ -142,8 +144,7 @@ export const init = (selector) => {
     if (rows && rows.querySelector('[data-drag-type="move"]')) {
         new SortableList(rows, {moveHandlerSelector: '[data-drag-type="move"]'});
         // The order is read when the drag has ended, not when the row is dropped: until then the table still holds
-        // core's copy of the dragged row, so the round would be sent twice and refused (F5 of 1.0.3). DRAGEND comes
-        // after the copy is removed, for a drag with the mouse or a finger and for the move dialogue alike.
+        // core's copy of the dragged row, so the round would be sent twice and refused.
         jQuery(rows).on(SortableList.EVENTS.DRAGEND, (event, info) => {
             if (info && info.dropped && info.positionChanged) {
                 saveOrder(cmid, rows, info);

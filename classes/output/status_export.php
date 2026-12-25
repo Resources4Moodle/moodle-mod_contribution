@@ -20,8 +20,8 @@ use moodle_url;
 use stdClass;
 
 /**
- * Turns the chips and next steps of local\status into template data: core badge classes (the same
- * on Moodle 4.5 and 5.x, as core's own templates use them) and the page an action leads to.
+ * Turns the chips and next steps of local\status into template data: core badge classes (the same on Moodle 4.5 and
+ * 5.x, as core's own templates use them) and the page an action leads to.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -55,8 +55,8 @@ class status_export {
     }
 
     /**
-     * A next step for the template mod_contribution/next_step: its text, and the button that takes
-     * it (a link to the page where the step is done; changes are confirmed there and sent by POST).
+     * A next step for the template mod_contribution/next_step: its text, and the button that takes it (a link to the
+     * page where the step is done; changes are confirmed there and sent by POST).
      *
      * @param stdClass|null $next From local\status.
      * @param int $cmid The course module.
@@ -83,24 +83,24 @@ class status_export {
             case 'preview':
             case 'progress':
                 // The allocation page: the pairs before opening; while the round runs, each person's progress with
-                // "Remind pending now" (M51-D15).
+                // "Remind pending now".
                 $url = new moodle_url('/mod/contribution/allocation.php', ['id' => $cmid, 'roundid' => $roundid]);
                 break;
             case 'review':
-                // The flagged results not yet reviewed, before the release (M51-D15).
+                // The flagged results not yet reviewed, before the release.
                 $url = new moodle_url('/mod/contribution/review.php', ['id' => $cmid, 'flagged' => 1]);
                 break;
             case 'moderation':
-                // The comments with marked words nobody looked at (M6-D3).
+                // The comments with marked words nobody looked at.
                 $url = new moodle_url('/mod/contribution/moderation.php', ['id' => $cmid,
                     'state' => \mod_contribution\local\moderation\queue::TOLOOK]);
                 break;
             case 'flags':
-                // The round's open integrity flags (Section 11, M6-D3).
+                // The round's open integrity flags.
                 $url = new moodle_url('/mod/contribution/flags.php', ['id' => $cmid, 'status' => 'open', 'roundid' => $roundid]);
                 break;
             case 'teamgrades':
-                // The team grades typed in the activity (RB-12: a route to enter marks).
+                // The team grades typed in the activity.
                 $url = new moodle_url('/mod/contribution/results.php', ['id' => $cmid, 'do' => 'teamgrades']);
                 break;
             case 'changes':

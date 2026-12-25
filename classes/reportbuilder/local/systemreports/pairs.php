@@ -21,15 +21,8 @@ use lang_string;
 use mod_contribution\reportbuilder\local\entities\pair;
 
 /**
- * The Pairs table of the allocation page (owner's decision D21): one row per pair, who rates whom,
- * with a filter for each column, sorting, paging and download in Moodle's formats.
- *
- * Before the round opens the rows are the stored preview (local\round\preview_store); once open, the
- * frozen pairs with their aliases, who made them and the rater's submission. A viewer limited to their
- * own groups sees only the pairs in which the rater or the person rated is in one of their groups: the
- * rater's and the person rated's teams in the preview, their teams in the snapshot once open.
- *
- * Parameters: roundid. Context: the activity's.
+ * The Pairs table of the allocation page: one row per pair, who rates whom, with a filter for each column, sorting,
+ * paging and download in Moodle's formats.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -105,7 +98,7 @@ class pairs extends round_report {
         $this->set_initial_sort_column('rater:fullname', SORT_ASC);
         $this->set_default_no_results_notice(new lang_string('pairs_none', 'mod_contribution'));
         $name = $this->round ? format_string($this->round->name, true, ['context' => $this->get_context()]) : '';
-        // Downloads need mod/contribution:exportresults, as every other download (DECISIONS M5.1-14, audit item #14).
+        // Downloads need mod/contribution:exportresults, as every other download.
         $this->set_downloadable(
             // Outside an activity's page there is no activity to export from.
             $this->cm !== null && \mod_contribution\local\features::can_export_results($this->get_context(), (int)$USER->id),

@@ -23,9 +23,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * Acknowledging one's results with an optional action plan (Section 12.4 item 5, M7), on the student's results page.
- *
- * Custom data: cmid, ack (the person's acknowledgement, or null).
+ * Acknowledging one's results with an optional action plan, on the student's results page.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

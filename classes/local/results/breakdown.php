@@ -16,20 +16,16 @@
 
 namespace mod_contribution\local\results;
 
+use mod_contribution\local\calculation\engine;
 use mod_contribution\local\calculation\team_grades;
+use mod_contribution\local\gradebook;
 use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * The grade breakdown of a student's results page (Section 12.4, item 1): how the grade was worked out, line by line,
- * from the stored result: the team grade, the contribution factor, the grade before penalties, each penalty with its
- * reason in plain words ("Missed Cross-team round: minus 10%"), the grade floor when it was used, and the grade.
- *
- * Display only: the lines are the breakdown the calculation stored with the result (its JSON lines, written by the
- * calculator and the engine), so the page says what the gradebook was given and nothing is worked out again. A
- * penalty reads "minus" in words, its percentage without needless zeros; the other lines read as the gradebook's
- * feedback does (local\gradebook::breakdown_lines()), grades and factors with two decimals. A line this version has
- * no words for is left out.
+ * "How your grade was worked out" (item 1): the student's own numbers in a chain of plain sentences, from the team's
+ * grade to theirs: "Your team's grade: 24 of 30. Your team-mates' ratings put your contribution at 0.93 of an equal
+ * share. 24 x 0.93 = 22.32. No penalties. Your grade: 22.32 of 30."
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -45,159 +41,353 @@ class breakdown {
     /** @var string The grade. */
     const FINAL = 'final';
 
-    /** @var string[] The penalties for not taking part (Section 9.4): each a line of its own, the amount in words. */
+    /** @var string[] The penalties for not taking part: each a line of its own, the amount in words. */
     const DEDUCTIONS = ['pen_late', 'pen_late_lead', 'pen_missed', 'pen_missed_lead', 'pen_quality', 'pen_qualitymissed',
         'pen_qualitymissed_lead', 'pen_dep_late', 'pen_dep_missed'];
 
-    /** @var string[] The lines that take nothing off. */
-    const NOTES = ['pen_excused', 'pen_extended', 'pen_corelate', 'pen_capped', 'pen_capped_lead', 'teamgrade_missing',
-        'nograde', 'formula_error'];
+    /** @var string[] What is said about penalties and takes nothing off. */
+    const NOTES = ['pen_excused', 'pen_extended', 'pen_corelate', 'pen_capped', 'pen_capped_lead'];
 
-    /** @var string[] The lines whose number is a percentage. */
-    const PERCENT_LINES = ['penalty', 'share', 'penaltyreview'];
-
-    /** @var string[] The values of a penalty's line that are percentages. */
-    const PERCENT_VALUES = ['value', 'sum', 'cap'];
+    /** @var stdClass The activity. */
+    protected $contribution;
+    /** @var string[] The flags stored with the result. */
+    protected $flags;
+    /** @var stdClass[]|null The activity's rounds by id, once read. */
+    protected $rounds;
+    /** @var bool Whether the student's factor is not shown to them (local\results\shield). */
+    protected $shielded;
+    /** @var array The stored lines' values, by key (the first of each). */
+    protected $values = [];
+    /** @var stdClass[] The sentences so far. */
+    protected $out = [];
 
     /**
-     * The lines of a result's breakdown, in plain words.
+     * Sets up the working of one result.
+     *
+     * @param stdClass $result The result.
+     * @param stdClass $contribution The activity: its team grade source, its maximum, its rounds by name.
+     * @param stdClass[]|null $rounds The activity's rounds by id, when the caller has them.
+     * @param bool $shielded Whether the student's factor is not shown to them.
+     */
+    protected function __construct(stdClass $result, stdClass $contribution, ?array $rounds, bool $shielded) {
+        $this->flags = explode(',', (string)($result->flags ?? ''));
+        $this->contribution = $contribution;
+        $this->rounds = $rounds;
+        $this->shielded = $shielded;
+    }
+
+    /**
+     * How a result was worked out, sentence by sentence.
      *
      * @param stdClass $result The result (its breakdown JSON).
-     * @param stdClass $contribution The activity: its team grade source; its rounds, by name.
+     * @param stdClass $contribution The activity.
      * @param stdClass[]|null $rounds The activity's rounds by id, when the caller has them.
+     * @param bool $shielded Whether the student's factor is not shown to them (local\results\shield): the sentences
+     *     that hold it, or a number it can be read from at once, say so instead.
      * @return stdClass[] {key, kind (STEP, PENALTY, NOTE or FINAL), text}
      */
-    public static function lines(stdClass $result, stdClass $contribution, ?array $rounds = null): array {
-        $fullmarks = ($contribution->teamgradesource ?? '') === team_grades::FULL;
-        $manager = get_string_manager();
-        $out = [];
+    public static function lines(
+        stdClass $result,
+        stdClass $contribution,
+        ?array $rounds = null,
+        bool $shielded = false
+    ): array {
+        $lines = [];
         foreach (json_decode((string)($result->breakdown ?? ''), true) ?: [] as $line) {
             $key = is_array($line) ? clean_param((string)($line['key'] ?? ''), PARAM_ALPHANUMEXT) : '';
-            $string = self::string_for($key, $fullmarks);
-            if ($key === '' || !$manager->string_exists($string, 'mod_contribution')) {
-                continue;
+            if ($key !== '') {
+                $lines[] = [$key, $line['value'] ?? null];
             }
-            $value = $line['value'] ?? null;
-            if (is_array($value)) {
-                $rounds = $rounds ?? round_manager::get_rounds((int)$contribution->id);
-                $value = self::values($key, $value, $rounds, $contribution);
-            } else {
-                $value = self::value($key, $value);
-            }
-            $out[] = (object)['key' => $key, 'kind' => self::kind($key),
-                'text' => get_string($string, 'mod_contribution', $value)];
         }
-        return $out;
+        $chain = new self($result, $contribution, $rounds, $shielded);
+        foreach ($lines as [$key, $value]) {
+            $chain->values += [$key => $value];
+        }
+        foreach ($lines as [$key, $value]) {
+            $chain->add($key, $value);
+        }
+        return $chain->out;
     }
 
     /**
-     * The kind of a line, which the page shows in its own way (a penalty set in, the grade in bold).
+     * A number as the sentences show it: up to two decimals, no needless zeros ("24", "22.3").
      *
-     * @param string $key The line's key, as stored.
-     * @return string STEP, PENALTY, NOTE or FINAL.
+     * @param float $value The number.
+     * @param int $decimals The most decimals.
+     * @return string
      */
-    public static function kind(string $key): string {
-        if ($key === 'final') {
-            return self::FINAL;
+    public static function number(float $value, int $decimals = 2): string {
+        return format_float($value, $decimals, true, true);
+    }
+
+    /**
+     * The multiplier of a product as it takes to be right: the fewest decimals, from two to five, with which the team's
+     * grade times the number shown gives the grade shown.
+     *
+     * @param float $by What the team's grade is multiplied by.
+     * @param float $team The team's grade.
+     * @param float $gives The grade it gave.
+     * @return string
+     */
+    public static function multiplier(float $by, float $team, float $gives): string {
+        for ($decimals = 2; $decimals < 5; $decimals++) {
+            if (abs(round($team * round($by, $decimals), 2) - round($gives, 2)) < 0.000001) {
+                break;
+            }
         }
-        if (in_array($key, self::DEDUCTIONS, true) || in_array($key, ['factorcap', 'factorcapblend', 'penaltyreview'], true)) {
-            return self::PENALTY;
+        return format_float($by, $decimals);
+    }
+
+    /**
+     * Adds a sentence.
+     *
+     * @param string $key The stored line it comes from.
+     * @param string $kind STEP, PENALTY, NOTE or FINAL.
+     * @param string $string Its string.
+     * @param mixed $a The string's values.
+     * @return void
+     */
+    protected function say(string $key, string $kind, string $string, $a = null): void {
+        $this->out[] = (object)['key' => $key, 'kind' => $kind, 'text' => get_string($string, 'mod_contribution', $a)];
+    }
+
+    /**
+     * Whether a stored line is there.
+     *
+     * @param string $key The line's key.
+     * @return bool
+     */
+    protected function has(string $key): bool {
+        return array_key_exists($key, $this->values);
+    }
+
+    /**
+     * A grade of the activity in words: "24 of 30", or a percentage on a scale.
+     *
+     * @param float $grade The grade, out of the activity's internal maximum.
+     * @return string
+     */
+    protected function grade(float $grade): string {
+        return (int)($this->contribution->grade ?? 0) < 0 ? get_string('chain_percent', 'mod_contribution', self::number($grade))
+            : get_string('chain_of', 'mod_contribution', (object)['grade' => self::number($grade),
+                'max' => self::number(gradebook::internal_max($this->contribution))]);
+    }
+
+    /**
+     * The sentences of one stored line, in the order the calculation wrote them.
+     *
+     * @param string $key The line's key.
+     * @param mixed $value Its value.
+     * @return void
+     */
+    protected function add(string $key, $value): void {
+        if (in_array($key, self::DEDUCTIONS, true)) {
+            $this->say($key, self::PENALTY, 'results_line_' . $key, $this->values_of($value));
+            return;
         }
         if (in_array($key, self::NOTES, true)) {
-            return self::NOTE;
+            $this->say($key, self::NOTE, 'breakdown_' . $key, $this->values_of($value));
+            return;
         }
-        return self::STEP;
+        switch ($key) {
+            case 'ratingsleftout':
+            case 'ratersweighted':
+                $this->say($key, self::NOTE, 'breakdown_' . $key, (int)$value);
+                break;
+            case 'teamgrade':
+                if ($value !== null) {
+                    $full = ($this->contribution->teamgradesource ?? '') === team_grades::FULL;
+                    $this->say($key, self::STEP, $full ? 'chain_fullmarks' : 'chain_teamgrade', $this->grade((float)$value));
+                }
+                break;
+            case 'teamgrade_missing':
+            case 'formula_error':
+            case 'nograde':
+                $this->say($key, self::NOTE, 'chain_' . $key);
+                break;
+            case 'factor':
+                $this->factor((float)$value);
+                break;
+            case 'contributionmark':
+                $this->product($key, (float)$value, true);
+                break;
+            case 'reviewmark':
+            case 'reviewmarkclass':
+                $this->say($key, self::STEP, 'chain_' . $key, $this->values_of($value));
+                break;
+            case 'blend':
+                $a = $this->values_of($value);
+                $a->rest = self::number(100 - (float)($value['weight'] ?? 0));
+                $this->say($key, self::STEP, $this->shielded ? 'chain_blend_toofew' : 'chain_blend', $a);
+                break;
+            case 'beforepenalties':
+                if (!$this->has('blend')) {
+                    $this->product($key, (float)$value, false);
+                }
+                break;
+            case 'factorcap':
+            case 'factorcapblend':
+                $this->say($key, self::PENALTY, 'chain_factorcap', $this->values_of($value));
+                break;
+            case 'penalty':
+                $before = $this->before_penalties();
+                $this->say($key, self::STEP, 'chain_penalty' . ($this->shielded ? '_toofew' : ''), (object)[
+                    'total' => self::number((float)$value), 'before' => self::number($before),
+                    'after' => self::number($before * (1 - (float)$value / 100))]);
+                break;
+            case 'penaltyreview':
+                $this->say($key, self::PENALTY, 'chain_penaltyreview', self::number((float)$value));
+                break;
+            case 'floor':
+                $this->say($key, self::STEP, 'chain_floor', self::number((float)$value));
+                break;
+            case 'gradeset':
+                $this->say($key, self::STEP, 'chain_gradeset', self::number((float)$value));
+                break;
+            case 'final':
+                if (
+                    !$this->has('gradeset') && !$this->has('penalty')
+                        && !array_filter($this->out, fn($line) => $line->kind === self::PENALTY)
+                ) {
+                    $this->say('nopenalties', self::STEP, 'chain_nopenalties');
+                }
+                if ($this->has('formula') && !$this->has('penalty') && !$this->has('penaltyreview') && $this->deductions()) {
+                    // The teacher's formula took the penalties off itself.
+                    $this->say('penaltiesinformula', self::NOTE, 'chain_penalties_informula');
+                }
+                $this->say($key, self::FINAL, 'chain_final', $this->grade((float)$value));
+        }
     }
 
     /**
-     * A percentage as the lines show it: up to two decimals, no needless zeros ("10", "2.5").
+     * Whether some penalty was taken off.
      *
-     * @param float $value The percentage.
+     * @return bool
+     */
+    protected function deductions(): bool {
+        return (bool)array_intersect_key($this->values, array_flip(self::DEDUCTIONS));
+    }
+
+    /**
+     * The string that says what the ratings gave: the team-mates' ratings when only they count, the ratings received
+     * otherwise.
+     *
      * @return string
      */
-    public static function percent(float $value): string {
-        return format_float($value, 2, true, true);
+    protected function ratings_string(): string {
+        $this->rounds = $this->rounds ?? round_manager::get_rounds((int)$this->contribution->id);
+        $types = [];
+        foreach ($this->rounds as $round) {
+            if (!empty($round->enabled) && !empty($round->countsforgrade)) {
+                $types[(string)$round->roundtype] = true;
+            }
+        }
+        return array_keys($types) === ['inteam'] ? 'chain_factor' : 'chain_factor_received';
     }
 
     /**
-     * The string of a line: the results page's own for a penalty and the total ("minus"), the breakdown's otherwise;
-     * with full marks as the team grade source the team grade reads "Full marks" (DECISIONS M4-35).
+     * The contribution factor: what the ratings gave, a limit of the activity reached, the teacher's own factor, or
+     * that it is not shown.
      *
-     * @param string $key The line's key.
-     * @param bool $fullmarks Whether the team grade is full marks.
-     * @return string
+     * @param float $factor The factor used.
+     * @return void
      */
-    protected static function string_for(string $key, bool $fullmarks): string {
-        if (in_array($key, self::DEDUCTIONS, true) || $key === 'penalty') {
-            return 'results_line_' . $key;
+    protected function factor(float $factor): void {
+        if ($this->has('factoradjusted')) {
+            $this->say('factoradjusted', self::STEP, 'chain_factoradjusted', format_float($factor, 2));
+        } else if ($this->shielded) {
+            $this->say('factor', self::NOTE, 'breakdown_factor_toofew');
+        } else if (in_array(engine::FLAG_NOROUND, $this->flags, true)) {
+            $this->say('factor', self::STEP, 'chain_noround');
+        } else if ($this->has('factorlimited')) {
+            $raw = (float)$this->values['factorlimited'];
+            $this->say('factorlimited', self::STEP, $this->ratings_string(), format_float($raw, 2));
+            $this->say('factor', self::STEP, $raw > $factor ? 'chain_limited_high' : 'chain_limited_low', format_float($factor, 2));
+        } else {
+            $this->say('factor', self::STEP, $this->ratings_string(), format_float($factor, 2));
         }
-        return 'breakdown_' . ($fullmarks && $key === 'teamgrade' ? 'fullmarks' : $key);
+        if ($this->has('share') && !$this->shielded) {
+            $share = (float)$this->values['share'];
+            $this->say('share', self::STEP, 'chain_share', (object)['share' => self::number($share),
+                'rest' => self::number(100 - $share)]);
+        }
     }
 
     /**
-     * The value of a line holding one value, ready for its string.
+     * The team's grade times the factor, as the calculator gave it; for a teacher's own formula only what it gave.
      *
-     * @param string $key The line's key.
-     * @param mixed $value The stored value.
-     * @return string|null
+     * @param string $key The stored line: beforepenalties, or contributionmark when a review mark is blended in after
+     *     it.
+     * @param float $gives The grade it gave.
+     * @param bool $mark Whether it is the contribution mark.
+     * @return void
      */
-    protected static function value(string $key, $value): ?string {
-        if (!is_numeric($value)) {
-            return $value === null ? null : (string)$value;
+    protected function product(string $key, float $gives, bool $mark): void {
+        if ($this->shielded) {
+            return;
         }
-        if (in_array($key, self::PERCENT_LINES, true)) {
-            return self::percent((float)$value);
+        if ($this->has('formula')) {
+            $this->say($key, self::STEP, 'chain_formula' . ($mark ? '_mark' : ''), self::number($gives));
+            return;
         }
-        if ($key === 'ratingsleftout' || $key === 'ratersweighted') {
-            // A count of ratings.
-            return (string)(int)$value;
-        }
-        return format_float((float)$value, 2);
+        $team = (float)($this->values['teamgrade'] ?? 0);
+        $share = (float)($this->values['share'] ?? 100) / 100;
+        $by = 1 - $share + $share * (float)($this->values['factor'] ?? 1);
+        $over = $team * $by > $gives + 0.00001;
+        $a = (object)['team' => self::number($team), 'gives' => self::number($gives),
+            'by' => $over ? format_float($by, 2) : self::multiplier($by, $team, $gives)];
+        $this->say($key, self::STEP, ($over ? 'chain_product_over' : 'chain_product') . ($mark ? '_mark' : ''), $a);
     }
 
     /**
-     * The values of a structured line, ready for its string: rounds by their name now (plain text: the lines are text,
-     * which the page's template escapes, so "R&D" reads as typed), dates as dates, a penalty's percentages without
-     * needless zeros, other numbers with two decimals.
+     * The grade the penalties are taken off: after a cap of the factor when there is one.
      *
-     * @param string $key The line's key.
+     * @return float
+     */
+    protected function before_penalties(): float {
+        foreach (['factorcapblend', 'factorcap'] as $key) {
+            if ($this->has($key)) {
+                return (float)$this->values[$key]['grade'];
+            }
+        }
+        return (float)($this->values['beforepenalties'] ?? 0);
+    }
+
+    /**
+     * The values of a structured line, ready for its string: rounds by their name now (plain text: the sentences are
+     * text, which the page's template escapes, so "R&D" reads as typed), dates as dates, numbers without needless
+     * zeros.
+     *
      * @param array $values The stored values.
-     * @param stdClass[] $rounds The activity's rounds, by id.
-     * @param stdClass $contribution The activity.
      * @return stdClass
      */
-    protected static function values(string $key, array $values, array $rounds, stdClass $contribution): stdClass {
-        $context = null;
-        $name = function ($id) use ($rounds, $contribution, &$context): string {
-            $round = $rounds[(int)$id] ?? null;
-            if (!$round) {
-                return get_string('breakdown_roundgone', 'mod_contribution');
-            }
-            $context = $context ?? round_manager::get_context($contribution);
-            return format_string($round->name, true, ['context' => $context, 'escape' => false]);
-        };
-        $penalty = str_starts_with($key, 'pen_');
+    protected function values_of(array $values): stdClass {
         $format = get_string('strftimedatetimeshort', 'langconfig');
         $out = new stdClass();
         foreach ($values as $field => $value) {
             if (in_array($field, ['round', 'earlier'], true)) {
-                $out->$field = $name($value);
+                $out->$field = $this->round_name((int)$value);
             } else if ($field === 'rounds') {
-                $out->$field = implode(', ', array_map($name, (array)$value));
+                $out->$field = implode(', ', array_map(fn($id) => $this->round_name((int)$id), (array)$value));
             } else if (in_array($field, ['due', 'cutoff'], true)) {
                 $out->$field = userdate((int)$value, $format);
-            } else if ($field === 'n') {
-                // A count (of reviews, RB-11b).
-                $out->$field = (string)(int)$value;
-            } else if ($field === 'weight' && is_numeric($value)) {
-                $out->$field = self::percent((float)$value);
-            } else if (is_numeric($value)) {
-                $out->$field = $penalty && in_array($field, self::PERCENT_VALUES, true) ? self::percent((float)$value)
-                    : format_float((float)$value, 2);
             } else {
-                $out->$field = (string)$value;
+                $out->$field = is_numeric($value) ? self::number((float)$value) : (string)$value;
             }
         }
         return $out;
+    }
+
+    /**
+     * A round's name now, as plain text; a round that was deleted is called that.
+     *
+     * @param int $roundid The round.
+     * @return string
+     */
+    protected function round_name(int $roundid): string {
+        $this->rounds = $this->rounds ?? round_manager::get_rounds((int)$this->contribution->id);
+        $round = $this->rounds[$roundid] ?? null;
+        return $round ? format_string($round->name, true, ['context' => round_manager::get_context($this->contribution),
+            'escape' => false]) : get_string('breakdown_roundgone', 'mod_contribution');
     }
 }

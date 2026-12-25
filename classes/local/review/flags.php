@@ -21,14 +21,10 @@ use mod_contribution\local\gradebook;
 use stdClass;
 
 /**
- * The flags that ask a teacher to look at a result before it is released or adjudicated (Section 13,
- * plan item 7): below the activity's review threshold, raters missing, an override of the grade in the
- * gradebook, and the calculation's own flags that need a decision (too few raters, a team that did not
- * take part, a team grade missing or differing, a formula that failed).
- *
- * The threshold and the missing raters are worked out with the results and stored with them; the
- * gradebook's override is read from the gradebook when the page is shown, since a teacher can override a
- * grade there at any time.
+ * The flags that ask a teacher to look at a result before it is released or adjudicated (plan item 7): below the
+ * activity's review threshold, raters missing, an override of the grade in the gradebook, and the calculation's own
+ * flags that need a decision (too few raters, a team that did not take part, a team grade missing or differing, a
+ * formula that failed).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -37,9 +33,9 @@ use stdClass;
 class flags {
     /** @var string The combined factor before the limits is below the activity's review threshold. */
     const BELOW_THRESHOLD = 'below_threshold';
-    /** @var string The person's own submission failed the quality check (Section 9.7, M5). */
+    /** @var string The person's own submission failed the quality check. */
     const QUALITY = 'quality_failed';
-    /** @var string The person missed a round of the grade as a rater (Section 9.1, M5). */
+    /** @var string The person missed a round of the grade as a rater. */
     const MISSED = 'missed_round';
 
     /** @var string[] The flags that ask for a teacher's review, in the order they are shown. */
@@ -65,9 +61,8 @@ class flags {
     }
 
     /**
-     * The results flagged for a review and not reviewed yet (the owner's answer to M51-D15): each person's
-     * activity result that is calculated (not reviewed, released or adjudicated, M4.1-05) and carries a review
-     * flag, of the people in the given groups. "Mark as reviewed" or an override takes a result out.
+     * The results flagged for a review and not reviewed yet: each person's activity result that is calculated (not
+     * reviewed, released or adjudicated) and carries a review flag, of the people in the given groups.
      *
      * @param stdClass $contribution The activity.
      * @param int[]|null $allowed The viewer's groups when limited to them, or null for everyone.
@@ -98,8 +93,8 @@ class flags {
     }
 
     /**
-     * Whether a person's combined factor before the limits asks for a review: the activity's threshold is
-     * set (above 0) and the factor is below it.
+     * Whether a person's combined factor before the limits asks for a review: the activity's threshold is set (above 0)
+     * and the factor is below it.
      *
      * @param stdClass $contribution The activity.
      * @param float|null $rawfactor The combined factor before the limits.
@@ -111,9 +106,8 @@ class flags {
     }
 
     /**
-     * The grades the gradebook overrides now, for the activity's grade item: userid => the overridden grade
-     * out of the activity's internal maximum (a scale's item as a percentage), or null for an override with no
-     * grade.
+     * The grades the gradebook overrides now, for the activity's grade item: userid => the overridden grade out of the
+     * activity's internal maximum (a scale's item as a percentage), or null for an override with no grade.
      *
      * @param stdClass $contribution The activity.
      * @param int[]|null $userids Only these people, or null for everyone.

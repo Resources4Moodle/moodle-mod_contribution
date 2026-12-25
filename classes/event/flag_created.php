@@ -17,8 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * An integrity check raised a new flag for the teachers (Section 11). A finding found again keeps its flag and logs
- * nothing new.
+ * An integrity check raised a new flag for the teachers.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

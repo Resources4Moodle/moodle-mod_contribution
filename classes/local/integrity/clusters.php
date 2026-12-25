@@ -20,13 +20,8 @@ use mod_contribution\local\calculation\engine;
 use stdClass;
 
 /**
- * Clusters of linked students (SPEC 23.8, the owner's "If a cluster is identified, we should be able to give the
- * decisions in one shot"): every flag links the students it names; flags that share a student, in one round or across
- * rounds, belong to one cluster. A dismissed flag links nobody (R103-B-41): the teacher found nothing in it. The
- * clusters are worked out again whenever flags are found, decided, dismissed, undone or deleted. Each flag carries its
- * cluster (contribution_flag.clusterid: the smallest flag id of the connected group) and the cluster's size
- * (clustersize: how many students it links), worked out under the activity's lock from one read of the flags' subjects,
- * so that the flags page counts, filters, sorts and pages clusters in SQL at any class size (DECISIONS R103-B-10).
+ * Clusters of linked students (we should be able to give the decisions in one shot"): every flag links the students it
+ * names; flags that share a student, in one round or across rounds, belong to one cluster.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -41,7 +36,7 @@ class clusters {
     const HEATMAP_MAX = 12;
 
     /**
-     * Works out the clusters of an activity's flags and stores them on the flags. The caller holds the activity's lock.
+     * Works out the clusters of an activity's flags and stores them on the flags.
      *
      * @param stdClass $contribution The activity.
      * @return int How many clusters there are.
@@ -49,7 +44,7 @@ class clusters {
     public static function rebuild(stdClass $contribution): int {
         global $DB;
         $rows = $DB->get_recordset_sql(
-            "SELECT f.id, f.subjects, f.status, f.clusterid, f.clustersize
+            "SELECT f.id, f.subjects, f.details, f.status, f.clusterid, f.clustersize, r.anonymity, r.roundtype
                FROM {contribution_flag} f
                JOIN {contribution_round} r ON r.id = f.roundid
               WHERE r.contributionid = :contributionid
@@ -77,9 +72,12 @@ class clusters {
         foreach ($rows as $row) {
             $node = 'f' . $row->id;
             $parent[$node] = $parent[$node] ?? $node;
-            // A dismissed flag links nobody (G2-22): it is a cluster of its own students, which it shares with no flag.
-            $prefix = $row->status === runner::DISMISSED ? 'd' . $row->id . ':' : 'u';
-            foreach (array_unique(array_map('intval', json_decode((string)$row->subjects, true) ?: [])) as $userid) {
+            // A dismissed flag links nobody: it is a cluster of its own students, which it shares with no flag.
+            $hidden = \mod_contribution\local\review\itemised::guards($row);
+            $prefix = $row->status === runner::DISMISSED || $hidden ? 'd' . $row->id . ':' : 'u';
+            $people = $hidden ? card_findings::people(json_decode((string)$row->details, true) ?: [])
+                : array_map('intval', json_decode((string)$row->subjects, true) ?: []);
+            foreach (array_unique($people) as $userid) {
                 $union($node, $prefix . $userid);
             }
             $flags[(int)$row->id] = [(int)$row->clusterid, (int)$row->clustersize];
@@ -117,24 +115,30 @@ class clusters {
     }
 
     /**
-     * Works the clusters out when some flag has none yet (flags stored before release 1.0.3), under the activity's lock.
+     * Works the clusters out when some flag has none yet (flags stored before release 1.0.3), or a round that hides its
+     * raters from the teachers too has flags stored before release 1.0.5, which are brought into their form first
+     * (card_findings), under the activity's lock.
      *
      * @param stdClass $contribution The activity.
      * @return void
      */
     public static function ensure(stdClass $contribution): void {
         global $DB;
-        $missing = $DB->record_exists_sql(
+        $guarded = array_keys(array_filter(
+            \mod_contribution\local\round\round_manager::get_rounds((int)$contribution->id),
+            [\mod_contribution\local\review\itemised::class, 'guards']
+        ));
+        [$in, $params] = $DB->get_in_or_equal($guarded ?: [0], SQL_PARAMS_NAMED);
+        $missing = card_findings::are_untidy($contribution) || $DB->record_exists_sql(
             "SELECT 1 FROM {contribution_flag} f JOIN {contribution_round} r ON r.id = f.roundid
-              WHERE r.contributionid = :contributionid AND f.clusterid = 0",
-            ['contributionid' => $contribution->id]
+              WHERE r.contributionid = :contributionid AND (f.clusterid = 0 OR (f.roundid $in AND f.clusterid <> f.id))",
+            $params + ['contributionid' => $contribution->id]
         );
         if ($missing) {
-            \mod_contribution\local\round\activity_lock::run(
-                $contribution,
-                fn() => self::rebuild($contribution),
-                engine::LOCKWAIT
-            );
+            \mod_contribution\local\round\activity_lock::run($contribution, function () use ($contribution): void {
+                card_findings::tidy($contribution);
+                self::rebuild($contribution);
+            }, engine::LOCKWAIT);
         }
     }
 
@@ -176,7 +180,9 @@ class clusters {
             $where .= " AND f.groupid $in";
             $params += $gparams;
         }
-        return [$where, $params];
+        // Not those of a round hidden from the teachers too that would tell what one list says.
+        [$shown, $sparams] = \mod_contribution\local\review\itemised::where_shown((int)$contribution->id);
+        return [$where . $shown, $params + $sparams];
     }
 
     /**
@@ -324,12 +330,12 @@ class clusters {
     }
 
     /**
-     * The evidence of a cluster in one round (SPEC 23.8): who gave whom what against the consensus, among the members,
-     * from the round's matrices (only the cards that rate a member).
+     * The evidence of a cluster in one round: who gave whom what against the consensus, among the members, from the
+     * round's matrices (only the cards that rate a member).
      *
      * @param stdClass $round The round.
      * @param int[] $members The members.
-     * @return array rater => [person => residual (agreement::card(): the rater's score less the others' view, in equal
+     * @return array rater => [person => residual (agreement:card(): the rater's score less the others' view, in equal
      *     shares, steps or places)]
      */
     public static function heatmap(stdClass $round, array $members): array {

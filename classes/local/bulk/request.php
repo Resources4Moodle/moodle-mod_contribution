@@ -22,9 +22,9 @@ use mod_contribution\output\decision_steps;
 use moodle_url;
 
 /**
- * A page's bulk actions read from the request, so each page stays thin (SPEC 23.11): the list with its filters and
- * check boxes; then, for the action chosen, its form (when it asks for more than a note or a value) or its confirmation
- * naming the action and how many items; then the action on each item and the summary of what was done and refused.
+ * A page's bulk actions read from the request, so each page stays thin: the list with its filters and check boxes;
+ * then, for the action chosen, its form (when it asks for more than a note or a value) or its confirmation naming the
+ * action and how many items; then the action on each item and the summary of what was done and refused.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

@@ -19,11 +19,10 @@ namespace mod_contribution\local;
 use stdClass;
 
 /**
- * A notice written as its recipient reads it (QA-03), as mod_assign writes its notices: the strings in the recipient's
- * language and the dates in their time zone, whoever causes the notice (a teacher who releases, or a scheduled task
- * running in the site's language). compose() forces the recipient's language while the notice is built and always puts
- * the earlier one back; date() prints a time in the recipient's time zone. Names of activities and rounds are passed
- * through format_string() inside compose(), so a name in several languages follows the recipient too.
+ * A notice written as its recipient reads it, as mod_assign writes its notices: the strings in the recipient's language
+ * and the dates in their time zone, whoever causes the notice (a teacher who releases, or a scheduled task running in
+ * the site's language). compose() forces the recipient's language while the notice is built and always puts the earlier
+ * one back; date() prints a time in the recipient's time zone.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -48,7 +47,7 @@ class recipient {
     }
 
     /**
-     * A time as the recipient reads it: in their time zone (core_date::get_user_timezone()) and the current language.
+     * A time as the recipient reads it: in their time zone (core_date:get_user_timezone()) and the current language.
      *
      * @param int $time The time.
      * @param stdClass $user The recipient (a user record with timezone).

@@ -19,21 +19,14 @@ namespace mod_contribution\local\review;
 use mod_contribution\local\activity_settings;
 use mod_contribution\local\calculation\engine;
 use mod_contribution\local\calculation\scores;
-use mod_contribution\local\rating\submission;
+use mod_contribution\local\round\lifecycle;
 use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * What the review page shows of one person (M4.1): in every finished round where they were rated, each
- * rating they received with its relative score (1 is an average contribution), the justification and the
- * answers, whether a teacher left it out, and the round's factor; for the staff who review results.
- *
- * Raters are named, as on the allocation page, except in rounds anonymous to everyone ("anon_all", Section
- * 12.1), where they are numbered 1 to n among those who submitted, in an order nobody can work out: the order
- * of a keyed hash of the round, the person rated and the rater, with a secret the site keeps (DECISIONS M5.1-05,
- * audit item #11). Teachers then still choose a rating to leave out without learning who gave it. Every page and
- * form refers to a rater by the same hash (the rater's "handle"), never by the user id, and the server finds the
- * rater from it.
+ * What the review page shows of one person: in every finished round where they were rated, each rating they received
+ * with its relative score (1 is an average contribution), the justification and the answers, whether a teacher left it
+ * out, and the round's factor; for the staff who review results.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -45,8 +38,7 @@ class details {
 
     /**
      * How many finished rounds name the raters of a person on their review page: rounds not anonymous to everyone in
-     * which someone submitted a rating of the person. Each opening of the page that names a rater is logged
-     * (identities_viewed, Section 18.2; DECISIONS M7-08).
+     * which someone submitted a rating of the person.
      *
      * @param stdClass $contribution The activity.
      * @param int $userid The person.
@@ -94,8 +86,21 @@ class details {
     }
 
     /**
-     * The raters of a person in a round who submitted, in the order they are shown: by their handle in a round
-     * anonymous to everyone, by name otherwise.
+     * The handle of a comment in a round that hides its raters from the teachers too: made as a rater's is, for another
+     * purpose, so that the two cannot be matched.
+     *
+     * @param int $roundid The round.
+     * @param int $rateeid The person rated.
+     * @param int $raterid The rater.
+     * @return string
+     */
+    public static function comment_handle(int $roundid, int $rateeid, int $raterid): string {
+        return substr(hash_hmac('sha256', 'comment:' . $roundid . ':' . $rateeid . ':' . $raterid, self::secret()), 0, 16);
+    }
+
+    /**
+     * The raters of a person in a round whose ratings are listed (itemised:raters()), in the order they are shown: by
+     * their handle in a round anonymous to everyone, by name otherwise.
      *
      * @param stdClass $round The round.
      * @param int $rateeid The person rated.
@@ -104,10 +109,9 @@ class details {
      */
     public static function numbering(stdClass $round, int $rateeid, array $raterids): array {
         global $DB;
-        $submitted = $DB->get_records_menu('contribution_submission', ['roundid' => $round->id], '', 'raterid, status');
-        $raterids = array_values(array_filter(
+        $raterids = array_values(array_intersect(
             array_unique(array_map('intval', $raterids)),
-            fn($id) => $id !== $rateeid && submission::is_submitted((string)($submitted[$id] ?? ''))
+            itemised::raters($round, $rateeid)
         ));
         if ($round->anonymity === 'anon_all') {
             $keys = [];
@@ -131,8 +135,8 @@ class details {
     }
 
     /**
-     * The rater a handle stands for, among the people who rate a person in a round; 0 when none (a handle of
-     * another person or round is refused by its caller).
+     * The rater a handle stands for, among the people who rate a person in a round; 0 when none (a handle of another
+     * person or round is refused by its caller).
      *
      * @param stdClass $round The round.
      * @param int $rateeid The person rated.
@@ -159,7 +163,8 @@ class details {
     }
 
     /**
-     * How staff see a rater: their name, or "Rater n" in a round anonymous to everyone (n from numbering()).
+     * How staff see a rater: their name; "Rater 1" in a round hidden from the teachers too whose one rater they know;
+     * and no number where such a round has several.
      *
      * @param stdClass $round The round.
      * @param int $rateeid The person rated.
@@ -168,6 +173,9 @@ class details {
      */
     public static function rater_label(stdClass $round, int $rateeid, int $raterid): string {
         global $DB;
+        if (itemised::guards($round)) {
+            return get_string('review_rater_hidden', 'mod_contribution');
+        }
         if ($round->anonymity === 'anon_all') {
             $raterids = $DB->get_fieldset_select(
                 'contribution_allocation',
@@ -184,19 +192,57 @@ class details {
     }
 
     /**
+     * The rounds that hide their raters from the teachers too, are open, or open again, and rate a person: a page says
+     * that what the person receives there is shown once they have closed.
+     *
+     * @param stdClass $contribution The activity.
+     * @param int $userid The person.
+     * @return stdClass[] The rounds, by id.
+     */
+    public static function still_open(stdClass $contribution, int $userid): array {
+        global $DB;
+        return array_filter(
+            round_manager::get_rounds((int)$contribution->id),
+            fn($round) => $round->status === lifecycle::OPEN && !empty($round->enabled) && itemised::guards($round)
+                && $DB->record_exists('contribution_allocation', ['roundid' => $round->id, 'rateeid' => $userid])
+        );
+    }
+
+    /**
+     * What a round that hides its raters from the teachers too says of a person instead of the ratings: that the result
+     * is all there is, or that it is what one rater gave; and, where the way of rating lets the results tell (24.16),
+     * that they can.
+     *
+     * @param stdClass $detail One item of for_person().
+     * @return string
+     */
+    public static function only_result(stdClass $detail): string {
+        if (!$detail->apart) {
+            return '';
+        }
+        $tell = \mod_contribution\local\round\round_settings::results_tell($detail->round);
+        return get_string($detail->restsonone ? 'review_onlyresult_one' : 'review_onlyresult', 'mod_contribution')
+            . ($tell ? ' ' . get_string('review_results_tell', 'mod_contribution') : '');
+    }
+
+    /**
      * The ratings a person received, round by round.
      *
      * @param stdClass $contribution The activity.
      * @param int $userid The person.
-     * @return stdClass[] roundid => {round, factor, nraters, fallbackused, flags, ratings: [{raterid (for the
-     *     server only, never shown), handle, label, rel, justification, answers: string[], excluded}]}
+     * @return stdClass[] roundid => {round, factor, nraters, nreal, fallbackused, flags, apart (bool: the round hides
+     *     its raters from the teachers too, so its ratings are not listed), restsonone (bool: such a round's result that is
+     *     what one rater gave), waits (why what was written there is not shown yet, or null), comments: [{justification,
+     *     answers: [{label, text}]}] and lines: string[] (only in such a round, by themselves), ratings (empty in such a
+     *     round): [{raterid (for the server only, never shown), handle, label, rel, justification, answers: string[],
+     *     lines: string[] (what the rater wrote when asked why, local\review\lines), excluded}]}
      */
     public static function for_person(stdClass $contribution, int $userid): array {
         global $DB;
         $effective = overrides::effective($contribution, [$userid])[$userid] ?? null;
         $missing = in_array($contribution->missingrater ?? '', activity_settings::MISSINGRATER, true)
             ? (string)$contribution->missingrater : scores::MISSING_LEAVEOUT;
-        // Entries made on a rater's behalf (SPEC 21.8): voided ones are left out as the engine leaves them out (21.10).
+        // Entries made on a rater's behalf: voided ones are left out as the engine leaves them out (21.10).
         $voided = \mod_contribution\local\onbehalf\entries::voided_raters($contribution);
         $onbehalf = [];
         $rows = $DB->get_records(
@@ -220,7 +266,11 @@ class details {
             ));
             $setup = engine::round_setup($round);
             $excluded = ($effective ? ($effective->excluded[$roundid] ?? []) : []) + ($voided[(int)$roundid] ?? []);
-            // Not rated in this round (no pairs name the person), or the pairs gone meanwhile (another request): nothing.
+            // Hidden from the teachers too: the factor as the result has it, ratings given less weight weighed.
+            $apart = itemised::guards($round);
+            $weights = $apart && $effective ? overrides::weights_in([$userid => $effective], (int)$roundid) : [];
+            // Not rated in this round (no pairs name the person), or the pairs gone meanwhile (another request):
+            // nothing.
             $person = !$groups ? null : scores::for_lists(
                 $round,
                 $setup->type,
@@ -230,7 +280,8 @@ class details {
                 $groups,
                 $missing,
                 [$userid],
-                $excluded ? [$userid => $excluded] : []
+                $excluded ? [$userid => $excluded] : [],
+                $weights
             )[$userid] ?? null;
             if (!$person) {
                 continue;
@@ -263,7 +314,13 @@ class details {
                 }
             }
             $ratings = [];
-            foreach ($order as $position => $raterid) {
+            // Hidden from the teachers too: no rating one by one, and what was written once nobody can submit and two
+            // are in.
+            $waits = itemised::reason($round, $userid);
+
+            // What the raters wrote when asked why: beside the rating, or every line of the card by itself.
+            $lines = new lines($round, $waits === null ? $groups : []);
+            foreach ($apart ? [] : $order as $position => $raterid) {
                 $label = $anonymous ? get_string('review_rater_number', 'mod_contribution', $position)
                     : ($names[$raterid] ?? get_string('unknownuser', 'mod_contribution', $raterid));
                 $entry = $onbehalf[(int)$roundid][$raterid] ?? null;
@@ -274,11 +331,13 @@ class details {
                     'rel' => $person->byrater[$raterid],
                     'justification' => $texts[$raterid]['justification'] ?? '',
                     'answers' => $texts[$raterid]['answers'] ?? [],
+                    'lines' => $lines->beside($raterid, $userid),
                     'excluded' => isset($excluded[$raterid]),
-                    // Left out because the entry made on the rater's behalf was voided: no review action counts it again.
+                    // Left out because the entry made on the rater's behalf was voided: no review action counts it
+                    // again.
                     'voided' => isset($voided[(int)$roundid][$raterid]),
                     // The mark of an entry made on the rater's behalf, for staff; in a round anonymous to everyone the
-                    // rater's label stands for their name (SPEC 21.8).
+                    // rater's label stands for their name.
                     'onbehalf' => $entry ? \mod_contribution\local\onbehalf\entries::mark_text(
                         $entry,
                         false,
@@ -286,9 +345,19 @@ class details {
                     ) . ' (' . \mod_contribution\local\onbehalf\entries::state_text($entry) . ')' : '',
                 ];
             }
+            if ($apart) {
+                // As the result is stored: a mean of 1.125 reads 1.12 or 1.13 with its last digit, which the lists
+                // make.
+                foreach (['factor', 'rawscore'] as $number) {
+                    $person->$number = $person->$number === null ? null : round((float)$person->$number, 5);
+                }
+            }
             $out[$roundid] = (object)['round' => $round, 'factor' => $person->factor, 'rawscore' => $person->rawscore,
-                'nraters' => $person->nraters, 'fallbackused' => $person->fallbackused, 'flags' => $person->flags,
-                'ratings' => $ratings];
+                'nraters' => $person->nraters, 'nreal' => $person->nreal, 'fallbackused' => $person->fallbackused,
+                'flags' => $person->flags, 'waits' => $waits, 'ratings' => $ratings, 'apart' => $apart,
+                'restsonone' => $apart && (int)$person->nreal === 1 && (string)$person->fallbackused === '',
+                'comments' => $apart && $waits === null ? \mod_contribution\local\rating\comments::received($round, $userid) : [],
+                'lines' => $lines->alone($groups)];
         }
         return $out;
     }

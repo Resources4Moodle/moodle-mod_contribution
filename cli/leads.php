@@ -15,9 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Command line: list, set or unset team leads. Run with --help for the actions and options.
- *
- * The work is done by \mod_contribution\cli\leads; this script only reads the arguments.
+ * Command line: list, set or unset team leads.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

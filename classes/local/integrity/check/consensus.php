@@ -22,16 +22,9 @@ use mod_contribution\local\integrity\stats;
 use stdClass;
 
 /**
- * Outlier raters and low agreement (Section 11, "consensus"): Kendall's tau between each rater's order and the shared
- * order of the team's other raters (their mean relative scores) flags a rater below the site's threshold (default
- * -0.2); Kendall's W of the team below its threshold (default 0.2) is a note. Each rater's reliability,
- * (tau + 1) / 2 kept within 0.1 and 1, goes into the flags' details; it changes no grade.
- *
- * A rater is judged only against at least MINOTHERS other raters, so two raters are never each other's "consensus"
- * (integrity-flags-9); over three people tau can only be -1, -1/3, 1/3 or 1, so there a rater below the threshold is a
- * note, and a warning from MINPEOPLE people compared. In a round rated across teams the flag about a rater is filed
- * under the rater's own team and names the team rated (integrity-flags-2); the team's low agreement stays with the
- * team rated, whose people it concerns.
+ * Outlier raters and low agreement ("consensus"): Kendall's tau between each rater's order and the shared order of the
+ * team's other raters (their mean relative scores) flags a rater below the site's threshold (default -0.2); Kendall's W
+ * of the team below its threshold (default 0.2) is a note.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

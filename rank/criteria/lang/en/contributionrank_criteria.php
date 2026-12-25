@@ -22,7 +22,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-$string['description'] = 'Raters put the people they rate in order once for each criterion of the round, for example effort and quality. Each criterion has a weight.';
+$string['description'] = 'Raters put people in order once for each criterion, such as effort and quality. It says more than one order, and takes longer.';
 $string['err_nocriteria'] = 'Per-criterion ranking needs at least one criterion.';
 $string['pluginname'] = 'Order, per criterion';
 $string['privacy:metadata'] = 'The per-criterion ranking method stores no personal data; Contribution 360 keeps the ratings.';

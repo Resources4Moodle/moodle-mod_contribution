@@ -17,17 +17,18 @@
 namespace mod_contribution\local\integrity\check;
 
 use mod_contribution\local\calculation\engine;
+use mod_contribution\local\integrity\card_findings;
 use mod_contribution\local\integrity\check_base;
 use mod_contribution\local\integrity\checks;
 use mod_contribution\local\participation\status;
+use mod_contribution\local\review\itemised;
 use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * Patterns across rounds (SPEC 23.7, the owner's E4): a rater flat in every finished round they rated (at least the
- * site's number of rounds, default 2), and a favour edge found in at least that many rounds, within-team and cross-team
- * alike (a friend in another team). It reads what this run found (the flat raters, the favour edges) and the flags of
- * the activity's other finished rounds, after every other check.
+ * Patterns across rounds: a rater flat in every finished round they rated (at least the site's number of rounds,
+ * default 2), and a favour edge found in at least that many rounds, within-team and cross-team alike (a friend in
+ * another team).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -55,6 +56,21 @@ class patterns extends check_base {
     }
 
     /**
+     * What some flags found, one by one: a flag of a round hidden from the teachers too can stand for several
+     * (card_findings).
+     *
+     * @param array $flags Items {checktype, details (array)}.
+     * @return stdClass[] Items {checktype, details (array)}.
+     */
+    protected static function findings(array $flags): array {
+        $out = [];
+        foreach ($flags as $flag) {
+            array_push($out, ...card_findings::each($flag->checktype, (array)$flag->details));
+        }
+        return $out;
+    }
+
+    /**
      * The flat raters and the favour edges of some flags: [rater => true], ["rater:person" => true].
      *
      * @param array $flags Items {checktype, details (array)}.
@@ -63,16 +79,17 @@ class patterns extends check_base {
     protected static function read(array $flags): array {
         $flat = [];
         $edges = [];
-        foreach ($flags as $flag) {
-            $details = (array)$flag->details;
+        foreach (self::findings($flags) as $flag) {
+            $details = $flag->details;
             if ($flag->checktype === 'flatshares' && isset($details['rater'])) {
                 $flat[(int)$details['rater']] = true;
             } else if ($flag->checktype === 'favour' && isset($details['pair'])) {
-                [$a, $b] = array_map('intval', $details['pair']);
+                // Whoever's data were deleted has left the pair: 0, an edge of nobody a round rates now.
+                [$a, $b] = array_map('intval', $details['pair']) + [0, 0];
                 $edges["$a:$b"] = true;
                 $edges["$b:$a"] = true;
             } else if ($flag->checktype === 'favour' && isset($details['rater'])) {
-                $edges[(int)$details['rater'] . ':' . (int)$details['person']] = true;
+                $edges[(int)$details['rater'] . ':' . (int)($details['person'] ?? 0)] = true;
             }
         }
         return [$flat, $edges];
@@ -89,7 +106,7 @@ class patterns extends check_base {
         global $DB;
         $others = array_filter(
             round_manager::get_rounds((int)$round->contributionid),
-            fn($r) => (int)$r->id !== (int)$round->id && engine::finished($r)
+            fn($r) => (int)$r->id !== (int)$round->id && engine::finished($r) && itemised::comparable($round, $r)
         );
         [$flatnow, $edgesnow] = self::read($found);
         if (!$others || (!$flatnow && !$edgesnow)) {
@@ -106,7 +123,7 @@ class patterns extends check_base {
         [$in, $params] = $DB->get_in_or_equal(array_keys($others), SQL_PARAMS_NAMED, 'r');
         $rows = $DB->get_records_select(
             'contribution_flag',
-            "roundid $in AND checktype IN ('flatshares', 'favour')",
+            "roundid $in AND checktype IN ('flatshares', 'favour', 'card')",
             $params,
             'id',
             'id, roundid, checktype, details'

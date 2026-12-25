@@ -20,11 +20,8 @@ use mod_contribution\local\calculation\engine;
 use mod_contribution\local\refused;
 
 /**
- * Calculates an activity's results (Section 10.6, the "calculate_round" task of Section 15.5), queued
- * when a round closes or reopens, when a teacher asks for a recalculation, and when a grade in the
- * linked activity changes. It works on the whole activity, one team at a time, under the activity's
- * lock, and is idempotent; queued twice for one activity before it runs, it runs once. Released results
- * are pushed to the gradebook afterwards.
+ * Calculates an activity's results, queued when a round closes or reopens, when a teacher asks for a recalculation, and
+ * when a grade in the linked activity changes.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -53,8 +50,7 @@ class calculate_activity extends \core\task\adhoc_task {
     }
 
     /**
-     * Calculates the activity; when another change holds its lock, the task fails and Moodle runs it
-     * again later.
+     * Calculates the activity; when another change holds its lock, the task fails and Moodle runs it again later.
      *
      * @return void
      */

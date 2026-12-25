@@ -17,7 +17,7 @@
 namespace mod_contribution\local\rules;
 
 /**
- * One finding of the allocation check (Section 7.4).
+ * One finding of the allocation check.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -94,7 +94,7 @@ class warning {
         if ($manager->string_exists($key . '_' . $this->level, $this->component)) {
             $key .= '_' . $this->level;
         }
-        // A count of one has its own wording ("1 team has ..."), where the language pack gives one.
+        // A count of one has its own wording ("1 team has..."), where the language pack gives one.
         $count = is_object($this->a) ? ($this->a->count ?? null) : $this->a;
         if ((string)$count === '1' && $manager->string_exists($key . '_one', $this->component)) {
             $key .= '_one';

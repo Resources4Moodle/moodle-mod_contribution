@@ -25,13 +25,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * A teacher's decision on an appeal (Section 13.4): uphold it or reject it, always with a response the student reads.
- * Upholding shows the change of the result filled in from the appeal (local\appeals\proposal): adjust the factor or
- * set the grade, with the value as it stands and a reason naming the appeal, or no change here. The change is made
- * through the review's overrides, with their limits and their reason of at least 20 characters.
- *
- * Custom data: cmid, appeal (the row), decision (uphold or reject), summary (lines {label, html} of what is decided,
- * shown first; the html escaped by the caller), prefill (proposal::prefill(), to uphold).
+ * A teacher's decision on an appeal: uphold it or reject it, always with a response the student reads.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

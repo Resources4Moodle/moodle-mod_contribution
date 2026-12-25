@@ -19,9 +19,9 @@ namespace mod_contribution\task;
 use mod_contribution\local\participation\closing;
 
 /**
- * Applies cut-offs (Section 15.5, "close_rounds"; every 5 minutes): an open round past its cut-off closes,
- * raters past their own cut-off who did not submit become missed unless excused, the quality check runs,
- * teachers hear of leads who missed, and the calculation is queued (local\participation\closing).
+ * Applies cut-offs ("close_rounds", every 5 minutes): an open round past its cut-off closes, raters past their own
+ * cut-off who did not submit become missed unless excused, the quality check runs, teachers hear of leads who missed,
+ * and the calculation is queued (local\participation\closing).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

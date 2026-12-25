@@ -60,6 +60,7 @@ class restore_contribution_activity_task extends restore_activity_task {
     public static function define_decode_contents() {
         return [
             new restore_decode_content('contribution', ['intro'], 'contribution'),
+            new restore_decode_content('contribution_round', ['calibration', 'prompts'], 'contribution_round'),
             new restore_decode_content('contribution_statement', ['text'], 'contribution_statement'),
         ];
     }
@@ -92,9 +93,6 @@ class restore_contribution_activity_task extends restore_activity_task {
     /**
      * Lists the course-level log rules for the activity.
      *
-     * The info template is '' rather than null: the rule matches it with preg_match_all(), which
-     * deprecates null subjects from PHP 8.1. Both mean "no info".
-     *
      * @return restore_log_rule[] The rules.
      */
     public static function define_restore_log_rules_for_course() {
@@ -105,11 +103,6 @@ class restore_contribution_activity_task extends restore_activity_task {
 
     /**
      * Re-links references to other course modules once every activity has been restored.
-     *
-     * The linked assignment and an "open when the assignment is due" trigger point to other course
-     * modules. When they were restored too, they are mapped. When restoring into the same course
-     * (duplicate, import) and the module still exists there, the reference is kept. Otherwise the team
-     * grade falls back to manual entry and the trigger to a date (Section 17.1).
      *
      * @return void
      */
@@ -131,8 +124,8 @@ class restore_contribution_activity_task extends restore_activity_task {
             }
         }
 
-        // Outcome tags (M4.1): restored into the same course they stay as they were; into another course (or
-        // site) they are moved by key to the curriculum it follows, or flagged unresolved.
+        // Outcome tags: restored into the same course they stay as they were; into another course (or site) they are
+        // moved by key to the curriculum it follows, or flagged unresolved.
         if (!$this->is_samesite() || (int)$this->get_info()->original_course_id !== (int)$contribution->course) {
             \mod_contribution\local\curriculum\tags::after_restore($contribution);
         }
@@ -159,13 +152,14 @@ class restore_contribution_activity_task extends restore_activity_task {
             }
         }
 
-        // The rounds' events are made again for the restored rounds (Section 15.3): core restored the events of the
-        // backup with the old rounds' ids in their types.
+        // The rounds' events are made again for the restored rounds: core restored the events of the backup with the
+        // old rounds' ids in their types.
         \mod_contribution\local\calendar::refresh($contribution);
     }
 
     /**
-     * Finds the restored id of a course module, or keeps the old one when it still exists in the target course.
+     * Finds the restored id of a course module, or keeps the old one when it still exists in the target course; never
+     * the id of another site, where a module with that number would be another one.
      *
      * @param int $oldcmid The course module id in the backup.
      * @param int $courseid The target course id.
@@ -178,9 +172,7 @@ class restore_contribution_activity_task extends restore_activity_task {
         if ($mapping && !empty($mapping->newitemid)) {
             return (int)$mapping->newitemid;
         }
-        if ($DB->record_exists('course_modules', ['id' => $oldcmid, 'course' => $courseid, 'deletioninprogress' => 0])) {
-            return $oldcmid;
-        }
-        return 0;
+        $here = ['id' => $oldcmid, 'course' => $courseid, 'deletioninprogress' => 0];
+        return $this->is_samesite() && $DB->record_exists('course_modules', $here) ? $oldcmid : 0;
     }
 }

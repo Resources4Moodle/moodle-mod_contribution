@@ -20,25 +20,14 @@ use context_module;
 use mod_contribution\local\participation\policy;
 use mod_contribution\local\round\round_manager;
 use mod_contribution\local\round\round_settings;
+use mod_contribution\local\round\salt;
 use mod_contribution\local\round\snapshot;
-use mod_contribution\local\rules\seeded_random;
 use mod_contribution\rank\method_base;
 use mod_contribution\rank\registry as methods;
 use stdClass;
 
 /**
- * What one rater rates in one round (Section 8.1), worked out from the frozen allocation and snapshot.
- *
- * One card per team rated, own team first. In the rater's own team people are shown by name, in
- * other teams by alias, with the team's alias as the card's title (decision D11). A self-placement
- * round, where the rater's only pair is themselves, shows their team-mates too, so the rater can
- * place themselves among them (Section 6.1); only the rater's own row is stored. The rater's
- * policy is the round's justification, prompts and "couldn't observe" settings, made stricter for
- * team leads by the round's lead policy (Section 9.6).
- *
- * Cards are {key, groupid, own, label, selfplacement, rows}; rows are {key, allocationid, rateeid,
- * label, alias, isself, displayorder, optional, statement}. Row keys are "a" and the allocation id,
- * or, for a team-mate shown in a self-placement list, "u" and the user id.
+ * What one rater rates in one round, worked out from the frozen allocation and snapshot.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -57,7 +46,10 @@ class task {
     public $method;
     /** @var array The method's configuration for the round. */
     public $config = [];
-    /** @var stdClass[] The criteria rated, by id: {id, name, description}; one with id 0 for a method without criteria. */
+    /**
+     * @var stdClass[] The criteria rated, by id: {id, name, description, weight}; one with id 0 for a method without
+     *     criteria.
+     */
     public $criteria = [];
     /** @var stdClass[] The cards, in order. */
     public $cards = [];
@@ -69,9 +61,9 @@ class task {
     public $policy;
     /** @var stdClass The rater's own dates in the round (participation\dates): due, cutoff, extended, excused. */
     public $dates;
-    /** @var stdClass[] The round's evidence questions, by id (SPEC 23.3): asked about everyone rated but oneself. */
+    /** @var stdClass[] The round's evidence questions, by id: asked about everyone rated but oneself. */
     public $questions = [];
-    /** @var bool Whether the round asks for the two confidential nominations (SPEC 23.4). */
+    /** @var bool Whether the round asks for the two confidential nominations. */
     public $nominations = false;
 
     /**
@@ -95,9 +87,9 @@ class task {
         $task->config = methods::config($methodname, $round->rankconfig);
         $task->criteria = self::load_criteria($round, $task->method, $context);
         $task->policy = self::base_policy($round);
-        // The rater's own due date and cut-off: the round's, or an extension's (Section 9.1).
+        // The rater's own due date and cut-off: the round's, or an extension's.
         $task->dates = \mod_contribution\local\participation\dates::for_user($round, $raterid);
-        // Evidence first (SPEC 23.3, 23.4): the round's questions and whether it asks for the nominations.
+        // Evidence first: the round's questions and whether it asks for the nominations.
         $task->questions = evidence::questions((int)$round->id);
         $task->nominations = evidence::nominations_on($round);
 
@@ -147,7 +139,7 @@ class task {
         foreach ($byteam as $groupid => $teampairs) {
             $isown = $groupid && $groupid === $task->groupid;
             $card = (object)[
-                'key' => 'g' . $groupid,
+                'key' => self::card_key($round, $groupid, $isown),
                 'groupid' => $groupid,
                 'own' => $isown,
                 'label' => $isown ? format_string($teamnames[$groupid] ?? '', true, ['context' => $context])
@@ -160,7 +152,7 @@ class task {
                     'key' => 'a' . $pair->id,
                     'allocationid' => (int)$pair->id,
                     'rateeid' => (int)$pair->rateeid,
-                    // Names within one's own team, aliases across teams (decision D11).
+                    // Names within one's own team, aliases across teams.
                     'label' => $isown ? $names[(int)$pair->rateeid] : (string)$pair->alias,
                     'alias' => (string)$pair->alias,
                     'isself' => (int)$pair->rateeid === $raterid,
@@ -176,7 +168,8 @@ class task {
                         'optional' => false, 'statement' => null];
                 }
                 // The rater is shown at a place of their own, the same at every visit.
-                $card->rows = (new seeded_random((int)$round->id * 31 + $raterid))->shuffle($card->rows);
+                $random = salt::random($round, 'place:' . $raterid, (int)$round->id * 31 + $raterid);
+                $card->rows = $random->shuffle($card->rows);
                 foreach ($card->rows as $position => $row) {
                     $row->displayorder = $position;
                 }
@@ -191,17 +184,31 @@ class task {
     }
 
     /**
+     * The key of a card, which the page, the web services and the command line send back: "g" and the team's id for the
+     * rater's own team; for another team, whose alias hides which it is, "c" and a handle only the round's salt gives.
+     *
+     * @param stdClass $round The round.
+     * @param int $groupid The team rated.
+     * @param bool $own Whether it is the rater's own team.
+     * @return string
+     */
+    public static function card_key(stdClass $round, int $groupid, bool $own): string {
+        $salt = salt::of($round);
+        return $own || $salt === '' ? 'g' . $groupid : 'c' . salt::handle($salt, 'card:' . $groupid);
+    }
+
+    /**
      * The criteria a round's method rates: the round's criteria in order, or one entry with id 0.
      *
      * @param stdClass $round The round.
      * @param method_base $method Its method.
      * @param context_module $context The activity's context.
-     * @return stdClass[] id => {id, name, description}
+     * @return stdClass[] id => {id, name, description, weight}
      */
     protected static function load_criteria(stdClass $round, method_base $method, context_module $context): array {
         global $DB;
         if (!$method->uses_criteria()) {
-            return [0 => (object)['id' => 0, 'name' => '', 'description' => '']];
+            return [0 => (object)['id' => 0, 'name' => '', 'description' => '', 'weight' => 1.0]];
         }
         $out = [];
         foreach ($DB->get_records('contribution_criteria', ['roundid' => $round->id], 'sortorder, id') as $criterion) {
@@ -209,6 +216,7 @@ class task {
                 'id' => (int)$criterion->id,
                 'name' => format_string($criterion->name, true, ['context' => $context]),
                 'description' => format_text((string)$criterion->description, FORMAT_PLAIN, ['context' => $context]),
+                'weight' => (float)$criterion->weight,
             ];
         }
         return $out;
@@ -222,8 +230,8 @@ class task {
      */
     protected static function base_policy(stdClass $round): stdClass {
         $prompts = array_values(array_intersect(round_settings::PROMPTS, explode(',', (string)$round->prompts)));
-        // The second prompt, what each person did well (policy option P7): a second text per person, kept as the
-        // prompt "welldone" of the rating's feedback and required on submission.
+        // The second prompt, what each person did well: a second text per person, kept as the prompt "welldone" of the
+        // rating's feedback and required on submission.
         $welldone = !empty($round->askwelldone);
         if ($welldone) {
             $prompts[] = self::WELLDONE;
@@ -243,8 +251,8 @@ class task {
     const WELLDONE = 'welldone';
 
     /**
-     * A rater's rules: the round's, made stricter for a lead by the round's lead policy (Section 9.6):
-     * every position justified, a longer minimum, and no "couldn't observe" in rounds rated within the team.
+     * A rater's rules: the round's, made stricter for a lead by the round's lead policy: every position justified, a
+     * longer minimum, and no "couldn't observe" in rounds rated within the team.
      *
      * @param stdClass $round The round.
      * @param bool $islead Whether the rater led their team when the round opened.
@@ -259,7 +267,7 @@ class task {
         if (!empty($lead['justifyall'])) {
             $policy->justify = 'all';
         }
-        // Never longer than a text may be, so a lead can always submit (audit item #49).
+        // Never longer than a text may be, so a lead can always submit.
         $policy->justifymin = min(
             ranking_validator::MAXTEXT,
             (int)ceil($policy->justifymin * max(1, (float)$lead['justifyminmultiplier']))
@@ -348,8 +356,28 @@ class task {
     }
 
     /**
-     * The task as plain values, for the web service and the command line: the round, the rater's
-     * policy, the criteria, the cards and their rows, the submission and what is stored.
+     * The gap that applies to a card's list for each number of people the rater may have observed, from everyone on it
+     * down to two, with what the rater reads about it (method_base:least_gap()): for the page, its script, the web
+     * service and the command line.
+     *
+     * @param stdClass $card The card.
+     * @return array[] {people, gap, text}
+     */
+    public function gaps(stdClass $card): array {
+        $out = [];
+        for ($people = $card->selfplacement ? 0 : count($card->rows); $people > 1; $people--) {
+            $gap = $this->method->least_gap($this->config, $people);
+            if ($gap === null) {
+                return [];
+            }
+            $out[] = ['people' => $people, 'gap' => $gap, 'text' => $this->method->gap_text($this->config, $people)];
+        }
+        return $out;
+    }
+
+    /**
+     * The task as plain values, for the web service and the command line: the round, the rater's policy, the criteria,
+     * the cards and their rows, the submission and what is stored.
      *
      * @param stdClass|null $submission The rater's submission.
      * @param int|null $now The time.
@@ -369,8 +397,11 @@ class task {
                 $rows[] = ['key' => $row->key, 'allocationid' => $row->allocationid, 'label' => $row->label,
                     'isself' => $row->isself, 'statement' => (string)$row->statement];
             }
+            // How far apart the highest and the lowest of the list must be, when everyone on it is rated.
             $cards[] = ['key' => $card->key, 'label' => $card->label, 'own' => $card->own,
-                'selfplacement' => $card->selfplacement, 'rows' => $rows];
+                'selfplacement' => $card->selfplacement, 'rows' => $rows,
+                'leastapart' => $card->selfplacement ? 0 : $this->method->least_apart($this->config, count($rows)),
+                'gaps' => $this->gaps($card)];
         }
         $stored = $this->stored_rows();
         $ratings = [];
@@ -397,7 +428,7 @@ class task {
                 'feedback' => $feedback];
         }
         $refusal = submission::refusal($this, $submission, $now);
-        // Evidence first and the moment of rating (SPEC 23.3 to 23.5), as the rating page has them.
+        // Evidence first and the moment of rating, as the rating page has them.
         $extras = submission::load_extras($this, $submission);
         $questions = [];
         foreach ($this->questions as $question) {
@@ -439,7 +470,7 @@ class task {
             $flat[] = ['card' => (string)$card, 'text' => $text];
         }
         return [
-            'whoseeswhat' => visibility_text::lines($this->round, !empty($this->questions)),
+            'whoseeswhat' => visibility_text::for_task($this),
             'questions' => $questions,
             'answers' => $answers,
             'proposal' => $proposal,
@@ -457,7 +488,8 @@ class task {
             'method' => $this->method->get_type(),
             'widget' => $this->method->get_widget(),
             'settings' => $settings,
-            'anonymity' => anonymity::sentence((string)$this->round->anonymity),
+            'nearequal' => split::near_equal($this),
+            'anonymity' => anonymity::sentence_for_task($this),
             'justify' => $this->policy->justify,
             'justifymin' => $this->policy->justifymin,
             'prompts' => $this->policy->prompts,
@@ -478,7 +510,7 @@ class task {
     /**
      * A card by its key.
      *
-     * @param string $key The key ("g" and the group id).
+     * @param string $key The key (card_key()).
      * @return stdClass|null
      */
     public function get_card(string $key): ?stdClass {

@@ -20,9 +20,8 @@ use context_module;
 use stdClass;
 
 /**
- * Common ground of the events of a result's review (Section 18.2, M4.1): the object is the row of the
- * record (contribution_override) that the change wrote, the related user is the person whose result it
- * is, and "other" holds the target and the round. The reason is kept in the record, not in the log.
+ * Common ground of the events of a result's review: the object is the row of the record (contribution_override) that
+ * the change wrote, the related user is the person whose result it is, and "other" holds the target and the round.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -43,7 +42,7 @@ abstract class result_base_event extends \core\event\base {
             'relateduserid' => (int)$row->userid,
             'other' => ['target' => (string)$row->target, 'roundid' => (int)$row->roundid, 'status' => (string)$row->status],
         ]);
-        // A row built in memory names no decision when it belongs to none: as stored, 0 (SPEC 23.8).
+        // A row built in memory names no decision when it belongs to none: as stored, 0.
         $event->add_record_snapshot('contribution_override', (object)((array)$row + ['decisionid' => 0]));
         return $event;
     }
@@ -86,7 +85,7 @@ abstract class result_base_event extends \core\event\base {
     }
 
     /**
-     * Restore mapping of the object: the record of changes is restored with the user data (M7).
+     * Restore mapping of the object: the record of changes is restored with the user data.
      *
      * @return array
      */

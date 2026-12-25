@@ -22,15 +22,8 @@ use mod_contribution\local\integrity\team_matrix;
 use stdClass;
 
 /**
- * Identical orders (Section 11, "identical_vectors"): every rater of a team (at least the site's number, default 3)
- * gave the same order of the others, apart from where each rater would stand. Each two raters are compared over the
- * people both rated other than themselves, when there are at least two; orders that put everyone level are compared
- * too since release 1.0.3 (SPEC 23.7, the owner's E1: a team that agreed to give everyone the same is found), level
- * lists being the same only at the same level of the method's scores (R103-B-39). High severity.
- *
- * In a round rated across teams the raters of a card come from many teams; the check then asks whether the raters of
- * one team gave the team rated the same order (a team that agreed its ratings of another team), and files the flag
- * under the raters' team (integrity-flags-2).
+ * Identical orders ("identical_vectors"): every rater of a team (at least the site's number, default 3) gave the same
+ * order of the others, apart from where each rater would stand.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -76,8 +69,8 @@ class identical extends check_base {
     }
 
     /**
-     * Whether some raters all gave the same order, compared two by two over the people both rated other than
-     * themselves (at least two), and at least one pair was compared.
+     * Whether some raters all gave the same order, compared two by two over the people both rated other than themselves
+     * (at least two), and at least one pair was compared.
      *
      * @param team_matrix $team The card.
      * @param int[] $raters The raters.
@@ -97,8 +90,8 @@ class identical extends check_base {
                 }
                 $ordera = $team->order($a, $common);
                 $orderb = $team->order($b, $common);
-                // Two orders that put everyone level are identical too (SPEC 23.7, E1: no longer skipped), when at the
-                // same level: all 5s and all 3s on a scale are not the same ratings (G2-14).
+                // Two orders that put everyone level are identical too, when at the same level: all 5s and all 3s on a
+                // scale are not the same ratings.
                 $levels = count($ordera) === 1 && $team->level_of($a, $common) !== $team->level_of($b, $common);
                 if ($ordera !== $orderb || $levels) {
                     return false;

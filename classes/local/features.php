@@ -23,13 +23,7 @@ use mod_contribution\local\round\lifecycle;
 use stdClass;
 
 /**
- * Who may reach which feature, under which settings and states (owner's decision D29, docs/FEATURES.md).
- *
- * Each feature is one condition: the page or action asks it before it does anything, and every link,
- * button, menu entry, navigation node and next step that leads to it shows exactly when it holds for the
- * person looking. docs/FEATURES.md lists the features with their entry points and the places of their
- * links; tests/reachability_test.php checks both directions for every role under a pairwise covering
- * of the settings, and tests/features_map_test.php that the map and the code agree.
+ * Who may reach which feature, under which settings and states.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -37,27 +31,26 @@ use stdClass;
  */
 class features {
     /**
-     * @var string[] The features of the activity, each a key of docs/FEATURES.md, in the map's order (the order of
-     *     use: a person's review, its changes, the comments, the flags and the appeals, the proposals decided, then
-     *     "reviewed" and adjudication). The order changes no behaviour; features_map_test compares it with the map.
+     * @var string[] The order changes no behaviour; features_map_test compares it with the map.
      */
     const ALL = [
-        'view', 'templates', 'template_apply', 'template_save', 'rounds', 'round_add', 'round_edit', 'round_copy',
-        'round_move', 'round_open', 'round_close', 'round_reopen', 'round_delete', 'allocation', 'allocation_edit', 'leads',
+        'view', 'help', 'templates', 'template_apply', 'template_save', 'rounds', 'round_add', 'round_edit', 'round_copy',
+        'round_rules', 'round_move', 'round_open', 'round_close', 'round_reopen', 'round_delete', 'allocation',
+        'allocation_edit', 'leads',
         'rate', 'statement', 'results', 'results_all', 'results_comments', 'recalculate', 'release', 'unrelease',
-        'release_final', 'unrelease_final', 'teamgrades', 'export_results', 'acknowledge', 'review', 'review_person',
-        'override', 'moderation', 'moderate', 'flags', 'appeals', 'appeal_make', 'appeal_decide', 'onbehalf',
+        'release_final', 'unrelease_final', 'stricter_count', 'teamgrades', 'export_results', 'acknowledge', 'review',
+        'review_person', 'override', 'moderation', 'moderate', 'flags', 'appeals', 'appeal_make', 'appeal_decide', 'onbehalf',
         'onbehalf_dispute', 'onbehalf_decide', 'override_decide',
         'mark_reviewed', 'adjudicate', 'reopen_adjudicated', 'tags', 'excusals', 'excusal_grant', 'excusal_decide',
         'excusal_request', 'dateoverrides', 'dateoverride_edit', 'remind_pending', 'backup_raters',
     ];
 
     /** @var string[] The features that act on one round, and need it. */
-    const ROUND_FEATURES = ['round_edit', 'round_copy', 'round_move', 'round_open', 'round_close', 'round_reopen',
-        'round_delete', 'allocation', 'allocation_edit', 'rate', 'results_comments', 'release', 'unrelease', 'tags',
-        'excusal_grant', 'dateoverride_edit', 'remind_pending', 'backup_raters'];
+    const ROUND_FEATURES = ['round_edit', 'round_copy', 'round_rules', 'round_move', 'round_open', 'round_close', 'round_reopen',
+        'round_delete', 'allocation', 'allocation_edit', 'rate', 'results_comments', 'release', 'unrelease',
+        'stricter_count', 'tags', 'excusal_grant', 'dateoverride_edit', 'remind_pending', 'backup_raters'];
 
-    /** @var string[] The features that act on one person's result, and need the person (M4.1). */
+    /** @var string[] The features that act on one person's result, and need the person. */
     const PERSON_FEATURES = ['review_person', 'override', 'reopen_adjudicated', 'override_decide', 'appeal_decide',
         'onbehalf_decide'];
 
@@ -66,11 +59,11 @@ class features {
 
     /**
      * @var array[] The capabilities of each feature: a person holds at least one of them (the map's table of
-     *     capabilities; tests/features_map_test.php compares the two, and refusal() refuses everyone else with
-     *     err_feature_capability). Some features also need everyone's results (viewreports or managerounds).
+     *     capabilities, and refusal() refuses everyone else with err_feature_capability).
      */
     const CAPABILITIES = [
         'view' => ['mod/contribution:view'],
+        'help' => ['mod/contribution:view'],
         'templates' => ['mod/contribution:managetemplates', 'mod/contribution:managesitetemplates'],
         'template_apply' => ['mod/contribution:managerounds'],
         'template_save' => ['mod/contribution:managetemplates', 'mod/contribution:managesitetemplates'],
@@ -78,6 +71,7 @@ class features {
         'round_add' => ['mod/contribution:managerounds'],
         'round_edit' => ['mod/contribution:managerounds'],
         'round_copy' => ['mod/contribution:managerounds'],
+        'round_rules' => ['mod/contribution:managerounds'],
         'round_move' => ['mod/contribution:managerounds'],
         'round_open' => ['mod/contribution:managerounds'],
         'round_close' => ['mod/contribution:managerounds'],
@@ -96,6 +90,7 @@ class features {
         'unrelease' => ['mod/contribution:release'],
         'release_final' => ['mod/contribution:release'],
         'unrelease_final' => ['mod/contribution:release'],
+        'stricter_count' => ['mod/contribution:release'],
         'teamgrades' => ['mod/contribution:managerounds'],
         'export_results' => ['mod/contribution:exportresults'],
         'acknowledge' => ['mod/contribution:viewownresults'],
@@ -108,8 +103,8 @@ class features {
         'appeals' => ['mod/contribution:approveoverride', 'mod/contribution:appeal'],
         'appeal_make' => ['mod/contribution:appeal'],
         'appeal_decide' => ['mod/contribution:approveoverride'],
-        // Entries made on a student's behalf from the command line (SPEC 21.8, 21.10): staff who see everyone's results,
-        // and the student whose entries they are; the student disputes; the teachers who decide appeals decide.
+        // Entries made on a student's behalf from the command line: staff who see everyone's results, and the student
+        // whose entries they are; the student disputes; the teachers who decide appeals decide.
         'onbehalf' => ['mod/contribution:managerounds', 'mod/contribution:viewreports', 'mod/contribution:rate',
             'mod/contribution:writestatement'],
         'onbehalf_dispute' => ['mod/contribution:rate', 'mod/contribution:writestatement'],
@@ -123,7 +118,7 @@ class features {
         'excusal_grant' => ['mod/contribution:manageexcusals'],
         'excusal_decide' => ['mod/contribution:manageexcusals'],
         'excusal_request' => ['mod/contribution:requestexcusal'],
-        // Overrides of a round's dates and network address (SPEC 22.1, 22.8).
+        // Overrides of a round's dates and network address.
         'dateoverrides' => ['mod/contribution:manageoverrides'],
         'dateoverride_edit' => ['mod/contribution:manageoverrides'],
         'remind_pending' => ['mod/contribution:managerounds', 'mod/contribution:viewreports'],
@@ -131,40 +126,41 @@ class features {
     ];
 
     /**
-     * @var array[] The actions of the pages: page => do value => feature (the map's entries; the pages look their
-     *     action's feature up here before they do anything, audit item #22).
+     * @var array[] The actions of the pages: page => do value => feature (the map's entries, the pages look their
+     *     action's feature up here before they do anything).
      */
     const ACTIONS = [
-        'view.php' => ['duplicate' => 'round_copy', 'moveup' => 'round_move', 'movedown' => 'round_move',
-            'open' => 'round_open', 'close' => 'round_close', 'reopen' => 'round_reopen', 'delete' => 'round_delete'],
+        'view.php' => ['duplicate' => 'round_copy', 'newrules' => 'round_rules', 'moveup' => 'round_move',
+            'movedown' => 'round_move', 'open' => 'round_open', 'close' => 'round_close', 'reopen' => 'round_reopen',
+            'delete' => 'round_delete'],
         'review.php' => ['factor' => 'override', 'grade' => 'override', 'exclude' => 'override', 'include' => 'override',
             'removefactor' => 'override', 'removegrade' => 'override', 'reviewed' => 'mark_reviewed',
             'adjudicate' => 'adjudicate', 'reopen' => 'reopen_adjudicated', 'withdraw' => 'override',
             'approveproposal' => 'override_decide', 'rejectproposal' => 'override_decide', 'team' => 'review',
             'bulk' => 'review'],
         'moderation.php' => ['approve' => 'moderate', 'withhold' => 'moderate', 'approveall' => 'moderate', 'bulk' => 'moderate'],
-        // Leaving a rater out of a flag is the review's override of each rating, checked per person (Section 11, 13.3).
+        // Leaving a rater out of a flag is the review's override of each rating, checked per person.
         'flags.php' => ['dismiss' => 'flags', 'message' => 'flags', 'exclude' => 'override', 'decide' => 'flags',
             'undo' => 'flags'],
         'appeals.php' => ['appeal' => 'appeal_make', 'take' => 'appeal_decide', 'decide' => 'appeal_decide', 'bulk' => 'appeals'],
-        // A dispute of an entry made on the student's behalf, the decision on it, and the void proposed (SPEC 21.10).
+        // A dispute of an entry made on the student's behalf, the decision on it, and the void proposed.
         'onbehalf.php' => ['dispute' => 'onbehalf_dispute', 'keep' => 'onbehalf_decide', 'void' => 'onbehalf_decide',
             'approvevoid' => 'onbehalf_decide', 'rejectvoid' => 'onbehalf_decide', 'withdrawvoid' => 'onbehalf_decide'],
         'allocation.php' => ['remind' => 'remind_pending', 'backup' => 'backup_raters', 'keep' => 'allocation_edit',
             'reallocate' => 'allocation_edit', 'exclude' => 'allocation_edit', 'bulk' => 'allocation_edit'],
         'excusals.php' => ['grant' => 'excusal_grant', 'decide' => 'excusal_decide', 'request' => 'excusal_request',
             'bulk' => 'excusal_decide'],
-        // Overrides of a round's dates (SPEC 22.1): add one for a student or a team, change, copy or delete one.
+        // Overrides of a round's dates: add one for a student or a team, change, copy or delete one.
         'overrides.php' => ['add' => 'dateoverride_edit', 'edit' => 'dateoverride_edit', 'copy' => 'dateoverride_edit',
             'delete' => 'dateoverride_edit', 'bulk' => 'dateoverrides'],
         // A release or withdrawal of a round's tab is release or unrelease; of the activity's tab, release_final or
         // unrelease_final.
         'results.php' => ['recalculate' => 'recalculate', 'release' => 'release', 'unrelease' => 'unrelease',
             'teamgrades' => 'teamgrades', 'comments' => 'results_comments', 'acknowledge' => 'acknowledge',
-            'howmarks' => 'results'],
+            'howmarks' => 'results', 'strictercount' => 'stricter_count'],
         'tags.php' => ['remap' => 'tags'],
-        // Renaming, deleting, sharing, exporting and importing a template are the page's; the class checks the template's
-        // level (a course's: managetemplates; the site's: managesitetemplates in the system context, Section 17.2).
+        // Renaming, deleting, sharing, exporting and importing a template are the page's; the class checks the
+        // template's level (a course's: managetemplates, the site's: managesitetemplates in the system context).
         'templates.php' => ['apply' => 'template_apply', 'save' => 'template_save', 'rename' => 'templates',
             'delete' => 'templates', 'share' => 'templates', 'export' => 'templates', 'import' => 'templates'],
     ];
@@ -189,7 +185,7 @@ class features {
      * @param context_module $context The activity's context.
      * @param int $userid The person.
      * @param stdClass|null $round The round, for the features of ROUND_FEATURES.
-     * @param int $subjectid The person whose result it is, for the features of PERSON_FEATURES (and, for
+     * @param int $subjectid The person whose result it is, for the features of PERSON_FEATURES (and for
      *     PERSON_OR_ALL_FEATURES, 0 for everyone's results).
      * @return string|null An error string identifier of mod_contribution, or null.
      */
@@ -221,10 +217,13 @@ class features {
         $status = $round ? (string)$round->status : '';
         switch ($feature) {
             case 'view':
+            case 'help':
+                // The help (What the words mean, How the marks are calculated) is for everyone who may open the
+                // activity.
                 return $has('mod/contribution:view') ? null : 'err_feature_capability';
             case 'templates':
                 // The course's templates (managetemplates there) or the site's (managesitetemplates in the system
-                // context, Section 17.2); the page shows the levels the person manages.
+                // context); the page shows the levels the person manages.
                 return templates\templates::levels_for((int)$cm->course, $userid) ? null : 'err_feature_capability';
             case 'template_save':
                 // An activity's setup saved as a template: it needs a round to be worth saving.
@@ -234,7 +233,7 @@ class features {
                 return round\round_manager::get_rounds((int)$contribution->id) ? null : 'err_template_norounds';
             case 'template_apply':
                 // A template sets up an activity without rounds: its rounds and its settings (the setup step of the
-                // activity page, Section 5; DECISIONS M7-04). The settings need the right to edit the activity too.
+                // activity page).
                 if (!$manage || !$has('moodle/course:manageactivities')) {
                     return 'err_feature_capability';
                 }
@@ -243,7 +242,7 @@ class features {
                 }
                 return round\round_manager::get_rounds((int)$contribution->id) ? 'err_template_hasrounds' : null;
             case 'acknowledge':
-                // The student's acknowledgement of their results (Section 12.4 item 5), once released and shown.
+                // The student's acknowledgement of their results, once released and shown.
                 if (!$has('mod/contribution:viewownresults')) {
                     return 'err_feature_capability';
                 }
@@ -259,13 +258,20 @@ class features {
             case 'round_copy':
             case 'round_move':
             case 'tags':
-                // A round's settings, place and outcome tags act on every team: only teachers who see all groups
-                // (DECISIONS M5.1-04, audit item #33). Tagging needs the permission to manage rounds (CS5); the
-                // page explains a missing curriculum.
+                // A round's settings, place and outcome tags act on every team: only teachers who see all groups.
                 if (!$manage) {
                     return 'err_feature_capability';
                 }
                 return $seesall ? null : 'err_groupslimited';
+            case 'round_rules':
+                // A round made before release 1.0.5 may take the current rules until it opens.
+                if (!$manage) {
+                    return 'err_feature_capability';
+                }
+                if (!$seesall) {
+                    return 'err_groupslimited';
+                }
+                return round\current_rules::offered($round) ? null : 'err_feature_state';
             case 'round_open':
             case 'round_close':
             case 'round_reopen':
@@ -277,15 +283,15 @@ class features {
                     return 'err_groupslimited';
                 }
                 if ($feature === 'round_delete' && review\adjudication::round_has_adjudicated($round)) {
-                    // Adjudicated results are frozen (D31): the round behind them stays.
+                    // Adjudicated results are frozen: the round behind them stays.
                     return 'err_delete_adjudicated';
                 }
                 if ($feature === 'round_reopen' && empty($round->enabled)) {
-                    // A disabled round takes no ratings, so it is not opened again (audit item #17).
+                    // A disabled round takes no ratings, so it is not opened again.
                     return 'err_feature_state';
                 }
                 if ($feature === 'round_open' && (int)$round->timecutoff <= time()) {
-                    // No round opens after its cut-off: its dates come first (audit item #54).
+                    // No round opens after its cut-off: its dates come first.
                     return 'err_cannotopen_cutoff';
                 }
                 $needed = ['round_open' => lifecycle::SCHEDULED, 'round_close' => lifecycle::OPEN,
@@ -300,19 +306,19 @@ class features {
                 if (!self::rates_in($round, $userid)) {
                     return 'err_feature_state';
                 }
-                // While the round is open, or after it closed until the person's own extended cut-off (M5); the
-                // person's own cut-off decides, and a disabled round takes nothing (DECISIONS M5.1-13, #17).
+                // While the round is open, or after it closed until the person's own extended cut-off; the person's own
+                // cut-off decides, and a disabled round takes nothing.
                 $dates = participation\dates::for_user($round, $userid);
                 if (!participation\dates::rating_open($round, $dates)) {
                     return 'err_feature_state';
                 }
-                // The round's required network address (SPEC 22.9), for the person asking from where they are: another
-                // person's address is not known here (a notice sent to them, a teacher's page).
+                // The round's required network address, for the person asking from where they are: another person's
+                // address is not known here (a notice sent to them, a teacher's page).
                 if (self::is_asking($userid) && !participation\network::allows_dates($dates)) {
                     return 'err_rate_network';
                 }
-                // A dependency may block the person from the round (Section 6.4), unless they submitted before it did,
-                // or are excused in it: an excused person is not asked, and may still rate (audit item #57).
+                // A dependency may block the person from the round, unless they submitted before it did, or are excused
+                // in it: an excused person is not asked, and may still rate.
                 $stored = (string)$DB->get_field('contribution_submission', 'status', ['roundid' => $round->id,
                     'raterid' => $userid]);
                 if (
@@ -329,7 +335,7 @@ class features {
                 if (!rating\statement::in_use($contribution)) {
                     return 'err_feature_state';
                 }
-                // The network address of the cross-team rounds that read the statement (SPEC 22.9, DECISIONS R103-16).
+                // The network address of the cross-team rounds that read the statement.
                 return !self::is_asking($userid) || participation\network::statement_allows($contribution, $userid)
                     ? null : 'err_statement_network';
             case 'results':
@@ -339,7 +345,11 @@ class features {
                 if (!$has('mod/contribution:viewownresults')) {
                     return 'err_feature_capability';
                 }
-                return self::has_released_results($contribution, $userid) ? null : 'err_results_notreleased';
+                if (self::has_released_results($contribution, $userid)) {
+                    return null;
+                }
+                // The person's team held back at a release is told so, with no reason.
+                return calculation\hold::of($contribution, $userid) ? 'err_results_held' : 'err_results_notreleased';
             case 'results_all':
                 return self::can_see_all_results($context, $userid) ? null : 'err_feature_capability';
             case 'results_comments':
@@ -356,12 +366,17 @@ class features {
             case 'unrelease':
             case 'release_final':
             case 'unrelease_final':
-                // Releasing is done from everyone's results, so it needs them too (audit item #35).
+            case 'stricter_count':
+                // Releasing is done from everyone's results, so it needs them too.
                 if (!$has('mod/contribution:release') || !self::can_see_all_results($context, $userid)) {
                     return 'err_feature_capability';
                 }
                 if (!$seesall) {
                     return 'err_groupslimited';
+                }
+                if ($feature === 'stricter_count') {
+                    // A round released before release 1.0.5 may take the stricter count, once.
+                    return calculation\stricter_count::offered($round) ? null : 'err_strictercount';
                 }
                 return self::release_refusal($feature, $contribution, $round);
             case 'teamgrades':
@@ -379,8 +394,7 @@ class features {
                 }
                 return self::subject_refusal($contribution, $cm, $userid, $subjectid);
             case 'override':
-                // The review pages show everyone's results: the review actions need them too (audit item #35). Who may
-                // only propose makes a proposal; it takes effect once approved (Section 13.3, M6).
+                // The review pages show everyone's results: the review actions need them too.
                 $changes = $has('mod/contribution:approveoverride') || $has('mod/contribution:proposeoverride');
                 if (!$changes || !self::can_see_all_results($context, $userid)) {
                     return 'err_feature_capability';
@@ -390,7 +404,7 @@ class features {
                     group_access::allowed_groups($cm, $userid)
                 );
             case 'override_decide':
-                // Approving or rejecting the proposals waiting for the person's result (Section 13.3).
+                // Approving or rejecting the proposals waiting for the person's result.
                 if (!$has('mod/contribution:approveoverride') || !self::can_see_all_results($context, $userid)) {
                     return 'err_feature_capability';
                 }
@@ -400,10 +414,10 @@ class features {
                 return review\overrides::proposals($contribution, $subjectid) ? null : 'err_feature_state';
             case 'moderation':
             case 'moderate':
-                // The moderation of comments (Section 12.2 as the owner changed it; local\moderation\access).
+                // The moderation of comments (local\moderation\access).
                 return moderation\access::refusal($feature, $contribution, $cm, $context, $userid);
             case 'flags':
-                // The integrity flags of the teams the teacher sees (Section 11, M6-D3): once some round has finished.
+                // The integrity flags of the teams the teacher sees: once some round has finished.
                 if (!$has('mod/contribution:moderate') || !self::can_see_all_results($context, $userid)) {
                     return 'err_feature_capability';
                 }
@@ -414,15 +428,15 @@ class features {
                 }
                 return 'err_feature_state';
             case 'appeals':
-                // Appeals (Section 13.4): the teachers who decide them, the students with an appeal or the days for one.
+                // Appeals: the teachers who decide them, the students with an appeal or the days for one.
                 return appeals\access::page_refusal($contribution, $cm, $context, $userid);
             case 'appeal_make':
                 return appeals\access::make_refusal($contribution, $cm, $context, $userid);
             case 'appeal_decide':
                 return appeals\access::decide_refusal($contribution, $cm, $context, $userid, $subjectid);
             case 'onbehalf':
-                // Entries made on a student's behalf (SPEC 21.8): staff who see everyone's results, once the activity
-                // has such entries among their groups' students; a student who has some of their own.
+                // Entries made on a student's behalf: staff who see everyone's results, once the activity has such
+                // entries among their groups' students; a student who has some of their own.
                 if (self::can_see_all_results($context, $userid)) {
                     return onbehalf\entries::for_activity($contribution, group_access::allowed_groups($cm, $userid))
                         ? null : 'err_feature_state';
@@ -432,7 +446,7 @@ class features {
                 }
                 return onbehalf\entries::for_student($contribution, $userid) ? null : 'err_feature_state';
             case 'onbehalf_dispute':
-                // The student disputes an entry of theirs while it may be disputed (SPEC 21.10).
+                // The student disputes an entry of theirs while it may be disputed.
                 if (!$has('mod/contribution:rate') && !$has('mod/contribution:writestatement')) {
                     return 'err_feature_capability';
                 }
@@ -443,8 +457,7 @@ class features {
                 }
                 return 'err_feature_state';
             case 'onbehalf_decide':
-                // The teachers who decide appeals decide disputes, in their groups (SPEC 21.10): the person has an entry
-                // disputed.
+                // The teachers who decide appeals decide disputes, in their groups: the person has an entry disputed.
                 if (!onbehalf\entries::may_decide($context, $userid)) {
                     return 'err_feature_capability';
                 }
@@ -477,8 +490,8 @@ class features {
                 return review\adjudication::eligible($contribution, $allowed) ? null
                     : (review\adjudication::activity_refusal($contribution) ?? 'err_feature_state');
             case 'excusals':
-                // Teachers manage extensions and excusals there; students ask for them and see their decisions (M5):
-                // while there is a round they may ask in, or once they have one.
+                // Teachers manage extensions and excusals there; students ask for them and see their decisions: while
+                // there is a round they may ask in, or once they have one.
                 if ($has('mod/contribution:manageexcusals')) {
                     return null;
                 }
@@ -501,14 +514,14 @@ class features {
                 return self::request_rounds($contribution, $userid) ? null : 'err_excusal_request_none';
             case 'dateoverrides':
             case 'dateoverride_edit':
-                // Overrides of a round's dates and network address (SPEC 22.1): in a round of any state (R103-11); a
-                // teacher limited to their own groups sees and changes those of their students and teams only.
+                // Overrides of a round's dates and network address: in a round of any state; a teacher limited to their
+                // own groups sees and changes those of their students and teams only.
                 return $has('mod/contribution:manageoverrides') ? null : 'err_feature_capability';
             case 'remind_pending':
                 if (!$manage && !$has('mod/contribution:viewreports')) {
                     return 'err_feature_capability';
                 }
-                // A disabled round takes no ratings: nobody is reminded to rate in it (audit item #17).
+                // A disabled round takes no ratings: nobody is reminded to rate in it.
                 return $status === lifecycle::OPEN && !empty($round->enabled) ? null : 'err_feature_state';
             case 'backup_raters':
                 if (!$manage) {
@@ -554,8 +567,8 @@ class features {
     }
 
     /**
-     * Why results cannot be marked as reviewed: one person's (calculated, in the viewer's groups), or any at
-     * all when no person is given.
+     * Why results cannot be marked as reviewed: one person's (calculated, in the viewer's groups), or any at all when
+     * no person is given.
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.
@@ -633,7 +646,7 @@ class features {
         int $subjectid = 0
     ): void {
         if ($reason = self::refusal($feature, $contribution, $cm, $context, $userid, $round, $subjectid)) {
-            // The refusal page leads back up: to the activity, or to the course for the activity itself (#61).
+            // The refusal page leads back up: to the activity, or to the course for the activity itself.
             $back = $feature === 'view' || $reason === 'err_feature_noaccess'
                 ? new \moodle_url('/course/view.php', ['id' => (int)$cm->course])
                 : new \moodle_url('/mod/contribution/view.php', ['id' => (int)$cm->id]);
@@ -680,9 +693,9 @@ class features {
     }
 
     /**
-     * Whether someone reaches the activity at all, as require_login() would let them: the course (an
-     * active enrolment, or a role that views the course without one) and the course module (visible to
-     * them, its access restrictions met).
+     * Whether someone reaches the activity at all, as require_login() would let them: the course (an active enrolment,
+     * or a role that views the course without one) and the course module (visible to them, its access restrictions
+     * met).
      *
      * @param \cm_info|stdClass $cm The course module.
      * @param int $userid The person.
@@ -698,8 +711,7 @@ class features {
             return false;
         }
         // The course check above lets the person looking in through the course's guest access too: a suspended student,
-        // or someone not enrolled, of a course open to guests would reach the activity (M6, the carried tests' review).
-        // An active enrolment, a role that views the course without one, or a switched role is needed.
+        // or someone not enrolled, of a course open to guests would reach the activity (the carried tests' review).
         $coursecontext = \context_course::instance((int)$course->id);
         $switched = $userid === (int)$USER->id && is_role_switched((int)$course->id);
         if (!$switched && !is_enrolled($coursecontext, $userid, '', true) && !is_viewing($coursecontext, $userid)) {
@@ -710,7 +722,7 @@ class features {
     }
 
     /**
-     * The rounds in which a person may ask for an extension or to be excused now (Section 9.8).
+     * The rounds in which a person may ask for an extension or to be excused now.
      *
      * @param stdClass $contribution The activity.
      * @param int $userid The person.
@@ -755,7 +767,7 @@ class features {
     }
 
     /**
-     * Whether a person is the one asking now (the current user), whose network address is known (SPEC 22.9).
+     * Whether a person is the one asking now (the current user), whose network address is known.
      *
      * @param int $userid The person.
      * @return bool
@@ -856,8 +868,8 @@ class features {
     }
 
     /**
-     * Whether someone may type team grades: mod/contribution:managerounds, and the team grades are typed
-     * in this activity.
+     * Whether someone may type team grades: mod/contribution:managerounds, and the team grades are typed in this
+     * activity.
      *
      * @param stdClass $contribution The activity.
      * @param context_module $context The activity's context.

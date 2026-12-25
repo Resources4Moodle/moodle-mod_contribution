@@ -29,23 +29,7 @@ use moodle_url;
 use stdClass;
 
 /**
- * Extensions and excusals (Section 9.8 as SPEC 22.2 changed it): the one path for the page, the command line and the
- * tests.
- *
- * A teacher (mod/contribution:manageexcusals) grants an excusal to people or to whole teams, several at once, with a
- * reason; other dates are overrides since 1.0.3 (date_overrides, DECISIONS R103-04), so a grant of the kind "extension"
- * is refused. A student (mod/contribution:requestexcusal) asks for more time (an extension: a new due date, never
- * earlier than the round's and never after the final release date) or to be excused, with a reason and an optional
- * file; the request waits in the teachers' list until it is approved or rejected. An approved request for more time
- * gives the student "at least" its dates on top of their overrides (participation\dates, R103-22; approving it needs
- * mod/contribution:manageoverrides too, R103-03): never earlier than what the student has, never touching an override,
- * refused when it would move nothing (R103-23); revoking it gives back exactly what the student had. Every change is a
- * row's status (requested, approved, rejected, revoked), logged with an event
- * and told to the student (message provider "excusal"); a new request is told to the teachers. A change in a round that
- * has finished queues the recalculation of the people concerned (task recalculate_user), so penalties and gates follow.
- *
- * A teacher limited to their own groups (separate groups, without moodle/site:accessallgroups) grants and
- * decides for the people and teams of their groups only.
+ * Extensions and excusals: the one path for the page, the command line and the tests.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -76,12 +60,12 @@ class excusals {
     /** @var string The file area of a request's file (item id: the excusal). */
     const FILEAREA = 'excusal';
 
-    /** @var int The largest file of a request unless the site chose another size: 10 MB (audit item #13). */
+    /** @var int The largest file of a request unless the site chose another size: 10 MB. */
     const MAXBYTES = 10485760;
 
     /**
-     * @var string[] The kinds of file a request may carry (audit item #13): documents (a plain text note among them, which
-     *     core's group "document" leaves out) and images.
+     * @var string[] The kinds of file a request may carry: documents (a plain text note among them, which core's group
+     *     "document" leaves out) and images.
      */
     const ACCEPTED_TYPES = ['document', 'image', '.txt'];
 
@@ -181,7 +165,7 @@ class excusals {
         global $DB;
         $now = $now ?? time();
         if ($kind === self::EXTENSION) {
-            // Extensions are overrides from 1.0.3 (SPEC 22.2, DECISIONS R103-04): one store of dates, one way in.
+            // Extensions are overrides from 1.0.3: one store of dates, one way in.
             throw new refused('err_excusal_extension_override');
         }
         $userids = array_values(array_unique(array_filter(array_map('intval', $userids))));
@@ -246,7 +230,7 @@ class excusals {
             ? max((int)$round->timecutoff, $newdue) : 0);
         $reason = self::check_text($reason);
         if ($draftitemid) {
-            // One document or image, within the site's limit for requests (audit item #13).
+            // One document or image, within the site's limit for requests.
             self::check_draft($draftitemid, round_manager::get_context($contribution));
         }
         $row = (object)['roundid' => $round->id, 'userid' => $userid, 'groupid' => null, 'kind' => $kind,
@@ -272,8 +256,8 @@ class excusals {
     }
 
     /**
-     * Why someone cannot ask for an extension or excusal in a round, or null: they must rate in it, it must
-     * not be past their own cut-off, and they must have no request waiting.
+     * Why someone cannot ask for an extension or excusal in a round, or null: they must rate in it, it must not be past
+     * their own cut-off, and they must have no request waiting.
      *
      * @param stdClass $round The round.
      * @param int $userid The student.
@@ -306,8 +290,7 @@ class excusals {
     }
 
     /**
-     * A teacher approves or rejects a request, with an optional note to the student. On approval the dates
-     * may be changed (an extension).
+     * A teacher approves or rejects a request, with an optional note to the student.
      *
      * @param stdClass $contribution The activity.
      * @param int $excusalid The request.
@@ -342,7 +325,7 @@ class excusals {
         $note = self::check_text($note, !$approve);
         $context = round_manager::get_context($contribution);
         if ($approve && $row->kind === self::EXTENSION && !has_capability('mod/contribution:manageoverrides', $context, $actorid)) {
-            // Approving a request for more time gives other dates, as an override does (SPEC 22.2, DECISIONS R103-03).
+            // Approving a request for more time gives other dates, as an override does.
             throw new refused('err_excusal_needsoverrides');
         }
         $update = (object)['id' => $row->id, 'status' => $approve ? self::APPROVED : self::REJECTED, 'decidedby' => $actorid,
@@ -353,8 +336,8 @@ class excusals {
             $newdue = $newdue ?? (int)$row->newdue;
             $newcutoff = $newcutoff ?? max((int)$row->newcutoff, (int)$newdue);
             [$due, $cutoff] = self::check_dates($contribution, $round, $row->kind, (int)$newdue, (int)$newcutoff);
-            // Never earlier than the extension that decides for the student now (F-1, DECISIONS R103-23): the approval
-            // decides from now on (the one decided last), so it keeps what that one gave and only adds to it.
+            // Never earlier than the extension that decides for the student now: the approval decides from now on (the
+            // one decided last), so it keeps what that one gave and only adds to it.
             $before = dates::for_user($round, (int)$row->userid);
             $previous = self::deciding_extension($round, (int)$row->userid);
             if ($previous) {
@@ -363,7 +346,7 @@ class excusals {
             }
             $update->newdue = $due ?: null;
             $update->newcutoff = $cutoff ?: null;
-            // An approval that would move none of the student's dates is refused, never made silently (F-1): worked out
+            // An approval that would move none of the student's dates is refused, never made silently: worked out
             // before anything is written, with this row deciding as it would once approved.
             $after = dates::with_decision($round, (int)$row->userid, (object)(['newdue' => $update->newdue,
                 'newcutoff' => $update->newcutoff] + (array)$row));
@@ -425,9 +408,8 @@ class excusals {
         }
         self::check_row_targets($contribution, $round, $row, $allowed);
         if ($row->kind === self::EXTENSION && !empty($row->userid)) {
-            // A later extension of the student took this one's dates in when it was approved (F-1, R103-23): revoking
-            // this one alone would leave its time with the student. The later one is revoked first (G-3, R103-B-17).
-            // A later one whose own dates are both later took nothing in, and does not hold the revocation back.
+            // A later extension of the student took this one's dates in when it was approved: revoking this one alone
+            // would leave its time with the student.
             $later = $DB->record_exists_select(
                 'contribution_excusal',
                 'roundid = :roundid AND userid = :userid AND kind = :kind AND status = :status AND id <> :id
@@ -446,7 +428,7 @@ class excusals {
             'decidedby' => $actorid, 'decisionnote' => $note, 'timedecided' => $now, 'timemodified' => $now]);
         $row = $DB->get_record('contribution_excusal', ['id' => $row->id], '*', MUST_EXIST);
         // The student's dates are again exactly what they were before the approval: the row no longer decides, and no
-        // override was touched by it (F-1, DECISIONS R103-22).
+        // override was touched by it.
         excusal_decided::create_from_row($row, round_manager::get_context($contribution), false)->trigger();
         self::notify_decision($contribution, $round, $row);
         self::after_change($contribution, $round, [$row]);
@@ -593,9 +575,9 @@ class excusals {
     }
 
     /**
-     * After an approval, a grant or a revocation: the stored statuses of the people concerned follow, the
-     * rounds that depend on this one too, and a round that has finished is worked out again for them
-     * (task recalculate_user), so penalties and gates follow.
+     * After an approval, a grant or a revocation: the stored statuses of the people concerned follow, the rounds that
+     * depend on this one too, and a round that has finished is worked out again for them (task recalculate_user), so
+     * penalties and gates follow.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.
@@ -603,7 +585,7 @@ class excusals {
      * @return void
      */
     protected static function after_change(stdClass $contribution, stdClass $round, array $rows): void {
-        // The person's or the team's own due date and cut-off in the calendar (Section 15.3).
+        // The person's or the team's own due date and cut-off in the calendar.
         \mod_contribution\local\calendar::refresh($contribution);
         $userids = [];
         $groupof = null;
@@ -634,9 +616,7 @@ class excusals {
     }
 
     /**
-     * Options of a request's file area: one document or image, at most the size the site allows for requests
-     * (audit item #13). A maxbytes of 0 ("Site upload limit") sets no size of the activity's own, as in core's
-     * activities: the file manager then applies the site's and the course's limits (DECISIONS R102-03).
+     * Options of a request's file area: one document or image, at most the size the site allows for requests.
      *
      * @return array
      */
@@ -645,9 +625,9 @@ class excusals {
     }
 
     /**
-     * The activity's own size for a request's file: the site setting "excusalmaxbytes"; 0 when an administrator
-     * chose "Site upload limit" (no size of the activity's own: the site's and the course's limits decide); 10 MB when
-     * nothing is stored (DECISIONS R102-03).
+     * The activity's own size for a request's file: the site setting "excusalmaxbytes"; 0 when an administrator chose
+     * "Site upload limit" (no size of the activity's own: the site's and the course's limits decide); 10 MB when
+     * nothing is stored.
      *
      * @return int Bytes, or 0 for no size of the activity's own.
      */
@@ -660,10 +640,10 @@ class excusals {
     }
 
     /**
-     * The largest file a person may add to a request or an appeal in an activity, as core's file manager works it
-     * out: the activity's own size (max_bytes(), 0 for none), the site's ($CFG->maxbytes) and the course's limits and
-     * the server's, by core's get_user_max_upload_file_size(); USER_CAN_IGNORE_FILE_SIZE_LIMITS (-1) for someone
-     * with moodle/course:ignorefilesizelimits there (DECISIONS R102-03).
+     * The largest file a person may add to a request or an appeal in an activity, as core's file manager works it out:
+     * the activity's own size (max_bytes(), 0 for none), the site's ($CFG->maxbytes) and the course's limits and the
+     * server's, by core's get_user_max_upload_file_size(); USER_CAN_IGNORE_FILE_SIZE_LIMITS (-1) for someone with
+     * moodle/course:ignorefilesizelimits there.
      *
      * @param \context $context The activity's context.
      * @param int|stdClass|null $user The person; null for the current user.
@@ -677,9 +657,9 @@ class excusals {
     }
 
     /**
-     * Refuses a draft area that holds more than one file, a file of another type than a document or an image, or
-     * a file larger than the effective limit of the current user in the activity (effective_max_bytes()): the file
-     * manager's own checks run in the browser, this one on the server.
+     * Refuses a draft area that holds more than one file, a file of another type than a document or an image, or a file
+     * larger than the effective limit of the current user in the activity (effective_max_bytes()): the file manager's
+     * own checks run in the browser, this one on the server.
      *
      * @param int $draftitemid The draft area of the current user.
      * @param \context $context The activity's context.
@@ -716,7 +696,7 @@ class excusals {
 
     /**
      * Whether someone may open the file of a request: the student who asked, or a teacher with
-     * mod/contribution:manageexcusals whose groups hold the person or team it names (audit item #12).
+     * mod/contribution:manageexcusals whose groups hold the person or team it names.
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.
@@ -737,8 +717,8 @@ class excusals {
     }
 
     /**
-     * What a decision is about, in lines for the decision page (audit item #37): the person or team, the round,
-     * the kind, the dates asked for, the reason and the request's file.
+     * What a decision is about, in lines for the decision page: the person or team, the round, the kind, the dates
+     * asked for, the reason and the request's file.
      *
      * @param context_module $context The activity's context.
      * @param stdClass $row The excusal.
@@ -803,8 +783,8 @@ class excusals {
     }
 
     /**
-     * Tells the teachers who may decide (mod/contribution:manageexcusals, in the student's groups) of a new
-     * request (message provider "excusal").
+     * Tells the teachers who may decide (mod/contribution:manageexcusals, in the student's groups) of a new request
+     * (message provider "excusal").
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.
@@ -823,7 +803,7 @@ class excusals {
             'student' => $student ? fullname($student) : ''];
         $sent = 0;
         foreach ($teachers as $teacher) {
-            // Only teachers whose link opens the requests and who decide for the student's team (audit item #42).
+            // Only teachers whose link opens the requests and who decide for the student's team.
             $allowed = \mod_contribution\local\group_access::allowed_groups($cm, (int)$teacher->id);
             if (
                 !\mod_contribution\local\features::can('excusal_decide', $contribution, $cm, $context, (int)$teacher->id)
@@ -858,12 +838,12 @@ class excusals {
             if (!$user || !empty($user->deleted) || !empty($user->suspended)) {
                 continue;
             }
-            // Only someone whose link opens: the activity page (audit item #42; a suspended enrolment is left out).
+            // Only someone whose link opens: the activity page (a suspended enrolment is left out).
             if (!\mod_contribution\local\features::can('view', $contribution, $cm, $context, (int)$userid)) {
                 continue;
             }
             $dates = dates::for_user($round, (int)$userid);
-            // The dates in the student's time zone; the teacher's note as written (QA-03).
+            // The dates in the student's time zone; the teacher's note as written.
             $a = function () use ($contribution, $round, $context, $url, $dates, $user, $row): stdClass {
                 $format = get_string('strftimedatetimeshort', 'langconfig');
                 return (object)['activity' => format_string($contribution->name, true, ['context' => $context]),
@@ -879,15 +859,14 @@ class excusals {
     }
 
     /**
-     * Sends one "excusal" notification, written in the recipient's language (QA-03).
+     * Sends one "excusal" notification, written in the recipient's language.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $user The recipient.
      * @param string $key The strings: <key>_subject and <key>_body.
      * @param callable $values Gives their values, called in the recipient's language.
      * @param string $url The link.
-     * @param string $linkname The string naming the link: the activity for students, the requests for teachers
-     *     (audit item #43).
+     * @param string $linkname The string naming the link: the activity for students, the requests for teachers.
      * @return bool
      */
     protected static function send(

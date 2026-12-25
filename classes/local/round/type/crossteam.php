@@ -22,7 +22,7 @@ use mod_contribution\local\rules\allocation;
 use mod_contribution\local\rules\warning;
 
 /**
- * The cross-team round (Section 6.1): students rank members of other teams.
+ * The cross-team round: students rank members of other teams.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -33,9 +33,8 @@ class crossteam extends round_base {
     const NAME = 'crossteam';
 
     /**
-     * Starts with "Cross-team, paired" (Section 6.1) where the site lets teams rate each other both ways
-     * by default; otherwise with "Cross-team, round robin", which never pairs two teams both ways when
-     * there are three teams or more (D24, open item M3.1-OI-2).
+     * Starts with "Cross-team, paired" where the site lets teams rate each other both ways by default; otherwise with
+     * "Cross-team, round robin", which never pairs two teams both ways when there are three teams or more.
      *
      * @return string
      */
@@ -44,7 +43,7 @@ class crossteam extends round_base {
     }
 
     /**
-     * Teams rate other teams here, so the round has the mutual grading switch (D24).
+     * Teams rate other teams here, so the round has the mutual grading switch.
      *
      * @return bool
      */
@@ -80,7 +79,7 @@ class crossteam extends round_base {
     }
 
     /**
-     * Raters see the contribution statements of the people they rate (Section 6.1).
+     * Raters see the contribution statements of the people they rate.
      *
      * @return bool
      */
@@ -89,7 +88,7 @@ class crossteam extends round_base {
     }
 
     /**
-     * "Couldn't observe" is allowed by default, once per rater (Section 6.1).
+     * "Couldn't observe" is allowed by default, once per rater.
      *
      * @return array
      */
@@ -98,7 +97,7 @@ class crossteam extends round_base {
     }
 
     /**
-     * Notes leads who rate their own team in a cross-team round (leadcrosscheck, Section 7.4).
+     * Notes leads who rate their own team in a cross-team round (leadcrosscheck).
      *
      * @param allocation $a The allocation.
      * @return warning[]

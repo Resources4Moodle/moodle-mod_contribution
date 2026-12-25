@@ -22,11 +22,8 @@ use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * The comments a release's confirmation names (the owner's M6-D3, as M5.1-23 names the flagged results nobody
- * reviewed): the comments with marked words that wait for a look, which the release shows to the people rated as
- * written. Release is never blocked by them: each is linked to its place in the moderation queue (the list "To look
- * at" of its round and team, at the page and the element of the comment, named by its key and never by its rating id),
- * and a fault while the comments are read only leaves the notice out.
+ * The comments a release's confirmation names: the comments with marked words that wait for a look, which the release
+ * shows to the people rated as written.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -34,10 +31,8 @@ use stdClass;
  */
 class moderation_release_notice {
     /**
-     * The notice of a release's confirmation (results.php?do=release), or null when no comment waits for a look: of
-     * the round released, or with one final release of every finished round not released yet. The teacher who
-     * releases sees every group, so every team's comments count. It never throws: a release is never held back by its
-     * notice.
+     * The notice of a release's confirmation (results.php?do=release), or null when no comment waits for a look: of the
+     * round released, or with one final release of every finished round not released yet.
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.

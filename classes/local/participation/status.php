@@ -21,24 +21,7 @@ use mod_contribution\local\round\snapshot;
 use stdClass;
 
 /**
- * A rater's status in a round (Section 9.1).
- *
- * | status | when |
- * |---|---|
- * | notrequired | no required pairs, not taking part in the round's snapshot, or blocked by a dependency |
- * | notstarted | pairs to rate, nothing saved yet |
- * | draft | saved, not submitted |
- * | submitted | submitted on or before the person's own due date |
- * | late | submitted after the due date and before the cut-off |
- * | lowquality | submitted, the quality check failed and the round does more than flag it |
- * | missed | not submitted by the person's own cut-off |
- * | excused | an approved excusal: overrides every other status |
- *
- * The status a rater's submission row holds says what happened with their ratings (contribution_submission.
- * status): it is set when they save or submit, and by the scheduled task close_rounds once their cut-off
- * has passed. An excused rater who submitted keeps "submitted" (or "late") there, so their ratings count,
- * while their effective status is "excused" (no penalty, every gate open). A submission made before a
- * dependency block applies stays a submission (DECISIONS M5-04).
+ * A rater's status in a round.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -62,11 +45,11 @@ class status {
     /** @var string An approved excusal. */
     const EXCUSED = 'excused';
 
-    /** @var string[] Every status, in the order of Section 9.1. */
+    /** @var string[] Every status, in order. */
     const ALL = [self::NOTREQUIRED, self::NOTSTARTED, self::DRAFT, self::SUBMITTED, self::LATE, self::LOWQUALITY,
         self::MISSED, self::EXCUSED];
 
-    /** @var string[] The statuses that open the gates (Section 9.3). */
+    /** @var string[] The statuses that open the gates. */
     const GATES_OPEN = [self::SUBMITTED, self::LATE, self::EXCUSED, self::NOTREQUIRED];
 
     /** @var string[] The statuses of a submission that was made. */
@@ -76,9 +59,8 @@ class status {
     const PENDING = [self::NOTSTARTED, self::DRAFT];
 
     /**
-     * Whether a status means the rater did their part: submitted, late, excused, or low quality when the
-     * round only takes off a partial penalty (with "treat as missed" it counts as missed). The
-     * completion rules, the formula's done_X and the missing raters follow it.
+     * Whether a status means the rater did their part: submitted, late, excused, or low quality when the round only
+     * takes off a partial penalty (with "treat as missed" it counts as missed).
      *
      * @param string $status The effective status.
      * @param stdClass $round The round (its quality mode).
@@ -92,8 +74,8 @@ class status {
     }
 
     /**
-     * Whether the ratings of a submission with this stored status count in the calculation: submitted,
-     * late, or low quality when the round only takes off a partial penalty.
+     * Whether the ratings of a submission with this stored status count in the calculation: submitted, late, or low
+     * quality when the round only takes off a partial penalty.
      *
      * @param string $stored The status the submission row holds.
      * @param stdClass $round The round.
@@ -122,7 +104,7 @@ class status {
      *
      * @param bool $required Whether they must rate in the round (active in its snapshot, with required pairs).
      * @param string|null $stored The status their submission row holds, or null without one.
-     * @param stdClass $dates Their dates (dates::for_user()).
+     * @param stdClass $dates Their dates (dates:for_user()).
      * @param bool $blocked Whether a dependency blocks them from the round.
      * @param int $now The time.
      * @param bool $finished Whether the round has finished (closed, in review or released): then only a person whose
@@ -151,12 +133,11 @@ class status {
         }
         if ($finished && $stored === self::NOTREQUIRED && empty($dates->extended)) {
             // Blocked while the round ran: when the block lifts after it finished (the earlier round disabled, say),
-            // the person stays not required, never missed (audit item #18).
+            // the person stays not required, never missed.
             return self::NOTREQUIRED;
         }
         // In a finished round only a person whose own cut-off is later than the round's (an override, an extension) and
-        // still to come may yet submit. A finished round's dates cannot move any more (SPEC 22.5, F-2), so the round's
-        // own cut-off has passed and nobody with a cut-off still to come is missed.
+        // still to come may yet submit.
         $stillopen = !$finished || (!empty($dates->extended) && $now <= (int)$dates->cutoff);
         if ($now > (int)$dates->cutoff || !$stillopen) {
             return self::MISSED;
@@ -165,16 +146,16 @@ class status {
     }
 
     /**
-     * What a round needs to know of its raters: who must rate, their team and lead flag, their submission,
-     * dates, blocks and statuses. One set of queries for the whole round (or the people given).
+     * What a round needs to know of its raters: who must rate, their team and lead flag, their submission, dates,
+     * blocks and statuses.
      *
      * @param stdClass $round The round.
      * @param int[]|null $userids Only these raters, or null for everyone with pairs.
      * @param int|null $now The time.
      * @return stdClass[] userid => {userid, groupid, islead, required (int: required pairs), status, stored,
-     *     submissionid, lateminutes, timesubmitted, qualityflags (string[]), dates, blocked (int: the earlier round
-     *     or 0), hidesresults (int: the earlier round or 0), deppenalties (dependencies::for_raters()), rated (int:
-     *     pairs and criteria given in a draft or submission), items (int: pairs and criteria required)}
+     *     submissionid, lateminutes, timesubmitted, qualityflags (string[]), dates, blocked (int: the earlier round or 0),
+     *     hidesresults (int: the earlier round or 0), deppenalties (dependencies:for_raters()), rated (int: pairs and
+     *     criteria given in a draft or submission), items (int: pairs and criteria required)}
      */
     public static function for_round(stdClass $round, ?array $userids = null, ?int $now = null): array {
         global $DB;
@@ -232,7 +213,7 @@ class status {
             ? \mod_contribution\rank\registry::get_method((string)$round->rankmethod) : null;
         $percriterion = $method && $method->uses_criteria() ? $criteria : 1;
         // How much of the list a draft or submission holds (the proportional missed penalty): a value per criterion,
-        // and a "couldn't observe" mark, stored once for the person, for every criterion (audit item #7).
+        // and a "couldn't observe" mark, stored once for the person, for every criterion.
         $given = [];
         $rs = $DB->get_recordset_sql(
             "SELECT s.raterid,
@@ -302,10 +283,10 @@ class status {
     }
 
     /**
-     * Brings the stored statuses of a round in step with the effective ones: missed once a person's own
-     * cut-off has passed, excused when an approved excusal excuses them, not required when a dependency
-     * blocks them, and back to not started (or draft, when they saved ratings) when none of these holds any
-     * more (an excusal revoked, an extension granted). Submissions are never changed.
+     * Brings the stored statuses of a round in step with the effective ones: missed once a person's own cut-off has
+     * passed, excused when an approved excusal excuses them, not required when a dependency blocks them, and back to
+     * not started (or draft, when they saved ratings) when none of these holds any more (an excusal revoked, an
+     * extension granted).
      *
      * @param stdClass $round The round.
      * @param int[]|null $userids Only these raters, or null for everyone.

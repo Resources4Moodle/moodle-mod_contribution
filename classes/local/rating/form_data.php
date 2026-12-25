@@ -20,15 +20,8 @@ use mod_contribution\rank\method_base;
 use stdClass;
 
 /**
- * Turns what the rating page, the web service and the command line send into the values, marks and
- * texts that ranking_validator and submission work with.
- *
- * The page sends an ordered list as the row keys in order (list[card][criterion] = "a12,a15,u7"), so a
- * tie cannot be expressed by the page; a hand-made list that repeats or leaves out a person is
- * refused. Numbers and steps come as value[allocation][criterion]; "couldn't observe" as
- * notobserved[allocation]; texts as justification[allocation] and feedback[allocation][prompt]. The
- * web service and the command line send rows {allocationid, criterionid, value, notobserved} with
- * explicit positions, which the method then checks like any other value.
+ * Turns what the rating page, the web service and the command line send into the values, marks and texts that
+ * ranking_validator and submission work with.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -36,9 +29,8 @@ use stdClass;
  */
 class form_data {
     /**
-     * Cleans a nested array as sent by the rating page's form: keys become letters, digits, dashes and
-     * underscores only (anything else is dropped), values plain strings. Whether a key names a pair,
-     * a criterion or a prompt of the rater is checked afterwards.
+     * Cleans a nested array as sent by the rating page's form: keys become letters, digits, dashes and underscores only
+     * (anything else is dropped), values plain strings.
      *
      * @param array $raw The submitted array.
      * @param int $depth How deep it may go.
@@ -130,8 +122,8 @@ class form_data {
                 $texts[(int)$allocationid] = $text;
             }
         }
-        // Evidence first and the moment of rating (SPEC 23.3 to 23.5): answer[pair][question], nominate[kind],
-        // proposalreason[pair], flatreason[card].
+        // Evidence first and the moment of rating: answer[pair][question], nominate[kind], proposalreason[pair],
+        // flatreason[card].
         $extras = new extras(
             (array)($post['answer'] ?? []),
             (array)($post['nominate'] ?? []),
@@ -142,7 +134,7 @@ class form_data {
     }
 
     /**
-     * Reads the extras as the web service and the command line send them (SPEC 23.13).
+     * Reads the extras as the web service and the command line send them.
      *
      * @param array $answers Items {allocationid, questionid, level}.
      * @param array $nominations Items {kind, userid} (0 for "I would rather not say").
@@ -175,9 +167,8 @@ class form_data {
     }
 
     /**
-     * An order given by the labels people are shown with (names in one's own team, aliases elsewhere),
-     * most first, for every list of an ordered method: what the command line's --order and the test
-     * step "I rank ..." send. People not named come last, in the order shown.
+     * An order given by the labels people are shown with (names in one's own team, aliases elsewhere), most first, for
+     * every list of an ordered method: what the command line's --order and the test step "I rank..." send.
      *
      * @param task $task The rater's task.
      * @param string[] $labels The labels, most first.
@@ -272,8 +263,8 @@ class form_data {
     }
 
     /**
-     * Moves one person up or down in a sent list, for the page's move buttons when the browser runs no
-     * script; the result is saved as a draft and shown again.
+     * Moves one person up or down in a sent list, for the page's move buttons when the browser runs no script; the
+     * result is saved as a draft and shown again.
      *
      * @param task $task The rater's task.
      * @param array $post The submitted values; list is changed.

@@ -18,18 +18,17 @@ namespace mod_contribution\cli;
 
 use mod_contribution\local\calculation\engine;
 use mod_contribution\local\calculation\release;
+use mod_contribution\local\calculation\stricter_count;
 use mod_contribution\local\calculation\team_grades;
 use mod_contribution\local\group_access;
+use mod_contribution\local\review\itemised;
+use mod_contribution\local\round\round_manager;
 use mod_contribution\task\calculate_activity;
 
 /**
- * Calculation from the command line (cli/calculate.php, Section 10): a dry run that shows every
- * person's factors and grades without storing anything, the calculation stored (--action=apply), the
- * task queued, and the team grades typed in the activity.
- *
- * A dry run needs mod/contribution:viewreports or managerounds and shows a teacher limited to their own
- * groups only their teams; storing, queueing and team grades need managerounds, and a teacher limited to
- * their own groups types team grades only for their teams and cannot recalculate the whole activity.
+ * Calculation from the command line (cli/calculate.php): a dry run that shows every person's factors and grades without
+ * storing anything, the calculation stored (--action=apply), the task queued, and the team grades typed in the
+ * activity.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -60,11 +59,13 @@ class calculate extends command {
             'results' => ['cmid!', 'roundid'],
             'release' => ['cmid!', 'roundid'],
             'unrelease' => ['cmid!', 'roundid'],
+            'stricterpreview' => ['cmid!', 'roundid!'],
+            'strictercount' => ['cmid!', 'roundid!'],
         ];
     }
 
     /**
-     * The capabilities the operator must hold for an action (SPEC 21.3): those the action asks of --asuser.
+     * The capabilities the operator must hold for an action: those the action asks of --asuser.
      *
      * @param string $action The action.
      * @return string[]
@@ -73,7 +74,8 @@ class calculate extends command {
         $map = ['dryrun' => ['mod/contribution:viewreports', 'mod/contribution:managerounds'],
             'results' => ['mod/contribution:viewreports', 'mod/contribution:managerounds'],
             'teamgrades' => ['mod/contribution:viewreports', 'mod/contribution:managerounds'],
-            'release' => ['mod/contribution:release'], 'unrelease' => ['mod/contribution:release']];
+            'release' => ['mod/contribution:release'], 'unrelease' => ['mod/contribution:release'],
+            'stricterpreview' => ['mod/contribution:release'], 'strictercount' => ['mod/contribution:release']];
         return $map[$action] ?? ['mod/contribution:managerounds'];
     }
 
@@ -142,10 +144,30 @@ class calculate extends command {
                     $done = $round ? release::unrelease_round($contribution, $round, $context, $userid)
                         : release::unrelease_final($contribution, $context, $userid);
                 }
-                // In a large class the grades and notices follow in a task (deferred; DECISIONS M4-30).
+                // In a large class the grades and notices follow in a task (deferred).
                 return ['rounds' => $done->rounds, 'people' => $done->people, 'deferred' => $done->deferred,
                     'notified' => $done->notified, 'gradeswritten' => $done->gradebook->written ?? null,
-                    'gradescleared' => $done->gradebook->cleared ?? null, 'itemlocked' => $done->gradebook->locked ?? null];
+                    'gradescleared' => $done->gradebook->cleared ?? null, 'itemlocked' => $done->gradebook->locked ?? null,
+                    // Teams held back for an undecided flag, and teams released now after a hold, by round.
+                    'heldteams' => $done->held, 'freedteams' => $done->freed];
+            case 'stricterpreview':
+            case 'strictercount':
+                // The stricter count of a round released before release 1.0.5: who would change, or the change itself.
+                $this->require_any($context, ['mod/contribution:release']);
+                group_access::require_whole($allowed);
+                $round = $this->load_round($contribution, $options);
+                if (!stricter_count::offered($round)) {
+                    throw new \mod_contribution\local\refused('err_strictercount');
+                }
+                if ($action === 'strictercount') {
+                    $done = stricter_count::apply($contribution, $round, $context, (int)$this->user->id, $allowed);
+                    return ['roundid' => (int)$round->id, 'changed' => $done->changed];
+                }
+                return ['roundid' => (int)$round->id, 'people' => array_values(array_map(
+                    fn($change) => ['userid' => $change->userid, 'round' => $change->round, 'factor' => $change->factor,
+                        'grade' => $change->grade],
+                    stricter_count::preview($contribution, $round)
+                ))];
         }
         return null;
     }
@@ -182,12 +204,11 @@ class calculate extends command {
     }
 
     /**
-     * A calculation in plain values: every person with their team, their factor in each round, the
-     * combined factor before and after the limits, the team grade, the grade before penalties, the grade
-     * and the flags.
+     * A calculation in plain values: every person with their team, their factor in each round, the combined factor
+     * before and after the limits, the team grade, the grade before penalties, the grade and the flags.
      *
      * @param \stdClass $contribution The activity.
-     * @param \stdClass $result From engine::calculate().
+     * @param \stdClass $result From engine:calculate().
      * @return array
      */
     public static function summary(\stdClass $contribution, \stdClass $result): array {
@@ -200,16 +221,23 @@ class calculate extends command {
             }
         }
         $teams = $DB->get_records_menu('groups', ['courseid' => $contribution->course], '', 'id, name');
-        $number = fn($v) => $v === null ? null : format_float((float)$v, 2);
+        // As the result would be stored: a mean of 1.125 reads 1.12 or 1.13 with its last digit, which the lists make.
+        $number = fn($v) => $v === null ? null : format_float(round((float)$v, 5), 2);
         $people = [];
+        // In a round hidden from the teachers too a mean that is not the result waits, as in the reports
+        // (itemised:numbers()).
+        $waits = itemised::numbers(round_manager::get_rounds((int)$contribution->id));
         foreach ($result->people as $userid => $person) {
             $rounds = [];
             foreach ($person->rounds as $roundid => $round) {
-                $rounds[] = [
+                $hidden = $waits((int)$roundid, (int)$userid, $round->fallbackused);
+                $rounds[] = ($hidden !== null ? ['waits' => $hidden] : []) + [
                     'round' => format_string($result->rounds[$roundid] ?? (string)$roundid),
                     'factor' => $number($round->f),
-                    'beforefallback' => $number($round->rawscore),
+                    'beforefallback' => $hidden !== null ? null : $number($round->rawscore),
                     'raters' => (int)$round->nraters,
+                    // The raters who really submitted, without those counted as having given equal shares.
+                    'realraters' => (int)$round->nreal,
                     'fallback' => $round->fallbackused,
                     'ingrade' => (bool)$round->ingrade,
                 ];

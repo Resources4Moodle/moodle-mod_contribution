@@ -22,6 +22,6 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-$string['description'] = 'Raters put the people they rate in order, from most to least contribution. Ties are impossible.';
+$string['description'] = 'Raters put people in order, from the one who contributed most. It is quick, and nobody can share a place.';
 $string['pluginname'] = 'Order';
 $string['privacy:metadata'] = 'The Order ranking method stores no personal data; Contribution 360 keeps the ratings.';

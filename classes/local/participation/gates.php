@@ -21,19 +21,7 @@ use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * Give-to-get gates (Section 9.3): what a student does not see of a round until they have submitted their
- * own ratings.
- *
- * - Feedback (1): the comments received in the round (shown to students with the full results page, M6).
- * - Results (2): their factor, place and the breakdown of the round, and of the activity's result made with it.
- * - Grade (4): their grade, in the gradebook hidden until the final release date (grade_grade hidden-until).
- *
- * A gate is open when the round does not use it for the person (a lead's gates come from the lead policy,
- * Section 9.6), or when their status is submitted, late, excused or not required; a low-quality submission
- * keeps the gates closed (with the quality mode "flag" the status stays submitted). A dependency that hides
- * a student's results (6.4) keeps the results gate closed whatever they do. At the final release date the
- * grade gate opens for everyone (decision D11); the feedback and results gates open then too, unless the
- * site keeps them closed (setting "gatesafterrelease").
+ * Give-to-get gates: what a student does not see of a round until they have submitted their own ratings.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -79,8 +67,8 @@ class gates {
      *
      * @param stdClass $contribution The activity (hardreleasedate).
      * @param stdClass $round The round.
-     * @param stdClass|null $info The person's information in the round (status::for_round()), or null when
-     *     they do not rate in it (every gate open).
+     * @param stdClass|null $info The person's information in the round (status:for_round()), or null when they do not
+     *     rate in it (every gate open).
      * @param string $gate FEEDBACK, RESULTS or GRADE.
      * @param int|null $now The time.
      * @return bool
@@ -104,8 +92,8 @@ class gates {
     }
 
     /**
-     * The gates closed for a person on the activity's result and on each finished round: per gate, the
-     * rounds that close it, with why and what to do.
+     * The gates closed for a person on the activity's result and on each finished round: per gate, the rounds that
+     * close it, with why and what to do.
      *
      * @param stdClass $contribution The activity.
      * @param int $userid The person.
@@ -137,11 +125,11 @@ class gates {
                 if (isset($ingrade[$roundid])) {
                     $out->activity[$gate][] = (int)$roundid;
                 }
-                // Plain text: the templates that print a reason escape it themselves (M6, the results review's finding 8).
+                // Plain text: the templates that print a reason escape it themselves (the results review's finding 8).
                 $a = (object)['round' => format_string($round->name, true, ['context' => $context, 'escape' => false]),
                     'date' => userdate((int)$contribution->hardreleasedate, $format)];
-                // The "Rate now" link exactly when the rating page opens for the person (audit item #21): their own dates,
-                // a submission still to make or one to make again after a failed check (#20).
+                // The "Rate now" link exactly when the rating page opens for the person: their own dates, a submission
+                // still to make or one to make again after a failed check.
                 $canstill = in_array($info->status, array_merge(status::PENDING, [status::LOWQUALITY]), true)
                     && \mod_contribution\local\features::can('rate', $contribution, $cm, $context, $userid, $round);
                 if ($gate === self::RESULTS && !empty($info->hidesresults)) {
@@ -153,13 +141,13 @@ class gates {
                 } else if ($canstill) {
                     $key = 'gate_reason_' . $gate . '_submit';
                 } else if ($released) {
-                    // The site keeps the gate closed after the final release date (audit item #55).
+                    // The site keeps the gate closed after the final release date.
                     $key = 'gate_reason_' . $gate . '_kept';
                 } else {
                     $key = 'gate_reason_' . $gate . '_release';
                 }
                 // Every gate gives its reason; the feedback gate's stands in for the comments the person received
-                // (output\moderation_received, M6), the others head the results page.
+                // (output\moderation_received), the others head the results page.
                 $out->reasons[] = (object)['roundid' => (int)$roundid, 'gate' => $gate,
                     'text' => get_string($key, 'mod_contribution', $a), 'canrate' => $canstill];
             }
@@ -168,11 +156,8 @@ class gates {
     }
 
     /**
-     * The final release date of activities has come (decision D11; the scheduled task release_gates, hourly):
-     * every grade the grade gate hid is shown (the hiding taken away), and the event gate_released is logged
-     * once per activity. Activities whose date passed in the last day are looked at, so a missed run is
-     * caught up; a run again changes nothing. Each activity is handled on its own (QA-07): a failure is written to the
-     * task's output and counted, and the run goes on.
+     * The final release date of activities has come (the scheduled task release_gates, hourly): every grade the grade
+     * gate hid is shown (the hiding taken away), and the event gate_released is logged once per activity.
      *
      * @param int|null $now The time.
      * @return stdClass {shown: grades shown, failed: activities whose grades could not be shown}
@@ -209,8 +194,8 @@ class gates {
     }
 
     /**
-     * The final release date of an activity changed: the grades the grade gate hid until the old date are hidden
-     * until the new one (a date already passed shows them), so the gate still ends at the final release (D11).
+     * The final release date of an activity changed: the grades the grade gate hid until the old date are hidden until
+     * the new one (a date already passed shows them), so the gate still ends at the final release.
      *
      * @param stdClass $contribution The activity, with its new date.
      * @param int $old The old final release date.
@@ -238,7 +223,7 @@ class gates {
      * @param stdClass $contribution The activity.
      * @param int[] $userids The people.
      * @param int|null $now The time.
-     * @return array roundid => [userid => status::for_round() item]
+     * @return array roundid => [userid => status:for_round() item]
      */
     public static function infos_for(stdClass $contribution, array $userids, ?int $now = null): array {
         $out = [];
@@ -251,10 +236,9 @@ class gates {
     }
 
     /**
-     * Brings the gradebook's hidden-until in step with the grade gates (Section 9.3): a person whose grade
-     * gate is closed in a round of the activity's grade has their grade hidden until the final release date;
-     * once it opens (they submitted, or were excused) the hiding this set is taken away. A grade a teacher
-     * hid in another way is left as it is.
+     * Brings the gradebook's hidden-until in step with the grade gates: a person whose grade gate is closed in a round
+     * of the activity's grade has their grade hidden until the final release date; once it opens (they submitted, or
+     * were excused) the hiding this set is taken away.
      *
      * @param stdClass $contribution The activity.
      * @param int[] $userids The people.

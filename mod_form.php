@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Activity settings form for mod_contribution (Section 5.1).
+ * Activity settings form for mod_contribution.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -28,11 +28,12 @@ require_once($CFG->dirroot . '/course/moodleform_mod.php');
 
 use mod_contribution\calc\registry as calculators;
 use mod_contribution\local\activity_settings;
+use mod_contribution\local\calculation\scores;
 use mod_contribution\local\calculation\team_grades;
 use mod_contribution\local\gradebook;
 
 /**
- * The activity form: activity-wide settings only. Rounds have their own page (M2).
+ * The activity form: activity-wide settings only.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -45,7 +46,7 @@ class mod_contribution_mod_form extends moodleform_mod {
      * @return void
      */
     public function definition() {
-        global $PAGE;
+        global $OUTPUT, $PAGE;
         $mform = $this->_form;
         $courseid = (int)$this->get_course()->id;
 
@@ -57,34 +58,47 @@ class mod_contribution_mod_form extends moodleform_mod {
         $mform->addRule('name', get_string('maximumchars', '', 255), 'maxlength', 255, 'client');
         $this->standard_intro_elements();
 
-        // The rounds' dates and network addresses, right after General (SPEC 22.5, DT-1): on the edit form; the add form
-        // says rounds come after saving.
+        // The rounds' dates and network addresses, right after General: on the edit form; the add form says rounds come
+        // after saving.
         \mod_contribution\local\round_dates::add_to_form($mform, $this->stored_activity(), $this->_cm ?: null);
 
-        // Start from a template (Sections 5.1 and 17.2): its settings fill this form, and saving makes its rounds. Only an
-        // activity without rounds starts from a template.
+        // Start from a template: its settings fill this form, and saving makes its rounds.
         if (!$this->_instance || !$this->has_rounds()) {
             $mform->addElement('header', 'templatehdr', get_string('templatestart', 'mod_contribution'));
+            // The recommended set-ups first, with what students will do and see.
+            [$setups, $others] = \mod_contribution\local\templates\templates::by_kind($courseid);
             $options = [0 => get_string('template_none', 'mod_contribution')];
-            foreach (\mod_contribution\local\templates\templates::for_course($courseid) as $template) {
+            $context = ['context' => context_course::instance($courseid)];
+            $named = fn(stdClass $template) => format_string($template->name, true, $context);
+            foreach ($setups as $template) {
+                $options[(int)$template->id] = get_string('template_option_setup', 'mod_contribution', $named($template));
+            }
+            foreach ($others as $template) {
                 $level = \mod_contribution\local\templates\templates::level($template);
-                $options[(int)$template->id] = get_string('template_option_' . $level, 'mod_contribution', format_string(
-                    $template->name,
-                    true,
-                    ['context' => context_course::instance($courseid)]
-                ));
+                $options[(int)$template->id] = get_string('template_option_' . $level, 'mod_contribution', $named($template));
+            }
+            if ($setups) {
+                $mform->addElement('html', $OUTPUT->render_from_template('mod_contribution/setups', ['setups' => array_map(
+                    fn($template) => ['id' => (int)$template->id, 'name' => $named($template),
+                        'lines' => array_values(array_filter(array_map('trim', explode("\n", (string)$template->description))))],
+                    array_values($setups)
+                )]));
+                // Each has its own button, which chooses it in the list below and presses the button there.
+                $PAGE->requires->js_call_amd('mod_contribution/setups', 'init');
+                $mform->setExpanded('templatehdr', !$this->_instance);
             }
             $mform->addElement('select', 'templateid', get_string('templateid', 'mod_contribution'), $options);
             $mform->addHelpButton('templateid', 'templateid', 'mod_contribution');
             $mform->setType('templateid', PARAM_INT);
-            $mform->addElement('submit', 'applytemplate', get_string('templateapply', 'mod_contribution'));
+            // Registered first: the button then does not ask for the activity's name (nothing is saved yet).
             $mform->registerNoSubmitButton('applytemplate');
+            $mform->addElement('submit', 'applytemplate', get_string('templateapply', 'mod_contribution'));
             $mform->disabledIf('applytemplate', 'templateid', 'eq', 0);
         }
 
         // Teams.
         $mform->addElement('header', 'teamshdr', get_string('teams', 'mod_contribution'));
-        // A grouping must be chosen: "all groups" would make section and tutorial groups teams (C6, D13).
+        // A grouping must be chosen: "all groups" would make section and tutorial groups teams.
         $groupings = [0 => get_string('choosedots')];
         foreach (groups_get_all_groupings($courseid) as $grouping) {
             $groupings[$grouping->id] = format_string($grouping->name);
@@ -95,14 +109,14 @@ class mod_contribution_mod_form extends moodleform_mod {
         $mform->setDefault('teamgrouping', 0);
         $managegroups = has_capability('moodle/course:managegroups', context_course::instance($courseid));
         if (count($groupings) === 1) {
-            // Teachers who cannot make groups are not sent to a button they do not have (audit item #39).
+            // Teachers who cannot make groups are not sent to a button they do not have.
             $mform->addElement('static', 'teamgroupingnone', '', get_string(
                 $managegroups ? 'teamgrouping_none' : 'teamgrouping_none_nomanage',
                 'mod_contribution'
             ));
         }
         if ($managegroups) {
-            // The "Create teams..." dialogue makes a grouping with its groups and selects it (Section 5.1).
+            // The "Create teams..." dialogue makes a grouping with its groups and selects it.
             $mform->addElement(
                 'button',
                 'createteams',
@@ -133,14 +147,13 @@ class mod_contribution_mod_form extends moodleform_mod {
         $mform->addHelpButton('teamgradesource', 'teamgradesource', 'mod_contribution');
         $mform->setDefault('teamgradesource', activity_settings::TEAMGRADE_MANUAL);
 
-        // Any activity of the course with a grade can supply the team grades (D26); a course has few, so a
-        // plain select (D22).
+        // Any activity of the course with a grade can supply the team grades; a course has few, so a plain select.
         $activities = [0 => get_string('choosedots')] + gradebook::graded_activities($courseid);
         $mform->addElement('select', 'linkedcmid', get_string('linkedcmid', 'mod_contribution'), $activities);
         $mform->addHelpButton('linkedcmid', 'linkedcmid', 'mod_contribution');
         $mform->hideIf('linkedcmid', 'teamgradesource', 'in', [team_grades::MANUAL, team_grades::FULL]);
 
-        // Grade: core's elements, with the site's "Grade point default" as the maximum of a new activity (QA-02).
+        // Grade: core's elements, with the site's "Grade point default" as the maximum of a new activity.
         $this->standard_grading_coursemodule_elements();
 
         // Calculation.
@@ -158,6 +171,16 @@ class mod_contribution_mod_form extends moodleform_mod {
         }
         $mform->addElement('select', 'missingrater', get_string('missingrater', 'mod_contribution'), $missing);
         $mform->addHelpButton('missingrater', 'missingrater', 'mod_contribution');
+        // Silent raters as equal shares mean something only with a penalty for missing a round.
+        $note = get_string('missingrater_penaltynote', 'mod_contribution');
+        if (!empty($this->_cm)) {
+            $note .= ' ' . html_writer::link(
+                new moodle_url('/mod/contribution/view.php', ['id' => $this->_cm->id, 'action' => 'rounds']),
+                get_string('missingrater_penaltylink', 'mod_contribution')
+            );
+        }
+        $mform->addGroup([$mform->createElement('static', 'missingraternotetext', '', $note)], 'missingraternote', '', '', false);
+        $mform->hideIf('missingraternote', 'missingrater', 'neq', scores::MISSING_EQUAL);
 
         $mform->addElement('float', 'factorcapmin', get_string('factorcapmin', 'mod_contribution'), ['size' => 6]);
         $mform->addHelpButton('factorcapmin', 'factorcapmin', 'mod_contribution');
@@ -170,15 +193,15 @@ class mod_contribution_mod_form extends moodleform_mod {
         $mform->addElement('float', 'gradefloor', get_string('gradefloor', 'mod_contribution'), ['size' => 6]);
         $mform->addHelpButton('gradefloor', 'gradefloor', 'mod_contribution');
         $mform->setDefault('gradefloor', 0);
-        // The review threshold (M4.1): a factor below it, before the limits, is flagged for a teacher's look.
+        // The review threshold: a factor below it, before the limits, is flagged for a teacher's look.
         $mform->addElement('float', 'reviewbelow', get_string('reviewbelow', 'mod_contribution'), ['size' => 6]);
         $mform->addHelpButton('reviewbelow', 'reviewbelow', 'mod_contribution');
         $mform->setDefault('reviewbelow', activity_settings::REVIEWBELOW_DEFAULT);
         foreach (['factorcapmin', 'factorcapmax', 'gradefloor', 'reviewbelow'] as $field) {
             $mform->addRule($field, null, 'required', null, 'client');
         }
-        // The cross-team review mark (SPEC 23.9, RB-11b): its share of every grade, 0 per cent by default, and how it is
-        // worked out; each setting's help leads to the page "How the marks are calculated".
+        // The cross-team review mark: its share of every grade, 0 per cent by default, and how it is worked out; each
+        // setting's help leads to the page "How the marks are calculated".
         $mform->addElement('float', 'reviewweight', get_string('reviewweight', 'mod_contribution'), ['size' => 6]);
         $mform->addHelpButton('reviewweight', 'reviewweight', 'mod_contribution');
         $mform->setDefault('reviewweight', 0);
@@ -205,7 +228,7 @@ class mod_contribution_mod_form extends moodleform_mod {
         $mform->setDefault('reviewfloormark', 0);
         $mform->hideIf('reviewfloormark', 'reviewfloor', 'notchecked');
         if (!empty($this->_cm)) {
-            $howmarks = new moodle_url('/mod/contribution/results.php', ['id' => $this->_cm->id, 'do' => 'howmarks']);
+            $howmarks = new moodle_url('/mod/contribution/help.php', ['id' => $this->_cm->id, 'topic' => 'marks']);
             $mform->addElement('static', 'howmarks', '', html_writer::link($howmarks, get_string('howmarks', 'mod_contribution')));
         }
 
@@ -236,14 +259,18 @@ class mod_contribution_mod_form extends moodleform_mod {
         $mform->addElement('date_time_selector', 'hardreleasedate', get_string('hardreleasedate', 'mod_contribution'));
         $mform->addHelpButton('hardreleasedate', 'hardreleasedate', 'mod_contribution');
 
-        // The days for appeals after a release, which also delay adjudication (Section 13.4: 7 by default, 0 turns
-        // appeals off; M4.1, D31). A new activity starts at 7; an existing one keeps its own value.
+        // Hold a team's results at release while a high flag on level ratings is undecided: off by default.
+        $mform->addElement('advcheckbox', 'holdflagged', get_string('holdflagged', 'mod_contribution'));
+        $mform->addHelpButton('holdflagged', 'holdflagged', 'mod_contribution');
+        $mform->setDefault('holdflagged', 0);
+
+        // The days for appeals after a release, which also delay adjudication (0 turns appeals off).
         $mform->addElement('text', 'appealdays', get_string('appealdays', 'mod_contribution'), ['size' => 4]);
         $mform->setType('appealdays', PARAM_INT);
         $mform->addHelpButton('appealdays', 'appealdays', 'mod_contribution');
         $mform->setDefault('appealdays', \mod_contribution\local\appeals\window::DEFAULT_DAYS);
 
-        // The results page (Section 12.4): the sections students see once the round's gates let them.
+        // The results page: the sections students see once the round's gates let them.
         $mform->addElement('header', 'resultspagehdr', get_string('resultspage', 'mod_contribution'));
         $mform->addElement('advcheckbox', 'showbreakdown', get_string('showbreakdown', 'mod_contribution'));
         $mform->addHelpButton('showbreakdown', 'showbreakdown', 'mod_contribution');
@@ -258,16 +285,16 @@ class mod_contribution_mod_form extends moodleform_mod {
         $mform->addElement('advcheckbox', 'show360', get_string('show360', 'mod_contribution'));
         $mform->addHelpButton('show360', 'show360', 'mod_contribution');
         $mform->setDefault('show360', 1);
-        // The student's own factor on the class histogram after release (SPEC 23.10): off by default.
+        // The student's own factor on the class histogram after release: off by default.
         $mform->addElement('advcheckbox', 'showdistribution', get_string('showdistribution', 'mod_contribution'));
         $mform->addHelpButton('showdistribution', 'showdistribution', 'mod_contribution');
         $mform->setDefault('showdistribution', 0);
-        // The acknowledgement with an optional action plan (12.4 item 5, M7): off by default.
+        // The acknowledgement with an optional action plan (12.4 item 5): off by default.
         $mform->addElement('advcheckbox', 'askack', get_string('askack', 'mod_contribution'));
         $mform->addHelpButton('askack', 'askack', 'mod_contribution');
         $mform->setDefault('askack', 0);
 
-        // Once results are released, a change that works them out again asks for confirmation (DECISIONS M5.1-02).
+        // Once results are released, a change that works them out again asks for confirmation.
         if ($this->_instance && activity_settings::has_released_results((int)$this->_instance)) {
             $mform->addElement('header', 'recalculatehdr', get_string('recalculatehdr', 'mod_contribution'));
             $mform->setExpanded('recalculatehdr');
@@ -275,7 +302,7 @@ class mod_contribution_mod_form extends moodleform_mod {
             $mform->addHelpButton('confirmrecalculate', 'confirmrecalculate', 'mod_contribution');
         }
 
-        // The site's defaults, advanced and locked fields (QA-01).
+        // The site's defaults, advanced and locked fields.
         $this->apply_site_defaults();
 
         // Standard elements.
@@ -304,9 +331,9 @@ class mod_contribution_mod_form extends moodleform_mod {
     }
 
     /**
-     * Fills the form from the chosen template when the teacher pressed "Fill the form from this template" (Section
-     * 17.2): its activity settings, the team grouping and the lead role found by name in the course, and the name and
-     * description when the template keeps them. The teacher still checks and saves the form; saving makes the rounds.
+     * Fills the form from the chosen template when the teacher pressed "Fill the form from this template": its activity
+     * settings, the team grouping and the lead role found by name in the course, and the name and description when the
+     * template keeps them.
      *
      * @return void
      */
@@ -329,19 +356,29 @@ class mod_contribution_mod_form extends moodleform_mod {
             $values['introeditor'] = ['text' => $values['intro'], 'format' => (int)($values['introformat'] ?? FORMAT_HTML)];
         }
         foreach ($values as $field => $value) {
-            // A field the site locks keeps the value in force (QA-01).
+            // A field the site locks keeps the value in force.
             if (activity_settings::is_locked($field)) {
                 continue;
             }
-            if ($mform->elementExists($field) && !in_array($field, ['intro', 'introformat'], true)) {
+            if ($field === 'grade' && $mform->elementExists($field)) {
+                // The element is a group: its type, and the points or the scale.
+                $grade = (float)$value;
+                $type = $grade > 0 ? 'point' : ($grade < 0 ? 'scale' : 'none');
+                $mform->getElement($field)->setValue(['modgrade_type' => $type]
+                    + ($grade ? ['modgrade_' . $type => (int)abs($grade)] : []));
+            } else if ($mform->elementExists($field) && !in_array($field, ['intro', 'introformat'], true)) {
                 $mform->getElement($field)->setValue($field === 'introeditor' ? $value : (string)$value);
             }
         }
+        $context = context_course::instance((int)$this->get_course()->id);
+        $filled = get_string('template_filled', 'mod_contribution', format_string($template->name, true, ['context' => $context]));
+        $notice = html_writer::div($filled, 'alert alert-success mb-0', ['role' => 'status']);
+        $mform->insertElementBefore($mform->createElement('static', 'templatefilled', '', $notice), 'templateid');
     }
 
     /**
-     * Fills the calculators' fields from the stored settings: the activity's own calculator with its
-     * settings, the others with their defaults.
+     * Fills the calculators' fields from the stored settings: the activity's own calculator with its settings, the
+     * others with their defaults.
      *
      * @param array $defaultvalues The values, by reference.
      * @return void
@@ -353,14 +390,14 @@ class mod_contribution_mod_form extends moodleform_mod {
             $defaultvalues += $calculator->config_to_formdata($calculator->decode($stored));
         }
         if ($this->_instance) {
-            // The section "Round dates" (SPEC 22.5).
+            // The section "Round dates".
             $defaultvalues += \mod_contribution\local\round_dates::defaults((int)$this->_instance);
         }
     }
 
     /**
-     * The activity's own completion rules (Section 15.1, D28): submit every round one rates in, on time
-     * if asked, and, when the activity has a cross-team round, write a contribution statement.
+     * The activity's own completion rules: submit every round one rates in, on time if asked, and, when the activity
+     * has a cross-team round, write a contribution statement.
      *
      * @return string[] The names of the elements added.
      */
@@ -383,7 +420,7 @@ class mod_contribution_mod_form extends moodleform_mod {
             $mform->addHelpButton($statement, 'completionstatement', 'mod_contribution');
             $names[] = $statement;
         }
-        // Acknowledge the results (Section 15.1, M7): only while the activity asks students to acknowledge them.
+        // Acknowledge the results: only while the activity asks students to acknowledge them.
         $ack = 'completionack' . $suffix;
         $mform->addElement('checkbox', $ack, '', get_string('completionack', 'mod_contribution'));
         $mform->addHelpButton($ack, 'completionack', 'mod_contribution');
@@ -418,7 +455,7 @@ class mod_contribution_mod_form extends moodleform_mod {
      */
     public function data_postprocessing($data) {
         parent::data_postprocessing($data);
-        // A locked field is shown frozen and not submitted: the value in force fills it (QA-01).
+        // A locked field is shown frozen and not submitted: the value in force fills it.
         foreach ($this->values_in_force((array)$data) as $field => $value) {
             $data->$field = $value;
         }
@@ -433,7 +470,7 @@ class mod_contribution_mod_form extends moodleform_mod {
             }
         }
         if (empty($data->askack)) {
-            // Without the acknowledgement there is nothing to acknowledge (M7).
+            // Without the acknowledgement there is nothing to acknowledge.
             $data->{'completionack' . $suffix} = 0;
         }
     }
@@ -449,13 +486,20 @@ class mod_contribution_mod_form extends moodleform_mod {
         global $USER;
         $errors = parent::validation($data, $files);
         $instanceid = empty($data['instance']) ? 0 : (int)$data['instance'];
-        // The values in force: a locked field is not in the submitted data (QA-01).
+        // The values in force: a locked field is not in the submitted data.
         $data = $this->values_in_force($data) + $data;
         $errors = array_merge($errors, activity_settings::validate($data, (int)$this->get_course()->id, $instanceid));
+        $templates = \mod_contribution\local\templates\templates::class;
+        $template = empty($data['templateid']) ? null
+            : $templates::get_if_offered((int)$data['templateid'], (int)$this->get_course()->id);
+        if ($template && ($error = $templates::hiding_error($template))) {
+            // Saving would make its rounds, and one of them cannot be made.
+            $errors['templateid'] = get_string('err_template_hiding', 'mod_contribution', $error);
+        }
         $stored = $this->stored_activity();
         if ($stored && $this->_cm) {
-            // The rounds' changed dates and network addresses, with the round dialogue's checks, against the final release
-            // date this form sets (SPEC 22.5): each error at its field.
+            // The rounds' changed dates and network addresses, with the round dialogue's checks, against the final
+            // release date this form sets: each error at its field.
             $stored->hardreleasedate = (int)($data['hardreleasedate'] ?? $stored->hardreleasedate);
             $changes = \mod_contribution\local\round_dates::changes($stored, $this->_cm, $data, (int)$USER->id);
             $errors = array_merge($errors, \mod_contribution\local\round_dates::validate($stored, $changes));
@@ -464,8 +508,7 @@ class mod_contribution_mod_form extends moodleform_mod {
     }
 
     /**
-     * The values of the fields the site locks (QA-01): the site's for a new activity, the stored ones for an existing
-     * activity.
+     * The values of the fields the site locks: the site's for a new activity, the stored ones for an existing activity.
      *
      * @param array $data The submitted data (instance).
      * @return array Field => value.
@@ -485,9 +528,9 @@ class mod_contribution_mod_form extends moodleform_mod {
     }
 
     /**
-     * The site defaults of the activity form (QA-01), as the round dialogue takes the round's: a new activity starts
-     * from the site's values, an advanced one is set advanced, a locked one is shown frozen with the value in force
-     * (the site's for a new activity, the stored one for an existing activity).
+     * The site defaults of the activity form, as the round dialogue takes the round's: a new activity starts from the
+     * site's values, an advanced one is set advanced, a locked one is shown frozen with the value in force (the site's
+     * for a new activity, the stored one for an existing activity).
      *
      * @return void
      */

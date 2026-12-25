@@ -21,14 +21,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * Edits single pairs of an open round (Section 7.4): add a pair, remove a pair without a rating, or
- * move a person to another team.
- *
- * The people and the new team are chosen in type-to-search boxes that ask the server
- * (mod_contribution/form_search, owner's decision D22), so the form stays small in a class of any
- * size; the round's methods check every id that comes back.
- *
- * Custom data: cmid, roundid, notify (the round's setting "Tell raters about new people to rate", D23).
+ * Edits single pairs of an open round: add a pair, remove a pair without a rating, or move a person to another team.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -90,7 +83,7 @@ class pair_form extends \moodleform {
         $mform->setType('groupid', PARAM_INT);
         $mform->addHelpButton('groupid', 'pairteam', 'mod_contribution');
         $mform->hideIf('groupid', 'pairaction', 'neq', self::MOVE);
-        // Notices of new people to rate (D23): starts from the round's setting; removing a pair gives none.
+        // Notices of new people to rate: starts from the round's setting; removing a pair gives none.
         $mform->addElement('advcheckbox', 'notify', get_string('pairnotify', 'mod_contribution'));
         $mform->addHelpButton('notify', 'pairnotify', 'mod_contribution');
         $mform->setDefault('notify', empty($this->_customdata['notify']) ? 0 : 1);
@@ -99,8 +92,7 @@ class pair_form extends \moodleform {
     }
 
     /**
-     * What a chosen person's box shows: their full name. A plain callable (not a closure), so that the
-     * forms that repeat elements can copy it.
+     * What a chosen person's box shows: their full name.
      *
      * @param mixed $userid The user id, as the form holds it.
      * @return string|false HTML, or false for no one.
@@ -111,7 +103,7 @@ class pair_form extends \moodleform {
     }
 
     /**
-     * What a chosen team's box shows: its name. A plain callable, as above.
+     * What a chosen team's box shows: its name.
      *
      * @param mixed $groupid The group id, as the form holds it.
      * @return string|false HTML, or false for no team.

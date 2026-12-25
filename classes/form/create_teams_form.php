@@ -23,8 +23,8 @@ use mod_contribution\local\teams_creator;
 use moodle_url;
 
 /**
- * The "Create teams..." dialogue of the activity form (Section 5.1): makes a grouping with its groups,
- * at random, from a list, or empty for self-selection. Needs moodle/course:managegroups.
+ * The "Create teams..." dialogue of the activity form: makes a grouping with its groups, at random, from a list, or
+ * empty for self-selection.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -84,7 +84,7 @@ class create_teams_form extends dynamic_form {
     }
 
     /**
-     * A grouping name not yet used in the course: "Project teams", "Project teams 2" ...
+     * A grouping name not yet used in the course: "Project teams", "Project teams 2"...
      *
      * @param int $courseid The course.
      * @return string
@@ -102,7 +102,7 @@ class create_teams_form extends dynamic_form {
     /**
      * Makes the teams.
      *
-     * @return array {groupingid, groupingname, teams, members, message}
+     * @return array {groupingid, groupingname (plain, for the list), teams, members, message (markup), skipped}
      */
     public function process_dynamic_submission() {
         $data = $this->get_data();
@@ -137,13 +137,14 @@ class create_teams_form extends dynamic_form {
                 'names' => s(implode(', ', $result->reused))]);
         }
         if ($result->errors) {
-            // Every skipped line with its reason (finding C15); the lines are escaped where they are made.
+            // Every skipped line with its reason; the lines are escaped where they are made.
             $message .= ' ' . get_string('createteams_skipped', 'mod_contribution', count($result->errors))
                 . \html_writer::alist($result->errors);
         }
         return [
             'groupingid' => $result->groupingid,
-            'groupingname' => format_string($result->groupingname),
+            // The script puts it into the list as text, where escape codes would show.
+            'groupingname' => format_string($result->groupingname, true, ['escape' => false]),
             'teams' => count($result->groups),
             'members' => $result->members,
             'message' => $message,
@@ -241,7 +242,7 @@ class create_teams_form extends dynamic_form {
         } else if ($method === self::METHOD_LIST && trim((string)($data['list'] ?? '')) === '') {
             $errors['list'] = get_string('err_createteams_emptylist', 'mod_contribution');
         }
-        // Names already taken are refused unless the teacher chose to add a number (finding C5).
+        // Names already taken are refused unless the teacher chose to add a number.
         if ($count && ($data['onexisting'] ?? teams_creator::EXISTING_REFUSE) !== teams_creator::EXISTING_SUFFIX) {
             $taken = teams_creator::taken_names($courseid, teams_creator::names((string)($data['pattern'] ?? ''), $count));
             if ($taken) {

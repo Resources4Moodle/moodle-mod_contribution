@@ -19,7 +19,7 @@ namespace mod_contribution\local\round\type;
 use mod_contribution\local\round\round_base;
 
 /**
- * The within-team round (Section 6.1): members rank the other members of their own team.
+ * The within-team round: members rank the other members of their own team.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -57,7 +57,7 @@ class inteam extends round_base {
     }
 
     /**
-     * A new within-team round starts with the site's evidence questions and the nominations (SPEC 23.3, 23.4).
+     * A new within-team round starts with the site's evidence questions and the nominations.
      *
      * @return bool
      */

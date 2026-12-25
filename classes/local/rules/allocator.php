@@ -17,23 +17,10 @@
 namespace mod_contribution\local\rules;
 
 use mod_contribution\local\round\round_base;
+use mod_contribution\local\round\salt;
 
 /**
- * Turns rules and membership into rater to person-rated pairs (Section 7.2).
- *
- * 1. Every enabled must and may row gives candidate pairs; may-only pairs are optional.
- * 2. Every pair a cannot row matches is removed: cannot always wins.
- * 3. A rater never rates themselves, except in a round type that allows it (self); this cannot
- *    be switched off.
- * 4. Scopes choose teams: randomn gives each rater team the N teams that follow it in a permutation
- *    of the teams seeded with the round id, so every team is rated by exactly N teams where the
- *    numbers allow; roundrobin gives the next team in team order; paired splits the teams into fixed
- *    pairs in team order (a triad when the count is odd). Team order is natural order by name, worked
- *    out in PHP, and frozen in the snapshot when a round opens. All members of a team get the same
- *    teams; raters outside the teams get every candidate (randomn: the least-chosen N).
- *
- * Aliases and display order are given when the round opens (alias_manager); storage and freezing are
- * the round's lifecycle.
+ * Turns rules and membership into rater to person-rated pairs.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -46,8 +33,10 @@ class allocator {
     protected $type;
     /** @var set_resolver Resolves rule sets. */
     protected $resolver;
-    /** @var int The seed of randomn. */
+    /** @var int The seed of randomn, for a round without a salt. */
     protected $seed;
+    /** @var string The round's salt; '' for none, or when a seed is given. */
+    protected $salt;
     /** @var array|null groupid => position in team order, worked out once. */
     protected $positions = null;
     /** @var int[]|null The teams in the seeded order of randomn, worked out once. */
@@ -60,13 +49,14 @@ class allocator {
      *
      * @param membership $membership The round's membership (its round gives the seed).
      * @param round_base $type The round's type.
-     * @param int|null $seed The seed for randomn; the round id when null.
+     * @param int|null $seed The seed for randomn; null for the round's own (its salt, else its id).
      */
     public function __construct(membership $membership, round_base $type, ?int $seed = null) {
         $this->membership = $membership;
         $this->type = $type;
         $this->resolver = new set_resolver($membership);
         $this->seed = $seed ?? (int)$membership->get_round()->id;
+        $this->salt = $seed === null ? salt::of($membership->get_round()) : '';
     }
 
     /**
@@ -87,9 +77,9 @@ class allocator {
             $optional = $rule->effect === rule::MAY;
             foreach ($this->resolver->raters($rule) as $raterid) {
                 if ($rule->scope !== 'all') {
-                    // A scope chooses teams: the rater team's teams are worked out once, from the teams of
-                    // the candidates, and only then are the people of the chosen teams listed, so a course
-                    // of a thousand teams never lists everyone else for every rater (Section 18.6).
+                    // A scope chooses teams: the rater team's teams are worked out once, from the teams of the
+                    // candidates, and only then are the people of the chosen teams listed, so a course of a thousand
+                    // teams never lists everyone else for every rater.
                     $ownteam = $this->membership->team_of($raterid);
                     $key = $ownteam ? 't' . $ownteam : 'u' . $raterid;
                     if (!isset($selections[$key])) {
@@ -153,10 +143,8 @@ class allocator {
 
         switch ($rule->scope) {
             case 'randomn':
-                // A seeded permutation of the teams; a rater team rates the N teams that follow it in
-                // the permutation, wrapping round, so with every team rating N others every team is
-                // rated by exactly N teams (finding C9). Raters outside the teams take the least-chosen
-                // teams, in permutation order. The permutation is worked out once per allocation.
+                // A seeded permutation of the teams; a rater team rates the N teams that follow it in the permutation,
+                // wrapping round, so with every team rating N others every team is rated by exactly N teams.
                 $permutation = $this->permuted ??= $this->permutation($order);
                 $place = $this->places ??= array_flip($permutation);
                 if ($ownteam && isset($place[$ownteam])) {
@@ -195,11 +183,8 @@ class allocator {
     }
 
     /**
-     * The seeded order of the teams used by "N random teams": each team gets a key worked out from the
-     * seed and its own position in the team order, and the teams are sorted by key. A team's place
-     * relative to the others therefore never depends on which other teams are present, so moving,
-     * emptying or adding a team after opening changes nobody else's teams (review pass 2, W4). Positions
-     * come from natural order by name, so the same seed gives the same pairs on every database.
+     * The seeded order of the teams used by "N random teams": each team gets a key worked out from the seed and its own
+     * position in the team order, and the teams are sorted by key.
      *
      * @param int[] $order All teams, in team order.
      * @return int[] The teams, permuted.
@@ -208,15 +193,16 @@ class allocator {
         $keys = [];
         foreach ($order as $groupid) {
             $position = $this->membership->get_team_position($groupid);
-            $keys[$groupid] = crc32('mod_contribution:randomn:' . $this->seed . ':' . $position);
+            $keys[$groupid] = $this->salt === '' ? crc32('mod_contribution:randomn:' . $this->seed . ':' . $position)
+                : salt::order_key($this->salt, 'randomn:' . $position);
         }
         usort($order, fn($a, $b) => [$keys[$a], $a] <=> [$keys[$b], $b]);
         return $order;
     }
 
     /**
-     * The teams paired with a team: teams in order split into pairs, the last three forming a triad
-     * when the number of teams is odd.
+     * The teams paired with a team: teams in order split into pairs, the last three forming a triad when the number of
+     * teams is odd.
      *
      * @param int[] $order All teams, in order.
      * @param int $team The team.

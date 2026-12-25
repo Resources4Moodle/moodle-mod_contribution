@@ -23,16 +23,8 @@ use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * The moderation queue (Section 12.2): every justification and prompt answer of the finished rounds that a teacher may
- * moderate (the people of their own groups when limited to them, M51-D4 and M6-D3), filtered by round, team, marked
- * words and state. The comments come from local\moderation\comments.
- *
- * A comment's state comes from the latest step of its history: waiting (nobody acted yet, or the rater submitted again
- * after an approval), approved or withheld. A comment nobody acted on is shown as written once the results are
- * released, as its round shows comments, approval being the default. "To look at" are the comments with marked words
- * that wait and that a release shows to the person rated: a round whose comments are seen by the teachers only shows
- * nothing, so its comments never wait for a look. The review list's button, the next step, the release's confirmation
- * and the final release date's notice count exactly those, and the list filtered "To look at" shows them.
+ * The moderation queue: every justification and prompt answer of the finished rounds that a teacher may moderate (the
+ * people of their own groups when limited to them), filtered by round, team, marked words and state.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -79,7 +71,8 @@ class queue {
      * @param int $roundid Only this round, or 0.
      * @param int $groupid Only this team, or 0.
      * @param bool $marked Only comments with marked words.
-     * @param string $state Only comments in this state, or to look at (FILTERS), or '' for any; anything else counts as ''.
+     * @param string $state Only comments in this state, or to look at (FILTERS), or '' for any; anything else counts as
+     *     ''.
      */
     public function __construct(
         stdClass $contribution,
@@ -108,10 +101,9 @@ class queue {
     }
 
     /**
-     * A comment's state. The latest step decides, except that an approval no longer covers a comment the rater
-     * submitted again after it (local\moderation\comments): that comment waits again. A withholding still holds.
+     * A comment's state.
      *
-     * @param stdClass $comment A comment of local\moderation\comments::read().
+     * @param stdClass $comment A comment of local\moderation\comments:read().
      * @return string WAITING, APPROVED or WITHHELD.
      */
     public static function state_of(stdClass $comment): string {
@@ -127,7 +119,7 @@ class queue {
     /**
      * Every comment the viewer may moderate, whatever the filters.
      *
-     * @return stdClass[] ratingid => comment (local\moderation\comments::read()), by round, team and person rated.
+     * @return stdClass[] ratingid => comment (local\moderation\comments:read()), by round, team and person rated.
      */
     public function all(): array {
         if ($this->all === null) {
@@ -224,8 +216,8 @@ class queue {
     }
 
     /**
-     * The comments to look at (TOLOOK) that a release shows to the people rated as written (M6-D3): of some rounds, or
-     * of every finished round.
+     * The comments to look at (TOLOOK) that a release shows to the people rated as written: of some rounds, or of every
+     * finished round.
      *
      * @param stdClass $contribution The activity.
      * @param int[]|null $allowed The viewer's groups when limited to them, or null for every team.
@@ -246,8 +238,8 @@ class queue {
     }
 
     /**
-     * The rounds a release would release: the round given, or with one final release every finished round not
-     * released yet.
+     * The rounds a release would release: the round given, or with one final release every finished round not released
+     * yet.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass|null $round The round of a round's release, or null for the activity's release.

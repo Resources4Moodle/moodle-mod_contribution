@@ -30,14 +30,7 @@ use moodle_exception;
 use stdClass;
 
 /**
- * The life of a round (Section 6.2): draft, scheduled, open, closed, review, released.
- *
- * A round is scheduled when it is enabled with valid dates and at least one rule, and a draft otherwise;
- * "Open now" takes the membership snapshot, runs the allocator, gives aliases and freezes the allocation;
- * "Close now" and "Reopen" move between open and closed, and the scheduled task close_rounds closes a
- * round once its cut-off has passed (M5). The scheduled task open_rounds opens a scheduled round when its
- * trigger comes: its opening date, the closing of the round it follows, or the due date of its assignment
- * (brought forward from M7 by DECISIONS M5.1-06). No round opens after its cut-off.
+ * The life of a round: draft, scheduled, open, closed, review, released.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -131,14 +124,14 @@ class lifecycle {
     }
 
     /**
-     * Opens a round now: snapshot, allocation, aliases, frozen (Section 6.2, step 3).
+     * Opens a round now: snapshot, allocation, aliases, frozen (step 3).
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round (draft or scheduled).
      * @param context_module $context The activity's context.
      * @param int[]|null $allowed The caller's groups when limited to them, or null.
      * @param bool $early Whether the scheduled task opens it before its own opening date, for an override's earlier
-     *     opening (SPEC 22.3 (a)): its opening date then stays, so everyone else still opens at it (DECISIONS R103-06).
+     *     opening: its opening date then stays, so everyone else still opens at it.
      * @return stdClass The round, open.
      * @throws moodle_exception When the round cannot open: wrong status, not ready or a blocking warning.
      */
@@ -149,7 +142,7 @@ class lifecycle {
         ?array $allowed = null,
         bool $early = false
     ): stdClass {
-        // A change to every team: a caller limited to some groups cannot make it (review pass 2, W1).
+        // A change to every team: a caller limited to some groups cannot make it.
         group_access::require_whole($allowed);
         return activity_lock::run($contribution, function () use ($contribution, $round, $context, $early): stdClass {
             global $DB;
@@ -162,8 +155,8 @@ class lifecycle {
                 throw new refused('err_cannotopen_notready');
             }
             if ((int)$round->timecutoff <= time()) {
-                // Opened after its cut-off, everyone would be missed at once and the round closed within minutes
-                // (audit item #54): the dates come first.
+                // Opened after its cut-off, everyone would be missed at once and the round closed within minutes: the
+                // dates come first.
                 throw new refused('err_cannotopen_cutoff');
             }
             [$allocation, $warnings, $membership] = self::preview($contribution, $round, $context);
@@ -191,7 +184,7 @@ class lifecycle {
             try {
                 snapshot::take($round, $membership, $allocation, round_manager::get_type($round->roundtype));
                 allocation_store::save($round, $allocation);
-                // From now on the pages read the frozen pairs: the stored preview goes (D21).
+                // From now on the pages read the frozen pairs: the stored preview goes.
                 preview_store::delete($round);
                 $DB->update_record('contribution_round', $update);
                 $transaction->allow_commit();
@@ -202,21 +195,21 @@ class lifecycle {
             table_statistics::refresh(['contribution_snapshot', 'contribution_allocation'], $allocation->count());
 
             $round = $DB->get_record('contribution_round', ['id' => $round->id], '*', MUST_EXIST);
-            // Blocking by a dependency is checked when the round opens (Section 6.4): blocked raters are not required.
+            // Blocking by a dependency is checked when the round opens: blocked raters are not required.
             \mod_contribution\local\participation\status::refresh($round);
             round_status_changed::create_from_round($round, $context, ['from' => $oldstatus, 'to' => self::OPEN])->trigger();
             allocation_generated::create_from_round($round, $context, ['pairs' => $allocation->count()])->trigger();
-            // Who must submit what has changed: the completion states follow (Section 15.1).
+            // Who must submit what has changed: the completion states follow.
             \mod_contribution\local\completion_rules::queue($contribution);
-            // Opened by hand, the round opened now: its calendar follows (Section 15.3).
+            // Opened by hand, the round opened now: its calendar follows.
             \mod_contribution\local\calendar::refresh($contribution);
             return $round;
         });
     }
 
     /**
-     * Whether a scheduled round opens before its own opening date because an override's opening has come (SPEC 22.3 (a)):
-     * a round that opens on a date opens as a whole at the earliest opening of the round and of its overrides.
+     * Whether a scheduled round opens before its own opening date because an override's opening has come: a round that
+     * opens on a date opens as a whole at the earliest opening of the round and of its overrides.
      *
      * @param stdClass $round The round.
      * @param int $now The time.
@@ -231,9 +224,8 @@ class lifecycle {
     }
 
     /**
-     * Whether a scheduled round's trigger has come (DECISIONS M5.1-06): its opening date has passed (or an override's
-     * earlier opening, SPEC 22.3 (a)), the round it follows has closed (or is in review or released), or the due date of
-     * its assignment has passed. For the last two an override's opening can only delay a student.
+     * Whether a scheduled round's trigger has come: its opening date has passed (or an override's earlier opening), the
+     * round it follows has closed (or is in review or released), or the due date of its assignment has passed.
      *
      * @param stdClass $round The round.
      * @param int $now The time.
@@ -259,11 +251,7 @@ class lifecycle {
     }
 
     /**
-     * Opens every scheduled round whose trigger has come (the scheduled task open_rounds, DECISIONS M5.1-06), as
-     * "Open now" does. A round that cannot open (not ready, a blocking check, its cut-off passed) stays scheduled;
-     * its teachers' next step says what to do. Each round is handled on its own (QA-07): any other failure is written
-     * to the task's output and counted, and the run goes on. A round of an activity hidden from students stays
-     * scheduled until the activity is shown (QA-12), counted as hidden; "Open now" by a teacher still opens it.
+     * Opens every scheduled round whose trigger has come (the scheduled task open_rounds), as "Open now" does.
      *
      * @param int|null $now The time.
      * @return stdClass {opened, refused, failed, hidden}
@@ -288,7 +276,7 @@ class lifecycle {
                     continue;
                 }
                 if (self::hidden_from_students($contribution)) {
-                    // Nobody could rate, nobody would be reminded, everyone would be missed: it waits (QA-12).
+                    // Nobody could rate, nobody would be reminded, everyone would be missed: it waits.
                     $out->hidden++;
                     continue;
                 }
@@ -305,9 +293,8 @@ class lifecycle {
     }
 
     /**
-     * Whether an activity is hidden from students (QA-12): its course module is hidden, or its section is hidden and
-     * the activity is not made available there. An activity available but not shown on the course page (stealth) is
-     * not hidden: students reach it by its link.
+     * Whether an activity is hidden from students: its course module is hidden, or its section is hidden and the
+     * activity is not made available there.
      *
      * @param stdClass $contribution The activity.
      * @return bool
@@ -326,7 +313,7 @@ class lifecycle {
 
     /**
      * How many people keep a cut-off of their own later than a time (an override's or an extension's): what "Close now"
-     * leaves open for them, as quiz leaves a user override's later closing (G-2, R103-B-18).
+     * leaves open for them, as quiz leaves a user override's later closing.
      *
      * @param stdClass $round The round.
      * @param int $now The time.
@@ -345,8 +332,7 @@ class lifecycle {
     }
 
     /**
-     * Closes an open round now: its due date and cut-off move to now if they were later. A person's own later cut-off
-     * (an override's or an extension's) still holds, as quiz's user overrides do (G-2, R103-B-18).
+     * Closes an open round now: its due date and cut-off move to now if they were later.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round (open).
@@ -361,7 +347,7 @@ class lifecycle {
         context_module $context,
         ?array $allowed = null
     ): stdClass {
-        // A change to every team: a caller limited to some groups cannot make it (review pass 2, W1).
+        // A change to every team: a caller limited to some groups cannot make it.
         group_access::require_whole($allowed);
         return activity_lock::run($contribution, function () use ($contribution, $round, $context): stdClass {
             global $DB;
@@ -379,14 +365,14 @@ class lifecycle {
             ]);
             $round = $DB->get_record('contribution_round', ['id' => $round->id], '*', MUST_EXIST);
             round_status_changed::create_from_round($round, $context, ['from' => self::OPEN, 'to' => self::CLOSED])->trigger();
-            // At the cut-off (Sections 6.2, 9.1): raters past theirs who did not submit are missed, the quality check
-            // runs, dependent rounds follow, teachers hear of leads who missed.
+            // At the cut-off: raters past theirs who did not submit are missed, the quality check runs, dependent
+            // rounds follow, teachers hear of leads who missed.
             \mod_contribution\local\participation\closing::after_close($contribution, $round);
-            // The round's results are worked out at close (Section 10.6), and its integrity checks run (Section 11).
+            // The round's results are worked out at close, and its integrity checks run.
             \mod_contribution\task\calculate_activity::queue((int)$contribution->id);
             \mod_contribution\task\run_integrity_checks::queue((int)$round->id);
-            // Missed and late statuses are known now: the completion states follow (Section 15.1); the due date and the
-            // cut-off moved to now in the calendar (15.3).
+            // Missed and late statuses are known now: the completion states follow; the due date and the cut-off moved
+            // to now in the calendar (15.3).
             \mod_contribution\local\completion_rules::queue($contribution);
             \mod_contribution\local\calendar::refresh($contribution);
             return $round;
@@ -394,9 +380,9 @@ class lifecycle {
     }
 
     /**
-     * Why a closed round cannot be opened again with these dates, or null (SPEC 22.4, DT-4): the checks of the round
-     * dialogue for an opened round (the due date and the cut-off only later than stored, the cut-off not before the due
-     * date, not after the final release date) and one more, the cut-off still to come (DECISIONS R103-08).
+     * Why a closed round cannot be opened again with these dates, or null: the checks of the round dialogue for an
+     * opened round (the due date and the cut-off only later than stored, the cut-off not before the due date, not after
+     * the final release date) and one more, the cut-off still to come.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round (closed).
@@ -431,10 +417,9 @@ class lifecycle {
     }
 
     /**
-     * The round's own opening once it opens again with a due date (G-8, R103-B-19): a round that opened early, at an
-     * override's opening, and opens again with a due date before its own opening has its own opening moved to when it
-     * opened, so the dates stay in order for everyone and those without an override can rate at once; otherwise it
-     * stays.
+     * The round's own opening once it opens again with a due date: a round that opened early, at an override's opening,
+     * and opens again with a due date before its own opening has its own opening moved to when it opened, so the dates
+     * stay in order for everyone and those without an override can rate at once; otherwise it stays.
      *
      * @param stdClass $round The round (closed).
      * @param int $timedue The new due date.
@@ -449,8 +434,8 @@ class lifecycle {
     }
 
     /**
-     * Who will be able to rate again when a closed round opens again with these dates (SPEC 22.4): the raters who have
-     * not submitted and whose own cut-off (the new one, or an override's) will be to come; "missed" goes back to "not
+     * Who will be able to rate again when a closed round opens again with these dates: the raters who have not
+     * submitted and whose own cut-off (the new one, or an override's) will be to come; "missed" goes back to "not
      * submitted" (or "draft") for those of them who were missed.
      *
      * @param stdClass $round The round (closed).
@@ -491,10 +476,8 @@ class lifecycle {
     }
 
     /**
-     * Opens a closed round again, with the same snapshot and allocation (Section 6.2), with the new due date and cut-off
-     * in the same step (SPEC 22.4, DT-4): the dates and the status are saved together under the activity's lock. Without
-     * new dates the stored ones are kept; a cut-off that has passed is refused (DECISIONS R103-08), since the scheduled
-     * task would close the round again within minutes and mark its raters missed again.
+     * Opens a closed round again, with the same snapshot and allocation, with the new due date and cut-off in the same
+     * step: the dates and the status are saved together under the activity's lock.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round (closed).
@@ -513,7 +496,7 @@ class lifecycle {
         ?int $timedue = null,
         ?int $timecutoff = null
     ): stdClass {
-        // A change to every team: a caller limited to some groups cannot make it (review pass 2, W1).
+        // A change to every team: a caller limited to some groups cannot make it.
         group_access::require_whole($allowed);
         $change = function () use ($contribution, $round, $context, $timedue, $timecutoff): stdClass {
             global $DB;

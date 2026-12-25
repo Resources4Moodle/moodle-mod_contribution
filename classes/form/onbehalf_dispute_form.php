@@ -23,10 +23,8 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * A student disputes an entry made on their behalf (SPEC 21.10): why, with one optional file that supports it (the
- * rules of a request's file). The dispute goes to the teachers who decide it.
- *
- * Custom data: cmid, entryid, mark (the entry's mark, plain text).
+ * A student disputes an entry made on their behalf: why, with one optional file that supports it (the rules of a
+ * request's file).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

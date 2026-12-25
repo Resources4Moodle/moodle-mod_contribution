@@ -19,14 +19,9 @@ namespace mod_contribution\local\moderation;
 use mod_contribution\local\review\moderation;
 
 /**
- * The word filter of the moderation queue (Section 12.2): the words that mark a comment, from the site's list and the
- * censor filter's (local\review\moderation::words()), found as whole words whatever their capitals, and a comment's
- * text with them highlighted.
- *
- * The words are found in the plain text before it is escaped, so a word never matches inside the markup of another
- * word's highlight; where two found words overlap, the one that starts first wins, then the longer one (a phrase over
- * a word inside it). A long list is split into several patterns, so no pattern grows past what PCRE compiles. The
- * page names the marked words in text too, so the highlight is never the only sign (accessibility).
+ * The word filter of the moderation queue: the words that mark a comment, from the site's list and the censor filter's
+ * (local\review\moderation:words()), found as whole words whatever their capitals, and a comment's text with them
+ * highlighted.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -45,7 +40,7 @@ class word_filter {
     /**
      * Sets the filter up.
      *
-     * @param string[]|null $words The words, or null for the site's (local\review\moderation::words()).
+     * @param string[]|null $words The words, or null for the site's (local\review\moderation:words()).
      */
     public function __construct(?array $words = null) {
         $clean = [];
@@ -116,8 +111,7 @@ class word_filter {
      * Where the words are in a text, without overlaps: the word that starts first, then the longer one.
      *
      * @param string $text The text.
-     * @return array[] [byte offset, byte length, the word in lower case], by offset. A text that is not valid UTF-8 has
-     *     none (it is shown escaped, unmarked).
+     * @return array[] [byte offset, byte length, the word in lower case], by offset.
      */
     protected function spans(string $text): array {
         if ($text === '') {

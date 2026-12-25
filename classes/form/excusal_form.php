@@ -23,13 +23,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * A teacher grants an excusal in one round (Section 9.8): to people and to whole teams, several at once, with a reason.
- * People are chosen in a type-to-search box (D22) once the round has opened (its snapshot holds them); teams at any time.
- * Other dates are overrides since 1.0.3 (SPEC 22.2, DECISIONS R103-04): the form gives the excusal only and points to
- * the Overrides page.
- *
- * Custom data: cmid, roundid, opened (whether the round has opened), overridesurl (the Overrides page for the round, or
- * null when the teacher does not reach it).
+ * A teacher grants an excusal in one round: to people and to whole teams, several at once, with a reason.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

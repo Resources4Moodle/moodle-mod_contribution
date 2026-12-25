@@ -19,22 +19,9 @@ namespace mod_contribution\local\results;
 use stdClass;
 
 /**
- * The 360 degree comparison of a student's results page (Section 12.4, item 3): where the student was placed in each
- * round, on the 0 to 1 scale of the normalised score, seen from each side: their own view (a self-placement round),
- * their team's (rounds within the team), their team lead's (lead rounds) and the other teams' (cross-team rounds).
- *
- * Display only: each value is the round's stored normalised score (normscore: the mean over the raters of
- * (k - p) / (k - 1) for the place p in a list of k, Section 10.1), 1 for first in every list and 0 for last. A round
- * has no bar when:
- * - it has no such score (a method that gives no places);
- * - the student's result there fell back for want of raters (Section 9.5; fallbackused set). The score stored with
- *   such a result rests on too few ratings, or on none (missing raters counted as equal shares), and would show how
- *   the one or two raters placed the student. local\results\position leaves such a round out in the same way. Self
- *   and lead rounds keep their bars: their minimum is one rater (validator::minimum_raters());
- * - a review panel rated it (PANEL_PRESETS): its raters are neither the team nor the other teams, so the round type's
- *   view would name the wrong people. A round with hand-made rules keeps its type's view.
- *
- * The comparison shows when at least two views can be set side by side.
+ * The 360 degree comparison of a student's results page (item 3): where the student was placed in each round, on the 0
+ * to 1 scale of the normalised score, seen from each side: their own view (a self-placement round), their team's
+ * (rounds within the team), their team lead's (lead rounds) and the other teams' (cross-team rounds).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -97,7 +84,7 @@ class comparison {
      * The bars of the comparison, grouped by view in the order of VIEWS, then in the order of the rounds.
      *
      * @param stdClass[] $rounds The activity's rounds by id (roundtype, preset, sortorder).
-     * @param stdClass[] $rows roundid => the student's round result the student may see (sections::visible_rounds()).
+     * @param stdClass[] $rows roundid => the student's round result the student may see (sections:visible_rounds()).
      * @return stdClass[] {roundid, view, value (0 to 1)}
      */
     public static function bars(array $rounds, array $rows): array {

@@ -19,9 +19,8 @@ namespace mod_contribution\task;
 use mod_contribution\local\round\lifecycle;
 
 /**
- * Opens the scheduled rounds whose trigger has come (Section 15.5 "open_rounds", brought forward from M7 by
- * DECISIONS M5.1-06): the opening date, the closing of the round followed, or the due date of the assignment
- * named. Every 5 minutes. A round that cannot open stays scheduled; its teachers' next step says why.
+ * Opens the scheduled rounds whose trigger has come: the opening date, the closing of the round followed, or the due
+ * date of the assignment named.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

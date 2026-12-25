@@ -19,15 +19,8 @@ namespace mod_contribution\local;
 use Throwable;
 
 /**
- * One activity's failure in a scheduled task's loop (QA-07): the scheduled tasks handle each activity, or each round, on
- * its own, so a fault in one (a course module row that is gone, say) never stops the run for the others. The loop
- * catches the fault and hands it here: a database transaction left open by it is rolled back, and one line goes to the
- * task's output with the activity's id, the round's id where there is one, the exception's class and message (the
- * debug information and the trace only under developer debugging). The loop counts it and goes on; the task ends
- * normally, so the other activities are not held back by core's retry delay.
- *
- * A transaction is rolled back only when the run itself began outside one (as core's cron runs every task): a caller's
- * own transaction (a test's, say) is never touched; the loop says which with outer().
+ * One activity's failure in a scheduled task's loop: the scheduled tasks handle each activity, or each round, on its
+ * own, so a fault in one (a course module row that is gone, say) never stops the run for the others.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

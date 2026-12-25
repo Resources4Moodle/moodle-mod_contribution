@@ -22,20 +22,17 @@ use mod_contribution\local\integrity\checks;
 use mod_contribution\local\integrity\runner;
 use mod_contribution\local\integrity\stats;
 use mod_contribution\local\integrity\team_matrix;
+use mod_contribution\local\review\itemised;
 use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * Inside and outside views that disagree (Section 11, "inside_outside"; SPEC 23.7, the owner's E2): when a round rated
- * within teams or across teams finishes, each team is compared with every finished round of the other kind that rated
- * it (its own review rounds, matched by the people of the team rated; not only the latest round, since release 1.0.3).
- * A team whose two orders agree less than the site's threshold (Spearman's rho, default 0) is a warning, and so is a
- * person whose two scores differ by more than the site's gap (default 0.5), and a team whose inside view is flat (every
- * rater of the team's within-team card flat by E1's measure, R103-B-38) while its outside view is differentiated (the
- * normalised scores at least the gap apart).
- *
- * The other rounds' normalised scores are read once per run, card by card as the runner reads a round
- * (runner::norms()), and only the scores are kept (integrity-flags-6).
+ * Inside and outside views that disagree ("inside_outside"): when a round rated within teams or across teams finishes,
+ * each team is compared with every finished round of the other kind that rated it (its own review rounds, matched by
+ * the people of the team rated; not only the latest round, since release 1.0.3). A team whose two orders agree less
+ * than the site's threshold (Spearman's rho, default 0) is a warning, and so is a person whose two scores differ by
+ * more than the site's gap (default 0.5), and a team whose inside view is flat while its outside view is differentiated
+ * (the normalised scores at least the gap apart).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -64,7 +61,8 @@ class insideoutside extends check_base {
         }
         $this->other = [];
         foreach (round_manager::get_rounds((int)$round->contributionid) as $candidate) {
-            if ($candidate->roundtype === $otherkind && engine::finished($candidate)) {
+            // Not one whose raters teachers do not see and in which somebody can still submit.
+            if ($candidate->roundtype === $otherkind && engine::finished($candidate) && !itemised::is_open($candidate)) {
                 $this->other[(int)$candidate->id] = [$candidate, runner::norms($candidate)];
             }
         }
@@ -73,7 +71,7 @@ class insideoutside extends check_base {
     }
     /**
      * Whether every rater of a team's within-team card who rated two people or more gave a level or nearly level list
-     * (E1's measure, flatshares::is_flat()), and at least one did.
+     * (flatshares:is_flat()), and at least one did.
      *
      * @param team_matrix $team The card.
      * @param float $threshold The round's near-equal threshold.
@@ -160,8 +158,8 @@ class insideoutside extends check_base {
                 $flatinside = $round->roundtype === 'inteam' ? self::all_flat($team, flatshares::threshold_of($round))
                     : ($this->flat_teams($other)[(int)$groupid] ?? false);
                 if ($flatinside && max($cross) - min($cross) >= $gapmax) {
-                    // A flat inside view, every rater of the team flat by E1's measure (G2-13), with a differentiated
-                    // outside view (E2).
+                    // A flat inside view (every rater of the team level or nearly so) with a differentiated outside
+                    // view.
                     $out[] = $this->flag(
                         self::WARN,
                         $both,

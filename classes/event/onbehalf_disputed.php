@@ -17,7 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * A student disputed an entry made on their behalf (SPEC 21.10).
+ * A student disputed an entry made on their behalf.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

@@ -15,10 +15,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Command line: review results (the flagged list, one person's result), override them, mark them as
- * reviewed, adjudicate and reopen. Run with --help for the actions and options.
- *
- * The work is done by \mod_contribution\cli\review; this script only reads the arguments.
+ * Command line: review results (the flagged list, one person's result), override them, mark them as reviewed,
+ * adjudicate and reopen.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

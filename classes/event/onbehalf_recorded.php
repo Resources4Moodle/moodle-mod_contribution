@@ -18,8 +18,7 @@ namespace mod_contribution\event;
 
 /**
  * A rating or a contribution statement was entered on a student's behalf from the command line, and recorded with who,
- * why and the evidence (SPEC 21.6). Logged while the operator is "logged in as" the student, so the log's user is the
- * student and its real user the operator; "other" names the operator too.
+ * why and the evidence.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

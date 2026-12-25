@@ -19,9 +19,8 @@ namespace mod_contribution\task;
 use mod_contribution\local\participation\gates;
 
 /**
- * Opens the grade gates at the final release date (Section 9.3 and decision D11, "release_gates"; hourly):
- * grades the gate hid in the gradebook are shown (local\participation\gates::release_due()). The per-round
- * release dates are the task release_rounds.
+ * Opens the grade gates at the final release date ("release_gates", hourly): grades the gate hid in the gradebook are
+ * shown (local\participation\gates:release_due()).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

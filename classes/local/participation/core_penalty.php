@@ -22,17 +22,7 @@ use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * Moodle's core grade penalties (Moodle 5.0 and later; Section 9.4).
- *
- * When the site has them for this activity (Site administration > Grades > Grade penalties: Contribution 360
- * among the supported activities, and a penalty plugin such as "Late submission penalties" enabled), the
- * late part goes to core: the activity's own late penalty is 0, the round form hides its late fields with a
- * note, and after each write to the gradebook core is asked to apply its penalty with the person's latest
- * late submission among the rounds of the grade (their submission time against their own due date). The
- * missed, quality and dependency penalties stay in the activity. Moodle 4.5 has no core grade penalties: the
- * activity's own late penalty always applies. Everything is detected at runtime, so nothing here can fail on
- * a site without them; grades on a scale or with no grade keep the activity's own late penalty, as core
- * penalises points only.
+ * Moodle's core grade penalties (Moodle 5.0 and later).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -80,8 +70,8 @@ class core_penalty {
     }
 
     /**
-     * Whether the site has core grade penalties on for Contribution 360: the activity among the enabled
-     * modules, and a penalty plugin enabled.
+     * Whether the site has core grade penalties on for Contribution 360: the activity among the enabled modules, and a
+     * penalty plugin enabled.
      *
      * @return bool
      */
@@ -113,8 +103,8 @@ class core_penalty {
     }
 
     /**
-     * The submission time and due date to give core for a person: their latest late submission among the
-     * rounds of the activity's grade (the one late by most), or their last submission on time.
+     * The submission time and due date to give core for a person: their latest late submission among the rounds of the
+     * activity's grade (the one late by most), or their last submission on time.
      *
      * @param stdClass $contribution The activity.
      * @param int[] $userids The people.
@@ -139,9 +129,9 @@ class core_penalty {
     }
 
     /**
-     * Asks core to apply its late penalty to the grades just written (Section 9.4): each person's latest late
-     * submission against their due date; someone not late, or without a submission, gets core's "no penalty"
-     * (the date of the release against itself), so a penalty taken off before goes away.
+     * Asks core to apply its late penalty to the grades just written: each person's latest late submission against
+     * their due date; someone not late, or without a submission, gets core's "no penalty" (the date of the release
+     * against itself), so a penalty taken off before goes away.
      *
      * @param stdClass $contribution The activity.
      * @param int[] $userids The people whose grades were written.

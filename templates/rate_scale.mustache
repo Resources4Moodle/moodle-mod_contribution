@@ -19,25 +19,12 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    A step on a scale per person on the rating page (ranking methods whose widget is a scale): one group of
-    radio buttons per person, 1 the lowest. The arrow keys move between steps, as for any radio group.
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * data-region="mod_contribution-scale" with data-card and data-criterion: the list.
-    * data-allocationid on each group.
-
-    Context variables required for this template:
-    * cardkey, criterionid, label - The card, the criterion and a name for the list.
-    * readonly - Whether the steps can only be read.
-    * low, high - What the first and the last step mean.
-    * rows - allocationid, label, isself, name, notobserved, options: step, checked, id.
+    A step on a scale per person on the rating page (ranking methods whose widget is a scale): one group of radio
+    buttons per person, 1 the lowest. The arrow keys move between steps, as for any radio group.
 
     Example context (json):
     {
-        "cardkey": "g4", "criterionid": 7, "label": "Team 1: Effort", "readonly": false,
+        "cardkey": "g4", "criterionid": 7, "label": "Team 1: Effort", "weight": "1.000", "readonly": false,
         "low": "1: very little", "high": "5: a great deal",
         "rows": [
             {"allocationid": 12, "label": "Sam Student", "isself": false, "name": "value[12][7]", "notobserved": false,
@@ -45,10 +32,10 @@
         ]
     }
 }}
-<div class="mb-2" data-region="mod_contribution-scale" data-card="{{cardkey}}" data-criterion="{{criterionid}}">
+<div class="mb-2" data-region="mod_contribution-scale" data-card="{{cardkey}}" data-criterion="{{criterionid}}" data-weight="{{weight}}">
     <p class="small text-muted mb-1">{{low}}; {{high}}</p>
     {{#rows}}
-        <fieldset class="mb-2" data-allocationid="{{allocationid}}"{{#readonly}} disabled{{/readonly}}{{#notobserved}} disabled{{/notobserved}}>
+        <fieldset class="mb-2" data-allocationid="{{allocationid}}" data-self="{{#isself}}1{{/isself}}{{^isself}}0{{/isself}}"{{#readonly}} disabled{{/readonly}}{{#notobserved}} disabled{{/notobserved}}>
             <legend class="col-form-label pb-0 fs-6">{{label}}{{#isself}} ({{#str}}rate_you, mod_contribution{{/str}}){{/isself}}</legend>
             {{#options}}
                 <div class="form-check form-check-inline">

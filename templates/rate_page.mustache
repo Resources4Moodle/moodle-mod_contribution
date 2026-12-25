@@ -19,55 +19,10 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    The rating page of a round (Section 8.1): chips and next step, due date, penalty warning, anonymity
-    sentence, guidance, one card per team rated (the method's widget per criterion, as tabs when there are
-    criteria, then a comment block per person), and the footer with "Save draft", "Submit" and the progress
-    line. A plain form: it works without scripts; mod_contribution/rate adds the rest.
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * data-region="mod_contribution-rate" with data-cmid, data-roundid, data-widget, data-settings (JSON),
-      data-justify, data-justifymin, data-notobservedcap, data-autosave: the page.
-    * data-region="mod_contribution-card" with data-card; data-region="mod_contribution-tabs" (hidden until
-      the script shows it) with buttons data-panel; data-region="mod_contribution-panel".
-    * data-region="mod_contribution-person" with data-allocationid; data-action="notobserved";
-      data-region="required"; data-region="mod_contribution-justification"; data-region="mod_contribution-welldone"
-      with data-min: the required text on what the person did well.
-    * data-region="mod_contribution-progress", "mod_contribution-announce", "mod_contribution-autosave",
-      "mod_contribution-clienterrors", "activeseconds".
-
-    Context variables required for this template:
-    * cmid, roundid, sesskey, actionurl, editurl - The page and its form.
-    * chips, next - The round's status for the rater.
-    * due, timeleft, cutoff, penalty, anonymity, calibration (HTML), calibrationopen.
-    * extended - The rater's own dates when an extension moved them; null otherwise (M5).
-    * gatewarning - What stays hidden until the rater submits; null when the round hides nothing (M5).
-    * quality - {reasons: [{text}], until} when the submission failed the quality check; null otherwise (M5).
-    * roundoutcomes - The round's outcomes, when the round shows them to students (CS7); null otherwise.
-    * errors, haserrors - General errors, and whether there are any.
-    * readonly, reason, canchange, editing, submitted, autosave.
-    * widget, settings, justify, justifymin, notobservedcap - For the script.
-    * cards - key, label, own, selfplacement, help, hastabs, panels (criterionid, name, description,
-      criterionoutcomes, tabid, panelid, active, body HTML), people (allocationid, label, isself, statement HTML, notobserved,
-      allownotobserved, justify, required, justification, prompts (prompt, label, person, name, id, text, required,
-      min), hasprompts, errors), errors.
-    * progress, submitlabel.
-    * whoseeswhat - [{text}]: who sees what, from the round's settings (SPEC 23.1).
-    * explainer - null, or {rows: [{name, equalcell, cell}], marks, lines: [{text}], teamgrade, max}: how points become
-      marks (SPEC 23.5, C2).
-    * nominations - null, or {kinds: [{kind, label, name, id, options: [{value, label, selected}], readonly}], errors}.
-    * cards also hold chart (null, or {card, equal, equalpercent, rows: [{key, allocationid, label, points, percent, text}]}),
-      proposes, total, nearequal, tolerance, flat (null, or {name, id, text, required, min}); people also hold evidence
-      ([{questionid, text, person, weight, name, levels: [{level, label, anchor, id, checked}], readonly}]), proposal
-      (points or null), reason (null, or {name, id, text, required}).
-
-    Data attributes required for JS (SPEC 23.3 to 23.5):
-    * data-region="mod_contribution-chart" with data-card, data-total; "mod_contribution-chartsvg",
-      "mod_contribution-charttext"; data-region="mod_contribution-evidence" with data-questionid, data-weight;
-      data-region="mod_contribution-proposal"; data-action="useproposal"; data-region="mod_contribution-reason";
-      data-region="mod_contribution-flat" with data-nearequal; data-region="mod_contribution-nominate".
+    The rating page of a round: chips and next step, due date, penalty warning, anonymity sentence, guidance, one card
+    per team rated (the method's widget per criterion, as tabs when there are criteria, then a comment block per
+    person), and the footer with "Save draft", "Submit" and the progress line. A plain form: it works without scripts;
+    mod_contribution/rate adds the rest.
 
     Example context (json):
     {
@@ -88,20 +43,24 @@
         "roundoutcomes": "Outcomes: CO1: Explain the design",
         "errors": [], "haserrors": false, "readonly": false, "reason": null, "canchange": false, "editing": false,
         "submitted": false, "autosave": true, "widget": "list", "settings": "{}", "justify": "extremes", "justifymin": 30,
-        "notobservedcap": 0,
+        "notobservedcap": 0, "unsavedseconds": 0,
         "selectclass": "form-select",
         "whoseeswhat": [{"text": "Other students never see the ratings you give."},
             {"text": "Your justifications are read by your teachers only."}],
         "explainer": {"rows": [{"name": "Asha", "equalcell": "25 points, factor 1.00, mark 70.0",
-            "cell": "35 points, factor 1.15, mark 80.5"}], "marks": true,
-            "lines": [{"text": "The factor is a share over the mean share."}], "teamgrade": "70.0", "max": "100"},
+            "cell": "35 points, factor 1.15, mark 80.5"}], "equal": true, "marks": true,
+            "lines": [{"text": "The factor is a share over the mean share."}], "teamgrade": "70.0",
+            "links": [{"url": "https://example.com/mod/contribution/help.php?id=2", "text": "What the words mean"}]},
         "nominations": {"kinds": [{"kind": "most", "label": "Who contributed most?", "name": "nominate[most]",
             "id": "nm1", "readonly": false, "options": [{"value": "", "label": "Choose", "selected": true},
             {"value": "5", "label": "Sam Student", "selected": false}, {"value": "0", "label": "I would rather not say",
             "selected": false}]}], "errors": []},
         "cards": [{"key": "g4", "label": "Team 1", "own": true, "selfplacement": false, "help": "Share the points.",
+            "gap": {"text": "Any two people must get points at least 10 apart.",
+                "all": "[{\"people\":2,\"gap\":10,\"text\":\"Any two people must get points at least 10 apart.\"}]"},
             "hastabs": false, "errors": [], "proposes": true, "total": 100, "nearequal": 5, "tolerance": "10.00",
-            "chart": {"card": "g4", "equal": "50.0", "equalpercent": 50, "rows": [{"key": "a12", "allocationid": 12,
+            "widen": "", "chart": {"card": "g4", "equal": "50.0", "equalpercent": 50,
+                "apart": "The highest and lowest must be at least 15 points apart.", "rows": [{"key": "a12", "allocationid": 12,
                 "label": "Sam Student", "points": "60", "percent": 60, "text": "Sam Student: 60 points, 10.0 above an equal share"}]},
             "flat": {"name": "flatreason[g4]", "id": "fl4", "text": "", "required": false, "min": 10},
             "panels": [{"criterionid": 0, "name": "", "description": "", "criterionoutcomes": null, "tabid": "t1",
@@ -120,7 +79,7 @@
         "progress": "0 of 1 people rated.", "submitlabel": "Submit"
     }
 }}
-<div class="mod_contribution-rate" data-region="mod_contribution-rate" data-cmid="{{cmid}}" data-roundid="{{roundid}}" data-widget="{{widget}}" data-settings="{{settings}}" data-justify="{{justify}}" data-justifymin="{{justifymin}}" data-notobservedcap="{{notobservedcap}}" data-autosave="{{#autosave}}1{{/autosave}}{{^autosave}}0{{/autosave}}">
+<div class="mod_contribution-rate" data-region="mod_contribution-rate" data-cmid="{{cmid}}" data-roundid="{{roundid}}" data-widget="{{widget}}" data-settings="{{settings}}" data-justify="{{justify}}" data-justifymin="{{justifymin}}" data-notobservedcap="{{notobservedcap}}" data-autosave="{{#autosave}}1{{/autosave}}{{^autosave}}0{{/autosave}}" data-unsavedseconds="{{unsavedseconds}}">
     <div class="mb-3" data-region="mod_contribution-roundstatus">
         {{> mod_contribution/chips }}
         {{> mod_contribution/next_step }}
@@ -158,33 +117,7 @@
             <ul class="mb-1">{{#whoseeswhat}}<li>{{text}}</li>{{/whoseeswhat}}</ul>
         </div>
     {{/whoseeswhat.0}}
-    {{#explainer}}
-        <details class="card card-body mb-3" data-region="mod_contribution-explainer">
-            <summary class="mod_contribution-bold">{{#str}}explainer_title, mod_contribution{{/str}}</summary>
-            <ul class="mt-2">{{#lines}}<li>{{text}}</li>{{/lines}}</ul>
-            <div class="table-responsive">
-                <table class="table table-sm mb-0">
-                    <caption>{{#str}}explainer_caption, mod_contribution, {{teamgrade}}{{/str}}</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">{{#str}}explainer_person, mod_contribution{{/str}}</th>
-                            <th scope="col">{{#str}}explainer_equalsplit, mod_contribution{{/str}}</th>
-                            <th scope="col">{{#str}}explainer_differentsplit, mod_contribution{{/str}}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {{#rows}}
-                            <tr>
-                                <th scope="row">{{name}}</th>
-                                <td>{{equalcell}}</td>
-                                <td>{{cell}}</td>
-                            </tr>
-                        {{/rows}}
-                    </tbody>
-                </table>
-            </div>
-        </details>
-    {{/explainer}}
+    {{#explainer}}{{> mod_contribution/example_panel}}{{/explainer}}
     {{#roundoutcomes}}<p class="small" data-region="mod_contribution-outcomes">{{roundoutcomes}}</p>{{/roundoutcomes}}
     {{#calibration}}
         <details class="card card-body bg-light mb-3"{{#calibrationopen}} open{{/calibrationopen}}>
@@ -218,6 +151,7 @@
                         {{#own}}<span class="badge bg-info text-white">{{#str}}rate_yourteam, mod_contribution{{/str}}</span>{{/own}}
                     </h3>
                     <p class="small text-muted">{{help}}</p>
+                    {{#gap}}<p class="small" data-region="mod_contribution-gap" data-gaps="{{all}}" aria-live="polite">{{text}}</p>{{/gap}}
                     {{#errors.0}}
                         <div class="alert alert-danger py-2"><ul class="mb-0">{{#errors}}<li>{{message}}</li>{{/errors}}</ul></div>
                     {{/errors.0}}
@@ -240,15 +174,18 @@
                         <div class="mb-2" data-region="mod_contribution-chart" data-card="{{card}}" data-total="{{total}}" data-equalpercent="{{equalpercent}}">
                             <p class="small mb-1">{{#str}}chart_title, mod_contribution, {{equal}}{{/str}}</p>
                             <div data-region="mod_contribution-chartsvg" aria-hidden="true"></div>
-                            <ul class="small mb-0" data-region="mod_contribution-charttext" aria-live="polite">
+                            <ul class="small mb-0" data-region="mod_contribution-charttext">
                                 {{#rows}}<li data-key="{{key}}">{{text}}</li>{{/rows}}
                             </ul>
+                            <div class="mod_contribution-sr-only" data-region="mod_contribution-chartsaid" aria-live="polite"></div>
+                            <p class="small mb-0" data-region="mod_contribution-apart" aria-live="polite">{{apart}}</p>
                         </div>
                     {{/chart}}
                     {{#proposes}}
                         {{^readonly}}
                             <p class="mb-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-action="useproposal" data-card="{{key}}">{{#str}}proposal_use, mod_contribution{{/str}}</button>
                             <span class="small text-muted">{{#str}}proposal_help, mod_contribution{{/str}}</span></p>
+                            <p class="small mb-2" data-region="mod_contribution-widen" aria-live="polite">{{widen}}</p>
                         {{/readonly}}
                     {{/proposes}}
                     {{#flat}}

@@ -30,19 +30,7 @@ use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * A teacher's review of the results (Section 13, owner's decisions D31 and D39): overrides and the
- * record of every change to a result.
- *
- * Three overrides change a person's result, each with a required reason: an adjusted factor (the
- * combined factor F of the activity's result, within the factor limits), one rating left out (a rater's
- * rating of the person in one round; the person's factor in that round is worked out without it), and a
- * set grade (the activity's grade, for example 0 for someone absent at a review). Each is a row of
- * contribution_override: the target, the round (0 for the activity's result), the rater (for a rating
- * left out), the value before and after, the reason, who and when. The override in effect for a target is
- * the row "applied"; an earlier one becomes "superseded", and taking an override away writes a row
- * "removed". The same table records the other steps in the life of a mark: marked as reviewed,
- * adjudicated and reopened (class adjudication). Overrides work until a result is adjudicated (D31); the
- * team's results are worked out again at once, under the activity's lock.
+ * A teacher's review of the results: overrides and the record of every change to a result.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -62,20 +50,19 @@ class overrides {
     /** @var string The adjudicated result was reopened (class adjudication). */
     const REOPEN = 'reopen';
     /**
-     * @var string An entry made on a student's behalf, voided after the student's dispute (SPEC 21.10): roundid is the
-     *     entry's round (0 for a statement); the row of contribution_onbehalf names this override in its overrideid
-     *     (targetref stays empty: the backup maps it as a user). Its effect is the row's state (local\onbehalf\entries),
-     *     not a value of the result, so it is not among TARGETS.
+     * @var string An entry made on a student's behalf, voided after the student's dispute: roundid is the entry's round
+     *     (0 for a statement); the row of contribution_onbehalf names this override in its overrideid (targetref stays
+     *     empty: the backup maps it as a user).
      */
     const VOID = 'voidentry';
     /**
-     * @var string One rater's rating of the person in one round given less weight (SPEC 23.8, 23.9): targetref the rater,
-     *     the value the weight (0.1 to 0.9).
+     * @var string One rater's rating of the person in one round given less weight: targetref the rater, the value the
+     *     weight (0.1 to 0.9).
      */
     const WEIGHT = 'raterweight';
     /**
-     * @var string The person's factor taken from the other teams' reviews (SPEC 23.9): the review weighting at 100 per
-     *     cent for them; the value 1.
+     * @var string The person's factor taken from the other teams' reviews: the review weighting at 100 per cent for
+     *     them; the value 1.
      */
     const REVIEWFACTOR = 'reviewfactor';
 
@@ -87,7 +74,7 @@ class overrides {
     /** @var float The most weight a rating may be given (less than its full weight). */
     const WEIGHT_MAX = 0.9;
 
-    /** @var int The decision (contribution_decision) the rows written now belong to; 0 outside one (SPEC 23.8). */
+    /** @var int The decision (contribution_decision) the rows written now belong to; 0 outside one. */
     public static $decisionid = 0;
     /**
      * @var array|null While a decision writes many rows: the teams to work out again and the people to tell once at the
@@ -101,14 +88,14 @@ class overrides {
     const SUPERSEDED = 'superseded';
     /** @var string The row that took an override away. */
     const REMOVED = 'removed';
-    /** @var string A change proposed, waiting for someone who approves (Section 13.3, M6). */
+    /** @var string A change proposed, waiting for someone who approves. */
     const PROPOSED = 'proposed';
     /** @var string A proposal rejected, with a note. */
     const REJECTED = 'rejected';
     /** @var string A proposal its proposer withdrew. */
     const WITHDRAWN = 'withdrawn';
 
-    /** @var int The shortest reason accepted, in characters (Section 13.3). */
+    /** @var int The shortest reason accepted, in characters. */
     const MINREASON = 20;
 
     /** @var string The final result has an override in effect. */
@@ -155,7 +142,7 @@ class overrides {
     }
 
     /**
-     * The ratings given less weight, for the scores of a round: rateeid => [raterid => weight] (SPEC 23.8).
+     * The ratings given less weight, for the scores of a round: rateeid => [raterid => weight].
      *
      * @param stdClass[] $effective From effective().
      * @param int $roundid The round.
@@ -172,13 +159,14 @@ class overrides {
     }
 
     /**
-     * Gives one rater's rating of a person in one round less weight, or its full weight again (SPEC 23.8, 23.9).
+     * Gives one rater's rating of a person in one round less weight, or its full weight again.
      *
      * @param stdClass $contribution The activity.
      * @param int $userid The person rated.
      * @param int $roundid The round (finished).
      * @param int $raterid The rater, who submitted a rating of the person in the round.
-     * @param float|null $weight From WEIGHT_MIN to WEIGHT_MAX, or null for the full weight again.
+     * @param float|null $weight From WEIGHT_MIN to WEIGHT_MAX, or null for the full weight again, whatever the round's
+     *     state now.
      * @param string $reason Why.
      * @param int $actorid Who.
      * @param int[]|null $allowed The caller's groups when limited to them, or null.
@@ -200,7 +188,9 @@ class overrides {
         if ($weight !== null) {
             self::check_value($contribution, self::WEIGHT, $weight);
         }
-        self::require_rating($contribution, $userid, $roundid, $raterid);
+        if ($weight !== null) {
+            self::require_rating($contribution, $userid, $roundid, $raterid);
+        }
         return self::write($contribution, $userid, self::WEIGHT, $roundid, $raterid, $weight === null ? null : round(
             $weight,
             2
@@ -208,7 +198,7 @@ class overrides {
     }
 
     /**
-     * Takes a person's factor from the other teams' reviews, or from the rounds again (SPEC 23.9).
+     * Takes a person's factor from the other teams' reviews, or from the rounds again.
      *
      * @param stdClass $contribution The activity.
      * @param int $userid The person.
@@ -269,8 +259,8 @@ class overrides {
     }
 
     /**
-     * Starts writing many rows at once (a decision, SPEC 23.8): the teams are worked out again and the people told once,
-     * at flush().
+     * Starts writing many rows at once (a decision): the teams are worked out again and the people told once, at
+     * flush().
      *
      * @return void
      */
@@ -279,8 +269,8 @@ class overrides {
     }
 
     /**
-     * Ends defer(): works the teams out again, marks the results reviewed, sends the grades of released results and tells
-     * their people, once each. The caller holds the activity's lock.
+     * Ends defer(): works the teams out again, marks the results reviewed, sends the grades of released results and
+     * tells their people, once each.
      *
      * @param stdClass $contribution The activity.
      * @param int $actorid Who.
@@ -316,6 +306,25 @@ class overrides {
     }
 
     /**
+     * Ends a change whose rater's data a data request deleted, when the decision that made it is undone: there is no
+     * rating left to count again, so no row takes it away; the change is no longer in effect, a proposal no longer
+     * waits.
+     *
+     * @param stdClass $contribution The activity.
+     * @param stdClass $row The change, in effect or proposed.
+     * @return void
+     */
+    public static function retire(stdClass $contribution, stdClass $row): void {
+        global $DB;
+        $DB->update_record('contribution_override', (object)['id' => $row->id,
+            'status' => $row->status === self::PROPOSED ? self::WITHDRAWN : self::SUPERSEDED]);
+        $final = self::final_result($contribution, (int)$row->userid);
+        if ($final && self::$deferred !== null) {
+            self::$deferred['teams'][(int)$final->groupid] = (int)$final->groupid;
+        }
+    }
+
+    /**
      * The ratings left out, for the scores of a round: rateeid => [raterid => true].
      *
      * @param stdClass[] $effective From effective().
@@ -333,8 +342,25 @@ class overrides {
     }
 
     /**
-     * Why someone's result cannot be overridden now, or null: the person needs an activity result that is
-     * not adjudicated (D31), in a team the caller may see.
+     * Whether a change of a result acts on one rater's ratings in a round that hides its raters from the teachers too:
+     * the difference it makes to the result tells what that rater gave, so it is neither made nor taken back.
+     *
+     * @param stdClass $contribution The activity.
+     * @param string $target One of TARGETS.
+     * @param int $roundid The round.
+     * @return bool
+     */
+    public static function tells_a_rating(stdClass $contribution, string $target, int $roundid): bool {
+        if (!in_array($target, [self::EXCLUDE, self::WEIGHT], true) || !$roundid) {
+            return false;
+        }
+        $round = round_manager::get_round((int)$contribution->id, $roundid);
+        return $round && itemised::guards($round);
+    }
+
+    /**
+     * Why someone's result cannot be overridden now, or null: the person needs an activity result that is not
+     * adjudicated, in a team the caller may see.
      *
      * @param stdClass|null $final The person's final result, or null when there is none.
      * @param int[]|null $allowed The caller's groups when limited to them, or null.
@@ -391,8 +417,8 @@ class overrides {
      * @param int $actorid Who.
      * @param int[]|null $allowed The caller's groups when limited to them, or null.
      * @param bool $propose True to propose the change rather than make it (must_propose()).
-     * @param string|null $expected The person's factor the caller saw (value_text(), '' for none), or null not to check:
-     *     inside the activity's lock the change is refused when the result no longer has it (err_review_changed).
+     * @param string|null $expected The person's factor the caller saw (value_text(), '' for none), or null not to
+     *     check: inside the activity's lock the change is refused when the result no longer has it (err_review_changed).
      * @return stdClass The row written.
      * @throws refused When the factor is outside the limits, the reason too short, or the result cannot change.
      */
@@ -500,7 +526,7 @@ class overrides {
      * @param int $userid The person rated.
      * @param int $roundid The round (finished).
      * @param int $raterid The rater, who submitted a rating of the person in the round.
-     * @param bool $exclude True to leave it out, false to count it again.
+     * @param bool $exclude True to leave it out, false to count it again, whatever the round's state now.
      * @param string $reason Why.
      * @param int $actorid Who.
      * @param int[]|null $allowed The caller's groups when limited to them, or null.
@@ -519,7 +545,9 @@ class overrides {
         ?array $allowed = null,
         bool $propose = false
     ): stdClass {
-        self::require_rating($contribution, $userid, $roundid, $raterid);
+        if ($exclude) {
+            self::require_rating($contribution, $userid, $roundid, $raterid);
+        }
         return self::write(
             $contribution,
             $userid,
@@ -563,10 +591,8 @@ class overrides {
     }
 
     /**
-     * Voids an entry made on a student's behalf after the student's dispute (SPEC 21.10), as a change of results: with a
-     * reason of at least MINREASON characters, recorded as a row with the target VOID, under the activity's lock. As a
-     * proposal (the four-eyes rule, or a teacher who may only propose) it waits for another teacher's approval;
-     * otherwise it takes effect at once (local\onbehalf\entries::apply_void()).
+     * Voids an entry made on a student's behalf after the student's dispute, as a change of results: with a reason of
+     * at least MINREASON characters, recorded as a row with the target VOID, under the activity's lock.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $entry The row of contribution_onbehalf, disputed.
@@ -676,8 +702,8 @@ class overrides {
     }
 
     /**
-     * Whether the four-eyes rule is on (Section 13.3): a change needs someone other than its proposer to approve it,
-     * so a teacher who may approve changes proposes their own too. Off by default, as changes worked from M4.1.
+     * Whether the four-eyes rule is on: a change needs someone other than its proposer to approve it, so a teacher who
+     * may approve changes proposes their own too.
      *
      * @return bool
      */
@@ -714,8 +740,7 @@ class overrides {
 
     /**
      * The proposals waiting in an activity, among the people whose results a teacher sees (the review list's entry and
-     * its list, Section 13.5): each with the person's activity result, oldest first. A proposal for someone without an
-     * activity result now (they left the teams) is not listed: it changes nothing and cannot be approved.
+     * its list): each with the person's activity result, oldest first.
      *
      * @param stdClass $contribution The activity.
      * @param int[]|null $allowed The teacher's groups when limited to them, or null.
@@ -739,7 +764,7 @@ class overrides {
             0,
             $limit
         );
-        // A void of an entry made on a student's behalf waits too, whether or not the student has a result (SPEC 21.10).
+        // A void of an entry made on a student's behalf waits too, whether or not the student has a result.
         $voids = self::waiting_voids($contribution, $allowed);
         if (!$voids) {
             return $rows;
@@ -796,7 +821,7 @@ class overrides {
 
     /**
      * Whether a waiting proposal still finds the result it was made against: the value it replaces is the "before" it
-     * recorded. Otherwise it cannot be approved as it stands (Section 13.3: the approver sees the before and after).
+     * recorded.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $proposal The proposal.
@@ -856,9 +881,7 @@ class overrides {
 
     /**
      * Approves a proposal: the change takes effect as if made now, recorded with its proposer and its approver; under
-     * the four-eyes rule the proposer cannot approve it. The proposal is read again inside the activity's lock, so two
-     * decisions at once never both apply (the review's finding 5), and it is refused when the result no longer has the
-     * value the proposal replaces (finding 6): the approver then looks again, and the proposal is rejected or withdrawn.
+     * the four-eyes rule the proposer cannot approve it.
      *
      * @param stdClass $contribution The activity.
      * @param int $overrideid The proposal.
@@ -914,8 +937,9 @@ class overrides {
     }
 
     /**
-     * The body of approve() for a void (inside the activity's lock): the proposal must still find its entry disputed and
-     * waiting for it, and the student in the approver's groups; it becomes the row in effect and the void takes effect.
+     * The body of approve() for a void (inside the activity's lock): the proposal must still find its entry disputed
+     * and waiting for it, and the student in the approver's groups; it becomes the row in effect and the void takes
+     * effect.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $proposal The proposal, read inside the lock.
@@ -981,8 +1005,8 @@ class overrides {
     }
 
     /**
-     * Withdraws a proposal a decision made, when the decision is undone (SPEC 23.8, R1-2): recorded under whoever undoes
-     * the decision, with their note, whoever proposed it.
+     * Withdraws a proposal a decision made, when the decision is undone: recorded under whoever undoes the decision,
+     * with their note, whoever proposed it.
      *
      * @param stdClass $contribution The activity.
      * @param int $overrideid The proposal, one of the decision's.
@@ -1003,9 +1027,8 @@ class overrides {
     }
 
     /**
-     * Rejects or withdraws a proposal, inside the activity's lock with the proposal read again (the review's finding 5):
-     * a proposal approved meanwhile is not rejected afterwards. Closing a proposal changes no result, so it works on an
-     * adjudicated result too and never leaves a proposal stranded (finding 4); the teacher's groups still apply.
+     * Rejects or withdraws a proposal, inside the activity's lock with the proposal read again (the review's finding
+     * 5): a proposal approved meanwhile is not rejected afterwards.
      *
      * @param stdClass $contribution The activity.
      * @param int $overrideid The proposal.
@@ -1044,7 +1067,7 @@ class overrides {
                 throw new refused('err_proposal_notyours');
             }
             if ($proposal->target === self::VOID) {
-                // A void's student is checked by their teams: they may have no result (SPEC 21.10).
+                // A void's student is checked by their teams: they may have no result.
                 $entry = self::void_entry_of($contribution, $proposal);
                 $inside = $entry && \mod_contribution\local\onbehalf\entries::in_groups($contribution, $entry, $allowed);
                 if ($allowed !== null && !$inside) {
@@ -1078,9 +1101,9 @@ class overrides {
     }
 
     /**
-     * Writes an override (or takes one away: value null), supersedes the earlier one, works the team's
-     * results out again, marks the result reviewed when it is not released, logs the event and, when the
-     * result was already released, tells the person in plain words.
+     * Writes an override (or takes one away: value null), supersedes the earlier one, works the team's results out
+     * again, marks the result reviewed when it is not released, logs the event and, when the result was already
+     * released, tells the person in plain words.
      *
      * @param stdClass $contribution The activity.
      * @param int $userid The person.
@@ -1091,7 +1114,7 @@ class overrides {
      * @param string $reason Why.
      * @param int $actorid Who.
      * @param int[]|null $allowed The caller's groups when limited to them, or null.
-     * @param bool $propose True to record a proposal only (Section 13.3): nothing changes until it is approved.
+     * @param bool $propose True to record a proposal only: nothing changes until it is approved.
      * @param string|null $expected The person's factor or grade the caller saw (value_text(), '' for none), or null not
      *     to check (FACTOR and GRADE only).
      * @return stdClass The row written.
@@ -1137,8 +1160,8 @@ class overrides {
 
     /**
      * The body of write() and approve(), run inside the activity's lock: the result read again, the checks, then a
-     * proposal recorded, or the change made (the earlier override superseded, the team's results worked out again,
-     * the result marked reviewed when it is not released, the gradebook and the person told after a release, the event).
+     * proposal recorded, or the change made (the earlier override superseded, the team's results worked out again, the
+     * result marked reviewed when it is not released, the gradebook and the person told after a release, the event).
      *
      * @param stdClass $contribution The activity.
      * @param int $userid The person.
@@ -1150,7 +1173,8 @@ class overrides {
      * @param int $actorid Who.
      * @param int[]|null $allowed The caller's groups when limited to them, or null.
      * @param bool $propose True to record a proposal only.
-     * @param stdClass|null $proposal The proposal being approved (read inside the lock), which becomes the row in effect.
+     * @param stdClass|null $proposal The proposal being approved (read inside the lock), which becomes the row in
+     *     effect.
      * @param string|null $expected The factor or grade the caller saw, or null not to check.
      * @param string $note The approver's note ('' for none).
      * @return stdClass The row written.
@@ -1178,8 +1202,12 @@ class overrides {
         if ($error = self::refusal($final, $allowed)) {
             throw new refused($error);
         }
-        // The result as the caller saw it (an appeal's decision form, the review's findings 1): a change made meanwhile is
-        // never undone silently.
+        // One rater's ratings left out, weighed or counted again: the change would tell what a hidden rater gave.
+        if (self::tells_a_rating($contribution, $target, $roundid)) {
+            throw new refused('err_review_onerater');
+        }
+        // The result as the caller saw it (an appeal's decision form, the review's findings 1): a change made meanwhile
+        // is never undone silently.
         if (
             $expected !== null && in_array($target, [self::FACTOR, self::GRADE], true)
                 && !self::same_value(self::calculated_value($final, $target), $expected)
@@ -1225,7 +1253,7 @@ class overrides {
         } else {
             $row->id = $DB->insert_record('contribution_override', $row);
         }
-        // A rating of a cross-team round compared across the class moves other teams' review marks too (G2-11).
+        // A rating of a cross-team round compared across the class moves other teams' review marks too.
         $everyone = $roundid && in_array($target, [self::EXCLUDE, self::WEIGHT], true)
             && review_mark::reaches_other_teams($contribution, round_manager::get_round((int)$contribution->id, $roundid));
         if (self::$deferred !== null) {
@@ -1237,8 +1265,8 @@ class overrides {
             result_overridden::create_from_row($row, round_manager::get_context($contribution))->trigger();
             return $row;
         }
-        // The team's results (every team's, when the change reaches them) are worked out again now, so the page shows the
-        // change at once.
+        // The team's results (every team's, when the change reaches them) are worked out again now, so the page shows
+        // the change at once.
         $done = engine::calculate($contribution, true, $actorid, $everyone ? null : [(int)$final->groupid]);
         $after = self::final_result($contribution, $userid);
         if ($after && $after->state === result_store::CALCULATED) {
@@ -1255,8 +1283,8 @@ class overrides {
     }
 
     /**
-     * The people of other teams whose released result a change worked out again (a class pool of review marks, G2-11):
-     * their grades sent to the gradebook and each told that the result was worked out again.
+     * The people of other teams whose released result a change worked out again (a class pool of review marks): their
+     * grades sent to the gradebook and each told that the result was worked out again.
      *
      * @param stdClass $contribution The activity.
      * @param int[] $changed The people whose released result changed.
@@ -1295,8 +1323,8 @@ class overrides {
     }
 
     /**
-     * The value a target had from the calculation, as text for the record: the factor or grade of the
-     * final result, or "0" for a rating that was counted.
+     * The value a target had from the calculation, as text for the record: the factor or grade of the final result, or
+     * "0" for a rating that was counted.
      *
      * @param stdClass $final The final result.
      * @param string $target The target.
@@ -1325,8 +1353,8 @@ class overrides {
     }
 
     /**
-     * Marks results as reviewed: one person's, or every calculated result the caller may see (a teacher
-     * looked at the result and its flags and accepts it as it is). Only results not yet released.
+     * Marks results as reviewed: one person's, or every calculated result the caller may see (a teacher looked at the
+     * result and its flags and accepts it as it is).
      *
      * @param stdClass $contribution The activity.
      * @param int $userid The person, or 0 for every calculated result.
@@ -1378,8 +1406,7 @@ class overrides {
     /**
      * The record of a person's result, newest first by the time each row took effect (when it was decided, or made
      * while it waits): every override, its removal, the proposals and what became of them, and the steps of the mark's
-     * life (reviewed, adjudicated, reopened). An approved proposal sits where it took effect, not where it was proposed
-     * (the review's finding 7).
+     * life (reviewed, adjudicated, reopened).
      *
      * @param stdClass $contribution The activity.
      * @param int $userid The person.
@@ -1431,9 +1458,8 @@ class overrides {
      * @param stdClass $row The row.
      * @param stdClass $contribution The activity.
      * @param context_module $context The activity's context.
-     * @param bool $withrater True to say which rating was left out (staff): the rater's name, or in a round
-     *     anonymous to everyone their number ("Rater 2"), whatever the caller asks (audit item #11); never for the
-     *     person rated.
+     * @param bool $withrater True to say which rating was left out (staff): the rater's name, or in a round anonymous
+     *     to everyone their number ("Rater 2"), whatever the caller asks; never for the person rated.
      * @return string
      */
     public static function describe(stdClass $row, stdClass $contribution, context_module $context, bool $withrater): string {
@@ -1457,7 +1483,7 @@ class overrides {
                 $key = 'review_did_exclude' . ($row->newvalue === null ? '_include' : '') . ($withrater ? '_staff' : '');
                 return get_string($key, 'mod_contribution', $a);
             case self::WEIGHT:
-                // Less weight for one rating (SPEC 23.8): said as the exclusion is, with the weight.
+                // Less weight for one rating: said as the exclusion is, with the weight.
                 $round = $DB->get_record('contribution_round', ['id' => $row->roundid]);
                 $a = (object)['round' => $round ? format_string((string)$round->name, true, ['context' => $context]) : '-',
                     'rater' => '', 'weight' => $number($row->newvalue)];
@@ -1469,7 +1495,7 @@ class overrides {
             case self::REVIEWFACTOR:
                 return get_string('review_did_reviewfactor' . ($row->newvalue === null ? '_removed' : ''), 'mod_contribution');
             case self::VOID:
-                // The entry made on the student's behalf (SPEC 21.10): the ratings of a round, or the statement (round 0).
+                // The entry made on the student's behalf: the ratings of a round, or the statement (round 0).
                 $what = \mod_contribution\local\onbehalf\entries::what_text((object)['roundid' => (int)$row->roundid,
                     'kind' => (int)$row->roundid ? \mod_contribution\local\onbehalf\entries::RATING
                         : \mod_contribution\local\onbehalf\entries::STATEMENT], $context);

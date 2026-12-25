@@ -17,10 +17,9 @@
 namespace mod_contribution\event;
 
 /**
- * A script of the plugin ran from the command line (SPEC 21.4), after its operator was authorised: "other" holds the
- * command, the action, the operator (operatorid), the user it acted as (asuserid), the system account and host it ran
- * under, the outcome (done, or the refusal's error code) and, for an entry on a student's behalf, the reason. When the
- * operator acted as someone else, the log's user is that person and its real user the operator (core's "log in as").
+ * A script of the plugin ran from the command line, after its operator was authorised: "other" holds the command, the
+ * action, the operator (operatorid), the user it acted as (asuserid), the system account and host it ran under, the
+ * outcome (done, or the refusal's error code) and, for an entry on a student's behalf, the reason.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

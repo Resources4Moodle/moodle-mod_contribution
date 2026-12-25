@@ -19,14 +19,7 @@ namespace mod_contribution\local\calculation;
 use stdClass;
 
 /**
- * The stored results (contribution_result, Section 4): per person, per round, per criterion and final.
- *
- * Writing is idempotent: a row is written only when something in it changed, so the same calculation
- * twice leaves the table as it was, times included. Rows of people or rounds the calculation no longer
- * produces are removed. A result's state follows the life of a mark (owner's decision D31): calculated,
- * reviewed (a teacher accepted it; a calculation that changes it takes the mark away), released,
- * adjudicated. An adjudicated row is frozen: a calculation never rewrites or removes it, and keeps what
- * it would give in "pending" when that differs, for the review page's notice.
+ * The stored results (contribution_result): per person, per round, per criterion and final.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -39,7 +32,7 @@ class result_store {
     const REVIEWED = 'reviewed';
     /** @var string Released: students see it and its grade is in the gradebook. */
     const RELEASED = 'released';
-    /** @var string Released and made final: frozen, the grade locked in the gradebook (D31). */
+    /** @var string Released and made final: frozen, the grade locked in the gradebook. */
     const ADJUDICATED = 'adjudicated';
 
     /** @var string[] The states, in the order of a mark's life. */
@@ -61,8 +54,7 @@ class result_store {
         'totalpenalty', 'factorcap', 'teamgrade', 'rawgrade', 'grade'];
 
     /**
-     * Writes the results of some people: each row {roundid, criterionid, userid, and the FIELDS}. Rows of
-     * these people that are not given are removed.
+     * Writes the results of some people: each row {roundid, criterionid, userid, and the FIELDS}.
      *
      * @param stdClass $contribution The activity.
      * @param int[] $userids The people whose results these are.
@@ -70,7 +62,7 @@ class result_store {
      * @param int $actorid Who calculated (0 for a task).
      * @param int|null $now The time.
      * @param int[]|null $changed Filled with the people whose released result changed: its factor, grade before
-     *     penalties or grade (for the notice "Changes to your results", DECISIONS M5.1-02).
+     *     penalties or grade (for the notice "Changes to your results").
      * @return int[] The ids of the rows kept.
      */
     public static function save(
@@ -104,6 +96,9 @@ class result_store {
             foreach (['nraters', 'groupid', 'isfinal'] as $field) {
                 $record->$field = (int)$record->$field;
             }
+            // The raters who really submitted are written beside the values and never compared with them: filling them
+            // in for a result stored before release 1.0.5 is no change of the result.
+            $record->nreal = isset($row->nreal) ? (int)$row->nreal : null;
             foreach (['latepenalty', 'missedpenalty', 'qualitypenalty', 'deppenalty', 'totalpenalty'] as $field) {
                 $record->$field = (float)($record->$field ?? 0);
             }
@@ -111,7 +106,7 @@ class result_store {
             $old = $existing[$key] ?? null;
             unset($existing[$key]);
             if ($old && $old->state === self::ADJUDICATED) {
-                // Frozen (D31): the stored values stay; what the calculation gives is kept apart when it differs.
+                // Frozen: the stored values stay; what the calculation gives is kept apart when it differs.
                 $pending = self::pending($old, $record);
                 if ($pending !== ($old->pending ?? null)) {
                     $DB->set_field('contribution_result', 'pending', $pending, ['id' => $old->id]);
@@ -127,7 +122,8 @@ class result_store {
                 }
             }
             if ($old && $old->flags !== null) {
-                // The gradebook's flags (a locked or overridden grade) are set by the gradebook, not by the calculation.
+                // The gradebook's flags (a locked or overridden grade) are set by the gradebook, not by the
+                // calculation.
                 $ownflags = array_filter(explode(',', (string)$old->flags), fn($f) => str_starts_with($f, 'gradebook_'));
                 $merged = array_values(array_unique(array_merge(array_filter(explode(',', (string)$record->flags)), $ownflags)));
                 $record->flags = $merged ? implode(',', $merged) : null;
@@ -135,6 +131,9 @@ class result_store {
             // What was kept apart while a result was frozen goes once it is reopened and written again.
             $record->pending = null;
             if ($old && self::same($old, $record) && ($old->pending ?? null) === null) {
+                if ($record->nreal !== null && (string)($old->nreal ?? '') !== (string)$record->nreal) {
+                    $DB->set_field('contribution_result', 'nreal', $record->nreal, ['id' => $old->id]);
+                }
                 $kept[] = (int)$old->id;
                 continue;
             }
@@ -142,7 +141,7 @@ class result_store {
                 $old && !$record->roundid && !$record->criterionid && $old->state === self::RELEASED
                     && $record->state === self::RELEASED && self::pending($old, $record) !== null
             ) {
-                // A released result worked out again to other values: the student is told (M5.1-02).
+                // A released result worked out again to other values: the student is told.
                 $changed[] = (int)$record->userid;
             }
             $record->timecalculated = $now;
@@ -157,14 +156,14 @@ class result_store {
                 $record->id = (int)$DB->insert_record('contribution_result', $record);
                 $kept[] = $record->id;
             }
-            // A participation penalty on the activity's result, new or changed, is logged (Section 18.2, M7-09).
+            // A participation penalty on the activity's result, new or changed, is logged.
             $before = $old ? (float)$old->totalpenalty : 0.0;
             if (!$record->roundid && !$record->criterionid && abs((float)$record->totalpenalty - $before) > 0.000005) {
                 $context = $context ?? \mod_contribution\local\round\round_manager::get_context($contribution);
                 \mod_contribution\event\penalty_applied::create_from_result($record, $context, $before)->trigger();
             }
         }
-        // Rows the calculation no longer gives go, unless they are adjudicated (frozen, D31).
+        // Rows the calculation no longer gives go, unless they are adjudicated (frozen).
         $gone = array_filter($existing, fn($row) => $row->state !== self::ADJUDICATED);
         foreach ($existing as $row) {
             if ($row->state === self::ADJUDICATED) {
@@ -178,8 +177,8 @@ class result_store {
     }
 
     /**
-     * What a calculation gives for a frozen row, as JSON, when it differs from the stored values; null
-     * when it is the same.
+     * What a calculation gives for a frozen row, as JSON, when it differs from the stored values; null when it is the
+     * same.
      *
      * @param stdClass $old The stored (adjudicated) row.
      * @param stdClass $new The values the calculation gives.
@@ -200,8 +199,7 @@ class result_store {
     }
 
     /**
-     * Removes an activity's results that are not among some rows kept (people no longer in any team or
-     * round).
+     * Removes an activity's results that are not among some rows kept (people no longer in any team or round).
      *
      * @param stdClass $contribution The activity.
      * @param int[] $keep The ids of the rows to keep.
@@ -210,7 +208,7 @@ class result_store {
     public static function remove_others(stdClass $contribution, array $keep): int {
         global $DB;
         $keep = array_flip(array_map('intval', $keep));
-        // Adjudicated rows are frozen (D31): they stay even when the calculation no longer gives them.
+        // Adjudicated rows are frozen: they stay even when the calculation no longer gives them.
         $stored = $DB->get_fieldset_select(
             'contribution_result',
             'id',
@@ -277,8 +275,8 @@ class result_store {
     }
 
     /**
-     * Sets the state of an activity's results: of one round (its rows, criteria included), or of the
-     * final results (round 0).
+     * Sets the state of an activity's results: of one round (its rows, criteria included), or of the final results
+     * (round 0).
      *
      * @param stdClass $contribution The activity.
      * @param int $roundid The round, or 0 for the final results.
@@ -289,7 +287,7 @@ class result_store {
     public static function set_state(stdClass $contribution, int $roundid, string $state, ?int $now = null): void {
         global $DB;
         $now = $now ?? time();
-        // Adjudicated rows are frozen (D31): their state and release time stay.
+        // Adjudicated rows are frozen: their state and release time stay.
         $params = ['contributionid' => $contribution->id, 'roundid' => $roundid, 'adjudicated' => self::ADJUDICATED];
         $where = 'contributionid = :contributionid AND roundid = :roundid AND state <> :adjudicated';
         if ($state === self::RELEASED) {

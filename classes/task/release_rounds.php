@@ -19,9 +19,8 @@ namespace mod_contribution\task;
 use mod_contribution\local\calculation\release;
 
 /**
- * Releases the rounds whose release date has come, in activities that release results round by round
- * (Section 12.3, the per-round release date), and what the final release date asks once it has passed
- * (DECISIONS M5.1-01: the activity's final release, or every closed round). Every 15 minutes.
+ * Releases the rounds whose release date has come, in activities that release results round by round (the per-round
+ * release date), and what the final release date asks once it has passed (or every closed round).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

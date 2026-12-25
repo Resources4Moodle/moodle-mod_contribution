@@ -19,12 +19,7 @@ namespace mod_contribution\local\participation;
 use stdClass;
 
 /**
- * Participation policy presets (Section 9.2) and the stricter lead policy (Section 9.6).
- *
- * A preset is a set of values for a round's participation fields. Choosing a preset on the activity
- * copies its values into every round; editing any of them in a round makes the activity's policy
- * Custom. The shipped values are constants; a site administrator can change each preset's values in the
- * site settings (Section 9.2). The penalties, gates and checks that use them are local\participation's.
+ * Participation policy presets and the stricter lead policy.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -33,7 +28,7 @@ use stdClass;
 class policy {
     /** @var string The gentle preset. */
     const GENTLE = 'gentle';
-    /** @var string The standard preset, the default for new activities (D6). */
+    /** @var string The standard preset, the default for new activities. */
     const STANDARD = 'standard';
     /** @var string The strict preset. */
     const STRICT = 'strict';
@@ -53,7 +48,7 @@ class policy {
         'qualitymode', 'qualitypenalty', 'minraters', 'minraterspct', 'fallback', 'capfactor', 'capfactorlate',
     ];
 
-    /** @var array[] Preset values, Section 9.2, as shipped; a site administrator can change them (site settings). */
+    /** @var array[] Preset values, as shipped; a site administrator can change them (site settings). */
     const PRESETS = [
         self::GENTLE => [
             'gates' => self::GATE_FEEDBACK,
@@ -88,7 +83,7 @@ class policy {
     const CHOICES = ['latetype' => 'LATETYPES', 'missedtype' => 'MISSEDTYPES', 'qualitymode' => 'QUALITYMODES',
         'fallback' => 'FALLBACKS'];
 
-    /** @var array Lead policy defaults (Section 9.6), stored as JSON in contribution_round.leadpolicy. */
+    /** @var array Lead policy defaults, stored as JSON in contribution_round.leadpolicy. */
     const LEAD_DEFAULTS = [
         'missedmultiplier' => 2,
         'latemultiplier' => 2,
@@ -101,10 +96,9 @@ class policy {
     ];
 
     /**
-     * @var array The limits [lowest, highest] of the lead policy's numbers (audit item #49): a lead's penalty multipliers
-     *     go from 0 (no penalty for the lead) to 10, since a penalty remains the teacher's decision (the owner's answer,
-     *     DECISIONS M5.1-10); a lead's minimum justification is never shorter than a member's, and the extra reminder
-     *     comes at most 30 days before the due date.
+     * @var array The limits [lowest, highest] of the lead policy's numbers: a lead's penalty multipliers go from 0 (no
+     *     penalty for the lead) to 10, since a penalty remains the teacher's decision; a lead's minimum justification is
+     *     never shorter than a member's, and the extra reminder comes at most 30 days before the due date.
      */
     const LEAD_LIMITS = [
         'missedmultiplier' => [0, 10],
@@ -114,8 +108,8 @@ class policy {
     ];
 
     /**
-     * @var string[] The lead policy's numbers with a site default (DECISIONS M5.1-10): the setting lead_<key>, with
-     *     "Locked" and "Advanced" flags as the round's own fields have them.
+     * @var string[] The lead policy's numbers with a site default: the setting lead_<key>, with "Locked" and "Advanced"
+     *     flags as the round's own fields have them.
      */
     const LEAD_SITE_DEFAULTS = ['missedmultiplier', 'latemultiplier'];
 
@@ -154,8 +148,8 @@ class policy {
     }
 
     /**
-     * A lead policy with the values the site locks put in, for a round not yet opened (as round_settings::locked_values()
-     * for the round's own fields).
+     * A lead policy with the values the site locks put in, for a round not yet opened (as
+     * round_settings:locked_values() for the round's own fields).
      *
      * @param string|array|null $policy The policy: JSON, an array of settings, or null for the defaults.
      * @return string JSON.
@@ -172,8 +166,8 @@ class policy {
     }
 
     /**
-     * The problems of a lead policy as it would be stored: each number within LEAD_LIMITS, and the lead's
-     * minimum justification (the round's minimum times the multiplier) no longer than a text may be.
+     * The problems of a lead policy as it would be stored: each number within LEAD_LIMITS, and the lead's minimum
+     * justification (the round's minimum times the multiplier) no longer than a text may be.
      *
      * @param array $lead The policy, keys of LEAD_DEFAULTS.
      * @param int $justifymin The round's minimum justification length.
@@ -196,8 +190,7 @@ class policy {
     }
 
     /**
-     * The participation values of a preset; Custom (or anything unknown) gives the Standard values. A site value
-     * outside the round's limits (round_settings::LIMITS) is not used: the shipped value stays (audit item #46).
+     * The participation values of a preset; Custom (or anything unknown) gives the Standard values.
      *
      * @param string $preset gentle, standard, strict or custom.
      * @return array Field => value.
@@ -205,7 +198,7 @@ class policy {
     public static function values(string $preset): array {
         $preset = isset(self::PRESETS[$preset]) ? $preset : self::STANDARD;
         $values = self::PRESETS[$preset];
-        // The site's values for the preset (Section 9.2: "Admins can change the preset values in site settings").
+        // The site's values for the preset.
         $config = get_config('mod_contribution');
         foreach ($values as $field => $shipped) {
             $name = self::setting_name($preset, $field);
@@ -233,7 +226,7 @@ class policy {
                     || ($field === 'gates' && ((int)$value < 0 || (int)$value > 7))
                     || ($field === 'capfactorlate' && !in_array((int)$value, [0, 1], true))
             ) {
-                // A value no round could be saved with: the shipped value stays (audit item #46).
+                // A value no round could be saved with: the shipped value stays.
                 continue;
             } else if (is_numeric($value) && abs((float)$value - (float)$shipped) > 0.0000001) {
                 // A value changed by the site; one equal to the shipped value keeps the shipped value and its type.

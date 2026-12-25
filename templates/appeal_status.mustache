@@ -19,25 +19,10 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    A student's appeals (Section 13.4), for the results page and the appeals page: until when they may appeal and the
-    button to do it, or the date the days for appeals ended; then each appeal, the newest first, with its status in
-    words (the badge's colour is never the only sign), the text and file, the response and whether an upheld appeal
-    changed the result (the figures are on the results page, under its gates).
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * none
-
-    Context variables required for this template:
-    * show - Whether there is anything to show.
-    * canappeal, appealurl - Whether the student may appeal now, and the form.
-    * window - Until when they may appeal, as a sentence ('' when not).
-    * waitingnote - That an appeal of theirs waits for a decision ('' when not).
-    * ended - The date the days for appeals ended, as a sentence ('' when not).
-    * appeals, hasappeals - id, sent, status, statuskey, badgeclass, explain, texthtml, file ({name, url} or null),
-      responsehtml, hasresponse, decidedon, by, change: each appeal (the html escaped).
+    A student's appeals, for the results page and the appeals page: until when they may appeal and the button to do it,
+    or the date the days for appeals ended; then each appeal, the newest first, with its status in words (the badge's
+    colour is never the only sign), the text and file, the response and whether an upheld appeal changed the result (the
+    figures are on the results page, under its gates).
 
     Example context (json):
     {

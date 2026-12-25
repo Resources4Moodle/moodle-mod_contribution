@@ -19,23 +19,11 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    The integrity flags of the teams the teacher sees (Section 11, M6-D3), as clusters of linked students (SPEC 23.8): each
-    cluster a card with its members, the checks and rounds that link them, its severity, the evidence of who gave whom
-    what against the other raters, and its flags; filters, an order and a page of clusters at a time; checkboxes on the
-    flags and the clusters, "Select every flag that matches the filter", and one decision for the selection; the recent
-    decisions, each with "Undo".
-
-    Context variables required for this template:
-    * cmid, sesskey, actionurl - The page and its forms.
-    * filters - status, roundid, checktype, groupid, severity, minsize, sort: each a list of {value, label, selected}.
-    * filtervalues - [{name, value}]: the filters in force, carried with a decision.
-    * clusters, hasflags - clusterid, id, severity, severityclass, heading, checks, rounds, members ({name, url}),
-      heatmaps ({round, people ({name}), rows ({name, cells ({text, class})})}), flags (flagid, round, team, check,
-      severity, severityclass, found, people (name, url or null), open, state, history ({text}), hashistory, dismissurl,
-      excludeurl, messageurl, matrixurl (each or null), matrixlabel).
-    * kinds - [{value, label}]: the decisions the teacher may make; matchingtext.
-    * opentext, totaltext, paging - How many flags are open; how many clusters are shown; the paging bar (HTML).
-    * decisions - [{text, undourl (or null)}].
+    The integrity flags of the teams the teacher sees, as clusters of linked students: each cluster a card with its
+    members, the checks and rounds that link them, its severity, the evidence of who gave whom what against the other
+    raters, and its flags; filters, an order and a page of clusters at a time; checkboxes on the flags and the clusters,
+    "Select every flag that matches the filter", and one decision for the selection; the recent decisions, each with
+    "Undo".
 
     Example context (json):
     {
@@ -56,15 +44,18 @@
             "flags": [{"flagid": 11, "round": "Week 2", "team": "Team Red", "check": "Favour",
                 "severity": "High", "severityclass": "danger",
                 "found": "Sam and Sue rated each other far above how the other raters rated them.",
+                "lines": [{"text": "Sam, asked why everyone got (nearly) the same: \"We split every task.\""}],
                 "people": [{"name": "Sam Student", "url": "https://example.com/"}], "open": true, "state": "Open",
                 "history": [], "hashistory": false,
                 "dismissurl": "https://example.com/", "excludeurl": null, "messageurl": "https://example.com/",
                 "matrixurl": null, "matrixlabel": "See the allocation of Team Red"}]}],
         "hasflags": true,
         "kinds": [{"value": "dismiss", "label": "Dismiss with a note"}],
+        "weighs": true,
         "matchingtext": "Select every flag that matches the filter (2 flags)",
         "opentext": "Open: 1",
         "totaltext": "Showing 1 of 1 clusters",
+        "waits": [{"text": "Week 3: the checks run once the round has closed for everyone."}],
         "paging": "",
         "decisions": [{"text": "Terry Teacher dismissed 2 flags on 1 December 2026.", "undourl": "https://example.com/"}]
     }
@@ -119,6 +110,7 @@
         </div>
     </form>
     <p class="text-muted">{{opentext}} {{totaltext}}</p>
+    {{#waits}}<p class="alert alert-info" data-region="mod_contribution-flagswait">{{text}}</p>{{/waits}}
     {{^hasflags}}
         <p>{{#str}}flags_none, mod_contribution{{/str}}</p>
     {{/hasflags}}
@@ -141,6 +133,7 @@
                         {{#kinds}}<option value="{{value}}">{{label}}</option>{{/kinds}}
                     </select>
                 </div>
+                {{#weighs}}
                 <div class="me-2 mb-2">
                     <label for="mod_contribution-decisionweight" class="d-block">{{#str}}decision_weight, mod_contribution{{/str}}</label>
                     <input type="number" class="form-control" name="weight" id="mod_contribution-decisionweight" value="0.5" min="0.1" max="0.9" step="0.1">
@@ -149,6 +142,7 @@
                     <input class="form-check-input" type="checkbox" name="propose" value="1" id="mod_contribution-decisionpropose">
                     <label class="form-check-label" for="mod_contribution-decisionpropose">{{#str}}decision_propose, mod_contribution{{/str}}</label>
                 </div>
+                {{/weighs}}
             </div>
             <label for="mod_contribution-decisionnote">{{#str}}decision_note, mod_contribution{{/str}}</label>
             <textarea class="form-control mb-2" rows="2" name="note" id="mod_contribution-decisionnote"></textarea>
@@ -165,9 +159,11 @@
                         <label class="form-check-label" for="{{id}}-all">{{#str}}cluster_select, mod_contribution{{/str}}</label>
                     </div>
                     <p class="mb-1 small">{{#str}}cluster_checks, mod_contribution, {{checks}}{{/str}} {{#str}}cluster_rounds, mod_contribution, {{rounds}}{{/str}}</p>
+                    {{#members.0}}
                     <p class="mb-2">{{#str}}cluster_members, mod_contribution{{/str}}
                         {{#members}}<span class="me-2">{{#url}}<a href="{{url}}">{{name}}</a>{{/url}}{{^url}}{{name}}{{/url}}</span>{{/members}}
                     </p>
+                    {{/members.0}}
                     {{#heatmaps}}
                         <div class="table-responsive mb-2">
                             <table class="table table-sm table-bordered mb-0" data-region="mod_contribution-heatmap">
@@ -201,7 +197,7 @@
                                         <td>{{round}}</td>
                                         <td>{{team}}</td>
                                         <td>{{check}} <span class="badge bg-{{severityclass}} badge-{{severityclass}}">{{severity}}</span></td>
-                                        <td>{{found}}</td>
+                                        <td>{{found}}{{#lines}}<div class="small mt-1" data-region="mod_contribution-raterline">{{text}}</div>{{/lines}}</td>
                                         <td>{{#people}}<div>{{#url}}<a href="{{url}}">{{name}}</a>{{/url}}{{^url}}{{name}}{{/url}}</div>{{/people}}</td>
                                         <td>
                                             {{state}}

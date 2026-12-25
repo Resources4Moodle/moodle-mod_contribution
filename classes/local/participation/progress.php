@@ -24,24 +24,8 @@ use mod_contribution\local\rules\membership;
 use stdClass;
 
 /**
- * A round's progress at a glance (the owner's look of 29 Nov 2026, OL-3; DECISIONS M5.2-01 to M5.2-04): each pair's
- * status as a mark, shown by colour and by shape, never by colour alone, and the number of raters with each mark,
- * with the teams whose team grades have come from a linked activity.
- *
- * A pair's mark is its rater's effective status (status::for_round(): approved excusals, the person's own dates and
- * dependency blocks included), so every pair of a rater has the same mark:
- *
- * | mark | rater's status | shown as |
- * |---|---|---|
- * | submitted | submitted, late, or low quality that only takes off a partial penalty | green check |
- * | draft | draft saved | amber pencil |
- * | notstarted | nothing saved, still time | grey empty circle |
- * | excused | an approved excusal (also when they had submitted) | blue E |
- * | missed | not submitted by their own cut-off, or low quality that the round treats as missed | red cross |
- * | notrequired | blocked by a dependency, no required pairs, or no longer active in the round | grey slashed circle |
- *
- * The marks are one table (MARKS): the glyphs and the CSS classes that colour them (styles.css) change in one place;
- * the excused letter is a language string, so it can follow the language.
+ * A round's progress at a glance: each pair's status as a mark, shown by colour and by shape, never by colour alone,
+ * and the number of raters with each mark, with the teams whose team grades have come from a linked activity.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -80,7 +64,7 @@ class progress {
     /**
      * The mark of a rater's effective status.
      *
-     * @param string $status The effective status (status::for_round()).
+     * @param string $status The effective status (status:for_round()).
      * @param stdClass $round The round (its quality mode).
      * @return string One of the MARKS keys.
      */
@@ -99,7 +83,7 @@ class progress {
 
     /**
      * A rater's status in words, for the text alternative of their marks: the status itself (submitted late, did not
-     * pass the quality check ...), and for an excused rater whether their ratings were submitted anyway.
+     * pass the quality check...), and for an excused rater whether their ratings were submitted anyway.
      *
      * @param stdClass $rater {status (effective), stored (the submission row's status, or null)}.
      * @param stdClass $round The round.
@@ -176,9 +160,8 @@ class progress {
     }
 
     /**
-     * The progress of an opened round: how many raters have each mark, and, when the team grade comes from a
-     * linked activity, how many teams' grades have come in. A viewer limited to their own groups counts only the
-     * people and teams of those groups. Null before the round opens: there is nothing to count yet.
+     * The progress of an opened round: how many raters have each mark, and, when the team grade comes from a linked
+     * activity, how many teams' grades have come in.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.
@@ -215,15 +198,14 @@ class progress {
 
     /**
      * How many teams' grades have come from the grader, when the team grade is read from a linked activity: with the
-     * median of the members' grades (team_grades::LINKED_MEDIAN) a team's grade is there once one member has a
-     * grade; with each member's own grade (team_grades::LINKED_EACH), once every member has one. Only the teams of
-     * the viewer's groups when limited to them. Null for the other sources (typed by the teacher, or the full grade).
+     * median of the members' grades (team_grades:LINKED_MEDIAN) a team's grade is there once one member has a grade;
+     * with each member's own grade (team_grades:LINKED_EACH), once every member has one.
      *
      * @param stdClass $contribution The activity (teamgradesource, linkedcmid, course).
      * @param membership $membership The round's membership.
      * @param int[]|null $allowed The viewer's groups when limited to them, or null for all.
      * @return stdClass|null {activity (the linked activity's name, or ''), received, teams, problem (null, or
-     *     gradebook::LINKED_MISSING or LINKED_NOGRADES: then nothing can come in)}
+     *     gradebook:LINKED_MISSING or LINKED_NOGRADES: then nothing can come in)}
      */
     public static function team_grades_received(
         stdClass $contribution,

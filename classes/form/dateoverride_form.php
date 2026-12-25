@@ -24,13 +24,9 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * An override of a round's dates and network address for one student or one team (SPEC 22.1, 22.9), as quiz's
- * override form: the student or team (chosen when adding or copying, kept when editing), the opening, the due date and
- * the cut-off (each optional: left out, it follows the round), the network address (as the round, no restriction, or
- * its own list) and a note. The round's own dates are shown first. The checks are date_overrides::validate()'s.
- *
- * Custom data: cmid, contribution, round, do (add, edit or copy), mode (user or group), existing (the override edited
- * or copied, or null), people (userid => name: the round's students the teacher may choose), teams (groupid => name).
+ * An override of a round's dates and network address for one student or one team, as quiz's override form: the student
+ * or team (chosen when adding or copying, kept when editing), the opening, the due date and the cut-off (each optional:
+ * left out, it follows the round), the network address (as the round, no restriction, or its own list) and a note.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -70,7 +66,7 @@ class dateoverride_form extends \moodleform {
         ) . '<br>' . get_string('override_rounddates', 'mod_contribution', $a));
 
         if ($mode === 'several') {
-            // The same override for several students or teams (SPEC 23.11): chosen on the bulk list, named here.
+            // The same override for several students or teams: chosen on the bulk list, named here.
             $mform->addElement('hidden', 'targets', implode(',', (array)$this->_customdata['targets']));
             $mform->setType('targets', PARAM_RAW);
             $mform->addElement('hidden', 'bulkaction', 'add');
@@ -157,7 +153,7 @@ class dateoverride_form extends \moodleform {
     }
 
     /**
-     * The checks of date_overrides::validate(), each at its field.
+     * The checks of date_overrides:validate(), each at its field.
      *
      * @param array $data Submitted values.
      * @param array $files Submitted files.
@@ -200,10 +196,10 @@ class dateoverride_form extends \moodleform {
     }
 
     /**
-     * The checks of an override that do not depend on its student or team: some date or a network address of its own,
-     * a valid list, a note not too long, and the dates it sets in order among themselves.
+     * The checks of an override that do not depend on its student or team: some date or a network address of its own, a
+     * valid list, a note not too long, and the dates it sets in order among themselves.
      *
-     * @param array $clean The override (date_overrides::normalise()).
+     * @param array $clean The override (date_overrides:normalise()).
      * @return array Errors by element.
      */
     public static function shape_errors(array $clean): array {

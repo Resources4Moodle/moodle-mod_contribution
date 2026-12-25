@@ -21,14 +21,7 @@ use mod_contribution\calc\team_context;
 use MoodleQuickForm;
 
 /**
- * The formula calculator (Sections 10.3 and 10.4): the teacher's formula gives the grade before
- * penalties. Its variables are the team grade, the maximum, the combined factor and, for each round by
- * its variable name X, the round factor f_X (1 when the round is missing or left out), the raters n_X,
- * the normalised score norm_X, the self-placement score self_X, done_X (1 when the person submitted
- * the round, or was excused), late_X (hours late) and pen_X (the round's penalty in percent); penalty is the
- * total penalty (capped) and teacher a teacher's mark (0 until M8). A factor capped for not rating on time
- * (P12) is the factor the formula sees. With "My formula already applies penalties" off (the default), the
- * penalties are applied after the formula, so the penalties stay built into the grade (D9).
+ * The formula calculator: the teacher's formula gives the grade before penalties.
  *
  * @package    contributioncalc_formula
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -84,7 +77,7 @@ class calculator extends calculator_base {
     protected function check(array $config, array $data, array $varnames): array {
         $grade = (float)($data['grade'] ?? 100);
         $max = $grade > 0 ? $grade : 100.0;
-        $error = formula::check((string)($data['calcformula'] ?? ''), $varnames, $max);
+        $error = formula::check((string)($data['calcformula'] ?? ''), $varnames, $max, (string)($data['storedformula'] ?? ''));
         return $error === null ? [] : ['calcformula' => $error];
     }
 
@@ -163,8 +156,7 @@ class calculator extends calculator_base {
     }
 
     /**
-     * The values of the formula's variables for one person (Section 10.4). A missing team grade is 0, a
-     * missing round's factor 1.
+     * The values of the formula's variables for one person.
      *
      * @param team_context $context The team.
      * @param \stdClass $person The person.
@@ -180,7 +172,7 @@ class calculator extends calculator_base {
         ];
         foreach ($context->rounds as $roundid => $round) {
             $mine = $person->rounds[$roundid] ?? null;
-            // How the person took part as a rater (M5): also for someone who rates in a round without being rated.
+            // How the person took part as a rater: also for someone who rates in a round without being rated.
             $part = $person->participation[$roundid] ?? null;
             $x = (string)$round->varname;
             $values['f_' . $x] = $mine && $mine->f !== null ? (float)$mine->f : 1.0;

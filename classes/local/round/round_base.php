@@ -21,13 +21,7 @@ use MoodleQuickForm;
 use stdClass;
 
 /**
- * Base of a round type (Section 3's contract, kept as plain classes: docs/DECISIONS.md, R1-02).
- *
- * The four types live in local\round\type and are listed by local\round\type\registry. The core
- * module owns rounds, rules and allocation; a type says which presets fit it, what its rounds
- * default to, who in it is expected to be rated, how many raters its default rules give a person,
- * and what extra warnings its allocation can raise. The value stored in contribution_round.roundtype
- * is the type's NAME.
+ * Base of a round type.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -65,7 +59,7 @@ abstract class round_base {
     }
 
     /**
-     * The rule preset a new round of this type starts with (Section 6.1).
+     * The rule preset a new round of this type starts with.
      *
      * @return string A preset key.
      */
@@ -88,18 +82,16 @@ abstract class round_base {
     }
 
     /**
-     * The variable name suggested for a round of this type in formulas: rounds A (within team),
-     * B (cross-team), C (self) and D (lead) of the specification (Section 2).
+     * The variable name suggested for a round of this type in formulas: rounds A (within team), B (cross-team), C
+     * (self) and D (lead) of the specification.
      *
      * @return string
      */
     abstract public function get_variable_name(): string;
 
     /**
-     * How many raters the type's default rules give each person rated, when that number is fixed
-     * by the type (self and lead rounds: one). The minimum number of raters that applies to a round is
-     * the lower of this and the participation policy's minimum (finding C10); null means the policy
-     * alone decides.
+     * How many raters the type's default rules give each person rated, when that number is fixed by the type (self and
+     * lead rounds: one).
      *
      * @return int|null
      */
@@ -108,8 +100,8 @@ abstract class round_base {
     }
 
     /**
-     * Whether the type's raters come from the person's own team, so that a team of one leaves its
-     * member without a rater (the "team of one" check). True except for cross-team rounds.
+     * Whether the type's raters come from the person's own team, so that a team of one leaves its member without a
+     * rater (the "team of one" check).
      *
      * @return bool
      */
@@ -118,9 +110,8 @@ abstract class round_base {
     }
 
     /**
-     * Whether people rate members of other teams in this type's rounds, so that two teams could rate each
-     * other both ways and the round shows the mutual grading switch (D24). False for the types whose
-     * raters come from their own team; such a round still shows the switch when its rules name other teams.
+     * Whether people rate members of other teams in this type's rounds, so that two teams could rate each other both
+     * ways and the round shows the mutual grading switch.
      *
      * @return bool
      */
@@ -138,7 +129,7 @@ abstract class round_base {
     }
 
     /**
-     * Extra warnings for an allocation of this type (Section 7.4); none by default.
+     * Extra warnings for an allocation of this type; none by default.
      *
      * @param allocation $a The allocation, with its round and membership.
      * @return \mod_contribution\local\rules\warning[]
@@ -148,8 +139,8 @@ abstract class round_base {
     }
 
     /**
-     * Whether raters see the contribution statements of the people they rate (Sections 6.1 and 8.5:
-     * cross-team rounds, where raters do not see the team's work from inside).
+     * Whether raters see the contribution statements of the people they rate (where raters do not see the team's work
+     * from inside).
      *
      * @return bool
      */
@@ -167,8 +158,8 @@ abstract class round_base {
     }
 
     /**
-     * Whether a participant is expected to receive ratings in a round of this type; the
-     * "no raters" and "below minimum" warnings consider only these people.
+     * Whether a participant is expected to receive ratings in a round of this type; the "no raters" and "below minimum"
+     * warnings consider only these people.
      *
      * @param stdClass $participant {userid, groupid, islead}
      * @return bool
@@ -178,8 +169,7 @@ abstract class round_base {
     }
 
     /**
-     * Field values a new round of this type starts with, on top of the site defaults. The preset is the type's own
-     * default when the site offers it, else the first one it offers for the type, else Custom (audit item #52).
+     * Field values a new round of this type starts with, on top of the site defaults.
      *
      * @return array Field => value.
      */
@@ -189,15 +179,15 @@ abstract class round_base {
             'preset' => \mod_contribution\local\rules\presets::default_for($this),
         ];
         if (!$this->asks_evidence()) {
-            // The two nominations are about team-mates (SPEC 23.4): other types start without them.
+            // The two nominations are about team-mates: other types start without them.
             $defaults['nominations'] = 0;
         }
         return $defaults;
     }
 
     /**
-     * Whether a new round of this type starts with the site's evidence questions and the nominations (SPEC 23.3,
-     * 23.4, DECISIONS R103-B-05): the questions are about team-mates, so only the within-team round does.
+     * Whether a new round of this type starts with the site's evidence questions and the nominations: the questions are
+     * about team-mates, so only the within-team round does.
      *
      * @return bool
      */

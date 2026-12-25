@@ -19,7 +19,7 @@ namespace mod_contribution\local\rules;
 use stdClass;
 
 /**
- * One row of a round's rule table (Section 7.1): [rater set] must / may / cannot rate [person-rated set] [scope].
+ * One row of a round's rule table: [rater set] must / may / cannot rate [person-rated set] [scope].
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -36,16 +36,16 @@ class rule {
     /** @var string[] Effects, in display order. */
     const EFFECTS = [self::MUST, self::MAY, self::CANNOT];
 
-    /** @var string[] Rater set types offered (Section 7.1). 'cohortgroup' is in Section 4 but never defined; not offered. */
+    /** @var string[] Rater set types offered. */
     const RATER_SETS = ['all', 'group', 'grouping', 'role', 'lead', 'nonlead'];
 
-    /** @var string[] Person-rated set types (Section 7.1). */
+    /** @var string[] Person-rated set types. */
     const RATEE_SETS = ['all', 'samegroup', 'othergroups_grouping', 'group', 'grouping', 'role', 'lead', 'nonlead', 'self'];
 
     /** @var string[] Set types whose parameter is an id: set type => kind of id. */
     const PARAM_KINDS = ['group' => 'group', 'grouping' => 'grouping', 'role' => 'role'];
 
-    /** @var string[] Scopes (Section 7.1). */
+    /** @var string[] Scopes. */
     const SCOPES = ['all', 'randomn', 'roundrobin', 'paired'];
 
     /** @var string[] Person-rated sets that name the rater's own team or the rater: team scopes make no sense there. */
@@ -67,7 +67,7 @@ class rule {
     public $scope = 'all';
     /** @var int|null N for randomn. */
     public $scopen = null;
-    /** @var bool False when a restore could not map the parameter (Section 17.1). */
+    /** @var bool False when a restore could not map the parameter. */
     public $enabled = true;
     /** @var int Position in the table. */
     public $sortorder = 0;
@@ -203,7 +203,8 @@ class rule {
     /**
      * The row as a plain sentence, e.g. "Everyone must rate their own team".
      *
-     * @param array $names Names of groups, groupings and roles, as ['group' => [id => name], 'grouping' => ..., 'role' => ...].
+     * @param array $names Names of groups, groupings and roles, as ['group' => [id => name], 'grouping' =>..., 'role'
+     *     =>...].
      * @return string
      */
     public function to_sentence(array $names = []): string {
@@ -223,7 +224,7 @@ class rule {
     }
 
     /**
-     * A set as words: "Everyone", "Members of Team 1", "their own team" ...
+     * A set as words: "Everyone", "Members of Team 1", "their own team"...
      *
      * @param string $side 'rater' or 'ratee'.
      * @param string $type The set type.

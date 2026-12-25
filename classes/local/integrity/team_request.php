@@ -24,8 +24,8 @@ use moodle_url;
 use stdClass;
 
 /**
- * The review page's decisions for one team (SPEC 23.9), read from the request so the page stays thin: the team's page,
- * the confirmation, then the decision and its summary.
+ * The review page's decisions for one team, read from the request so the page stays thin: the team's page, the
+ * confirmation, then the decision and its summary.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -57,7 +57,7 @@ class team_request {
         if ($allowed !== null && !in_array($groupid, array_map('intval', $allowed), true)) {
             throw new refused('err_groupslimited', null, $back);
         }
-        // A group of another course or outside the team grouping is not one of the activity's teams (R1-4).
+        // A group of another course or outside the team grouping is not one of the activity's teams.
         if (!decisions::is_team($contribution, $groupid)) {
             throw new refused('err_decision_noteam', null, $back);
         }

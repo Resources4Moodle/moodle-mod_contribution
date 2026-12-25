@@ -19,11 +19,8 @@ namespace mod_contribution\local\results;
 use stdClass;
 
 /**
- * The distribution of the factors (SPEC 23.10, the owner's normal curve placed where it is sound): a histogram of the
- * class's factors in bins of 0.05, the normal curve of their mean and spread over it, the mean, the standard deviation
- * and the skewness, each explained in plain words. Teachers see it on the review page for the activity and for each
- * finished round; a student sees their own factor on it after release, never another student's value, and only when
- * the activity shows it and at least the site's minimum of people (distribution_min, default 10) have a factor.
+ * The distribution of the factors: a histogram of the class's factors in bins of 0.05, the normal curve of their mean
+ * and spread over it, the mean, the standard deviation and the skewness, each explained in plain words.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -43,7 +40,7 @@ class distribution {
 
     /**
      * The factors of an activity's results: of the activity (round 0) or of one round, only released ones when asked,
-     * only some teams' when asked (a teacher limited to their groups, B-4).
+     * only some teams' when asked (a teacher limited to their groups).
      *
      * @param stdClass $contribution The activity.
      * @param int $roundid The round, or 0 for the activity's result.
@@ -152,19 +149,27 @@ class distribution {
     }
 
     /**
-     * What a student sees (SPEC 23.10): the class's released factors with their own marked, or null when the activity
-     * does not show it, the student has no released factor, or the class is smaller than the site's minimum.
+     * What a student sees: the class's released factors with their own marked, or null when the activity does not show
+     * it, the student has no released factor or one that is not shown to them, or the class is smaller than the site's
+     * minimum.
      *
      * @param stdClass $contribution The activity.
      * @param int $userid The student.
      * @return array|null [factors, own factor]
      */
     public static function for_student(stdClass $contribution, int $userid): ?array {
+        global $DB;
         if (empty($contribution->showdistribution)) {
             return null;
         }
         $factors = self::factors($contribution, 0, true);
         if (!isset($factors[$userid]) || count($factors) < self::minimum()) {
+            return null;
+        }
+        $final = $DB->get_record('contribution_result', ['contributionid' => $contribution->id, 'userid' => $userid,
+            'roundid' => 0, 'criterionid' => 0]);
+        if ($final && shield::hides_final_of($contribution, $final)) {
+            // Their own factor would tell who gave it.
             return null;
         }
         return [$factors, $factors[$userid]];

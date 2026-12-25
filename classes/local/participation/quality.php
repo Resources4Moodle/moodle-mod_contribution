@@ -20,22 +20,7 @@ use mod_contribution\rank\registry as methods;
 use stdClass;
 
 /**
- * The quality check of a submission (Section 9.7, fake participation), on submit and when the round closes.
- *
- * Four rules, each adding a reason code; their thresholds, and whether each rule is used, are site
- * settings (Site administration > Plugins > Activity modules > Contribution 360):
- *
- * | code | rule |
- * |---|---|
- * | unchanged | the order shown was never changed, and the list has at least 3 people |
- * | toofast | the rating page was active for less than 8 seconds per person rated |
- * | copypaste | two or more justifications of the rater are nearly the same (character trigrams, similarity 0.9 or more) |
- * | repeatpattern | the same pattern by the position shown in every round of the activity so far (two or more) |
- *
- * Two or more codes mean the check failed. The round's quality mode decides what follows: "flag" keeps the
- * status and stores the reasons for the teacher; "partial" and "treat as missed" set the status to low
- * quality (with the partial penalty, or the missed penalty). Before their cut-off the student sees the
- * reasons and may submit again, whatever the round says about changes after submitting.
+ * The quality check of a submission (fake participation), on submit and when the round closes.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -120,8 +105,7 @@ class quality {
             if (!isset($pairs[$rating->allocationid])) {
                 continue;
             }
-            // A person counts as rated with a value in any criterion; a "couldn't observe" mark is not a rating
-            // (audit item #56: criteria and scale rounds keep their values per criterion).
+            // A person counts as rated with a value in any criterion; a "couldn't observe" mark is not a rating.
             if ($rating->value !== null && empty($rating->notobserved)) {
                 $rated[(int)$rating->allocationid] = true;
             }
@@ -156,8 +140,8 @@ class quality {
     }
 
     /**
-     * Runs the check on a rater's submission and stores what follows: the reason codes, and the status
-     * low quality (or back to submitted or late when it passes now).
+     * Runs the check on a rater's submission and stores what follows: the reason codes, and the status low quality (or
+     * back to submitted or late when it passes now).
      *
      * @param stdClass $round The round.
      * @param int $raterid The rater.
@@ -183,10 +167,9 @@ class quality {
     }
 
     /**
-     * Brings the stored statuses of a round's submissions in step with its quality mode now, from the reasons
-     * stored with each submission (the check is not run again, so today's thresholds change nothing): low quality
-     * when the check failed and the mode does more than flag, otherwise submitted or late. The mode can change
-     * only while the round has not finished (DECISIONS M5.1-03, audit item #16).
+     * Brings the stored statuses of a round's submissions in step with its quality mode now, from the reasons stored
+     * with each submission (the check is not run again, so today's thresholds change nothing): low quality when the
+     * check failed and the mode does more than flag, otherwise submitted or late.
      *
      * @param stdClass $round The round.
      * @return int How many statuses changed.
@@ -217,8 +200,8 @@ class quality {
     }
 
     /**
-     * The reasons in plain words, for the student (when the check failed and the round does more than flag)
-     * and for the teacher.
+     * The reasons in plain words, for the student (when the check failed and the round does more than flag) and for the
+     * teacher.
      *
      * @param string[] $codes The codes.
      * @return string[]
@@ -293,9 +276,9 @@ class quality {
     }
 
     /**
-     * Whether a rater gave the same pattern by the position shown in every round of the activity so far
-     * that they submitted (at least two rounds, including this one): for each list, the positions shown,
-     * from the highest score down.
+     * Whether a rater gave the same pattern by the position shown in every round of the activity so far that they
+     * submitted (at least two rounds, including this one): for each list, the positions shown, from the highest score
+     * down.
      *
      * @param stdClass $round The round.
      * @param int $raterid The rater.
@@ -321,8 +304,8 @@ class quality {
     }
 
     /**
-     * The lists of a submission (team card and criterion) with each rated person's score, in the order shown:
-     * people with a value, "couldn't observe" marks left out.
+     * The lists of a submission (team card and criterion) with each rated person's score, in the order shown: people
+     * with a value, "couldn't observe" marks left out.
      *
      * @param stdClass $round The round.
      * @param stdClass $submission The submission.
@@ -363,9 +346,8 @@ class quality {
     }
 
     /**
-     * Whether a submission ranks every list exactly in the order it was shown: in every list of two people or
-     * more, all scores differ and fall from the first shown to the last (audit item #56: equal ratings are an
-     * honest answer, not an unchanged order).
+     * Whether a submission ranks every list exactly in the order it was shown: in every list of two people or more, all
+     * scores differ and fall from the first shown to the last (not an unchanged order).
      *
      * @param stdClass $round The round.
      * @param stdClass $submission The submission.
@@ -388,9 +370,9 @@ class quality {
     }
 
     /**
-     * The pattern of a submission: per list (team card and criterion) of two rated people or more whose scores
-     * are not all the same, the positions shown from the highest score down, people with equal scores joined by
-     * "=" (audit item #56); null when no such list is left.
+     * The pattern of a submission: per list (team card and criterion) of two rated people or more whose scores are not
+     * all the same, the positions shown from the highest score down, people with equal scores joined by "="; null when
+     * no such list is left.
      *
      * @param stdClass $round The round.
      * @param stdClass $submission The submission.

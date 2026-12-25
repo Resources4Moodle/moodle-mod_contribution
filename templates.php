@@ -15,11 +15,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * The templates of an activity's setup (Section 17.2), reached from the activity: the course's templates and the site's,
- * with "Use for this activity" (an activity without rounds: its settings and rounds, the setup step of Section 5),
- * "Save this activity as a template", rename, delete, share a course's template with the site, export to and import
- * from a .json file. A course's templates need mod/contribution:managetemplates, the site's
- * mod/contribution:managesitetemplates in the system context (local\templates\templates checks each template's level).
+ * The templates of an activity's setup, reached from the activity: the course's templates and the site's, with "Use for
+ * this activity" (an activity without rounds: its settings and rounds), "Save this activity as a template", rename,
+ * delete, share a course's template with the site, export to and import from a.json file.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -33,7 +31,7 @@ use mod_contribution\local\templates\templates;
 
 require(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
-// A refusal or an address that leads nowhere shows a plain page, not an error page (LK-01).
+// A refusal or an address that leads nowhere shows a plain page, not an error page.
 \mod_contribution\local\page_guard::start();
 
 $id = required_param('id', PARAM_INT);
@@ -44,8 +42,7 @@ require_login($course, true, $cm);
 $context = context_module::instance($cm->id);
 require_capability('mod/contribution:view', $context);
 $viewer = (int)$USER->id;
-// Who reaches what: local\features (docs/FEATURES.md). The page lists what the person manages; "Use for this activity"
-// is for an activity without rounds.
+// Who reaches what: local\features.
 $feature = $do === '' ? 'templates' : features::action_feature('templates.php', $do);
 if ($feature === null) {
     throw new moodle_exception('invalidaction');
@@ -74,15 +71,13 @@ if (in_array($do, ['apply', 'rename', 'delete', 'share', 'export'], true)) {
 }
 $name = $template ? format_string($template->name, true, ['context' => $context]) : '';
 
-// Export: the template as a .json file other sites import (Section 17.2). Nothing changes; the session key is asked all
-// the same, as for every action of the page.
+// Export: the template as a.json file other sites import.
 if ($do === 'export') {
     require_sesskey();
     send_file(templates::export($template), templates::export_filename($template), 0, 0, true, true, 'application/json');
 }
 
-// Use a template for this activity: a GET asks, the POST from the confirmation makes the rounds and settings (C7).
-// Delete and share the same way.
+// Use a template for this activity: a GET asks, the POST from the confirmation makes the rounds and settings.
 if (in_array($do, ['apply', 'delete', 'share'], true)) {
     if (!data_submitted() || !optional_param('confirm', 0, PARAM_BOOL)) {
         echo $OUTPUT->header();
@@ -203,7 +198,7 @@ foreach (templates::for_course($courseid) as $row) {
     $table->data[] = [
         format_string($row->name, true, ['context' => $context]),
         get_string('template_level_' . templates::level($row), 'mod_contribution'),
-        s((string)$row->description),
+        nl2br(s((string)$row->description)),
         implode(' | ', $actions),
     ];
 }

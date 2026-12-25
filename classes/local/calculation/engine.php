@@ -24,6 +24,7 @@ use mod_contribution\local\participation\core_penalty;
 use mod_contribution\local\participation\penalties;
 use mod_contribution\local\participation\status;
 use mod_contribution\local\review\flags;
+use mod_contribution\local\review\itemised;
 use mod_contribution\local\review\overrides;
 use mod_contribution\local\round\activity_lock;
 use mod_contribution\local\round\lifecycle;
@@ -33,21 +34,8 @@ use mod_contribution\rank\registry as methods;
 use stdClass;
 
 /**
- * The calculation of an activity (Section 10), one team at a time, so a large course never holds more
- * than one team's ratings in memory (Section 10.6).
- *
- * Rounds take part once they are finished (closed, in review or released) and enabled. Their results are
- * worked out per person, per criterion and per round; the activity's result of each person combines
- * the rounds that count for the grade (Section 10.2): F = the weighted mean of the round factors, within
- * the factor limits; 1 when no round qualifies or the weights add up to 0. When results are released
- * round by round, only released rounds enter the activity's result, so the gradebook never shows a round
- * that is not released; with one final release, every finished round does until the release, and after it
- * only the released rounds, so a round finished later waits for the next Release (DECISIONS M4-05, M5.1-01).
- * The calculator gives the grade before penalties; the result is stored or, in a dry run, only returned.
- *
- * A person belongs to the team they were in in the last finished round, or else to their team in the
- * activity's grouping now (their primary team when they are in two). Results are stored for everyone
- * rated in a finished round and for every current member of a team.
+ * The calculation of an activity, one team at a time, so a large course never holds more than one team's ratings in
+ * memory.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -74,11 +62,7 @@ class engine {
     }
 
     /**
-     * The rounds whose results may enter the activity's grade. Round by round: the released rounds. With one
-     * final release: every finished round until the first release (the teachers' view of what Release would
-     * give), and once a round is released only the released rounds, so a round finished after the release (closed
-     * later, a draft finished, a disabled round enabled again) waits for the next Release and never reaches the
-     * students or the gradebook unreleased (audit item #1 of M5.1).
+     * The rounds whose results may enter the activity's grade.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass[] $rounds The activity's rounds.
@@ -94,9 +78,8 @@ class engine {
     }
 
     /**
-     * With one final release, the finished rounds that are not in the released grade yet: the rounds finished
-     * after the release, which wait for the next Release (audit item #1 of M5.1). Empty while nothing is
-     * released, and when results are released round by round (each round has its own Release there).
+     * With one final release, the finished rounds that are not in the released grade yet: the rounds finished after the
+     * release, which wait for the next Release.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass[] $rounds The activity's rounds.
@@ -110,8 +93,8 @@ class engine {
     }
 
     /**
-     * Whether the activity's results are released: round by round, once a round that counts is released;
-     * with one final release, once it has been made (every finished round released).
+     * Whether the activity's results are released: round by round, once a round that counts is released; with one final
+     * release, once it has been made (every finished round released).
      *
      * @param stdClass $contribution The activity.
      * @param stdClass[] $rounds The activity's rounds.
@@ -130,8 +113,8 @@ class engine {
     }
 
     /**
-     * Who gets results, and in which team: people in the snapshots of finished rounds (their team in the
-     * last of them), then the participants of the activity's team grouping now.
+     * Who gets results, and in which team: people in the snapshots of finished rounds (their team in the last of them),
+     * then the participants of the activity's team grouping now.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass[] $finished The finished rounds, in order.
@@ -182,6 +165,8 @@ class engine {
      * @param bool $apply True to store the results; false for a dry run.
      * @param int $actorid Who calculates (0 for a task).
      * @param int[]|null $teamids Only these teams (a dry run of some teams); null for all.
+     * @param int $strict A round to work out as if its minimum counted only the raters who really submitted (the
+     *     preview of the stricter count), or 0.
      * @return stdClass {people: userid => summary, teams: int, rounds: roundid => name, stored: int, removed: int,
      *     changed: int[] (stored only: the people whose released result changed)}
      */
@@ -189,11 +174,15 @@ class engine {
         stdClass $contribution,
         bool $apply = false,
         int $actorid = 0,
-        ?array $teamids = null
+        ?array $teamids = null,
+        int $strict = 0
     ): stdClass {
         global $DB;
         $context = round_manager::get_context($contribution);
         $rounds = round_manager::get_rounds((int)$contribution->id);
+        if (isset($rounds[$strict])) {
+            $rounds[$strict]->minreal = 1;
+        }
         $finished = array_filter($rounds, [self::class, 'finished']);
         $ingrade = self::rounds_in_grade($contribution, $rounds);
         $released = self::final_released($contribution, $rounds);
@@ -203,11 +192,11 @@ class engine {
         $missing = in_array($contribution->missingrater ?? '', activity_settings::MISSINGRATER, true)
             ? (string)$contribution->missingrater : scores::MISSING_LEAVEOUT;
         $now = time();
-        // Moodle 5.0+ core grade penalties may take the late part (Section 9.4); 4.5 never.
+        // Moodle 5.0+ core grade penalties may take the late part; 4.5 never.
         $corelate = core_penalty::active($contribution);
 
-        // What each finished round needs, once: its type, method, criteria, who is rated in which list, and its
-        // raters' statuses (Section 9.1, for the penalties and the formula's done_X and late_X).
+        // What each finished round needs, once: its type, method, criteria, who is rated in which list, and its raters'
+        // statuses (for the penalties and the formula's done_X and late_X).
         $setup = [];
         foreach ($finished as $roundid => $round) {
             $setup[$roundid] = self::round_setup($round);
@@ -223,16 +212,18 @@ class engine {
             $rs->close();
             $setup[$roundid]->lists = $lists;
         }
-        // The teachers' overrides in effect (M4.1), read once; and the entries made on a student's behalf that were voided
-        // after the student's dispute, whose ratings are left out as the review's are (SPEC 21.10).
+        // The teachers' overrides in effect, read once; and the entries made on a student's behalf that were voided
+        // after the student's dispute, whose ratings are left out as the review's are.
         $effective = overrides::effective($contribution);
         $voided = \mod_contribution\local\onbehalf\entries::voided_raters($contribution);
 
         $people = self::people($contribution, $finished, $context);
-        // The cross-team review mark (SPEC 23.9, RB-11b), worked out once for the whole activity (a class pool compares
-        // people of every team) when the activity weighs it or a teacher decided it for some people.
+        // Who is held back from a release, and in which rounds; empty when the activity holds nobody.
+        $held = hold::people($contribution);
+        // The cross-team review mark, worked out once for the whole activity (a class pool compares people of every
+        // team) when the activity weighs it or a teacher decided it for some people.
         $reviewsettings = review_mark::settings($contribution, $max);
-        $reviewmarks = [];
+        $marksof = fn(array $ingrade) => [];
         if ($reviewsettings->weight > 0 || array_filter($effective, fn($p) => !empty($p->reviewfactor))) {
             $excluded = [];
             $weights = [];
@@ -244,12 +235,31 @@ class engine {
                 );
                 $weights[$roundid] = overrides::weights_in($effective, (int)$roundid);
             }
-            $reviewmarks = review_mark::marks(
+            $marksof = fn(array $ingrade) => review_mark::marks(
                 review_mark::reviews($setup, $ingrade, $excluded, $weights),
                 $reviewsettings,
                 $max
             );
         }
+        // The rounds as they stand for the people held in the same ones; for everyone else as they are.
+        $views = ['' => (object)['setup' => $setup, 'ingrade' => $ingrade, 'released' => $released,
+            'marks' => $marksof($ingrade)]];
+        $viewof = function (int $userid) use ($held, $contribution, $rounds, $setup, $marksof, &$views): string {
+            $mine = array_intersect_key($held[$userid] ?? [], $setup);
+            ksort($mine);
+            $key = implode(',', array_keys($mine));
+            if (!isset($views[$key])) {
+                $stand = hold::as_closed($rounds, $mine);
+                $ingrade = self::rounds_in_grade($contribution, $stand);
+                $views[$key] = (object)['ingrade' => $ingrade, 'released' => self::final_released($contribution, $stand),
+                    'marks' => $marksof($ingrade), 'setup' => array_map(function (stdClass $s) use ($stand): stdClass {
+                        $s = clone $s;
+                        $s->round = $stand[(int)$s->round->id];
+                        return $s;
+                    }, $setup)];
+            }
+            return $key;
+        };
         $teams = [];
         foreach ($people as $userid => $groupid) {
             $teams[$groupid][] = $userid;
@@ -264,28 +274,44 @@ class engine {
             }
             sort($userids);
             $out->teams++;
-            $results = self::team(
-                $contribution,
-                $groupid,
-                $userids,
-                $setup,
-                $ingrade,
-                $released,
-                $calculator,
-                $config,
-                $max,
-                $missing,
-                array_intersect_key($effective, array_flip($userids)),
-                $corelate,
-                $voided,
-                $reviewsettings,
-                array_intersect_key($reviewmarks, array_flip($userids))
-            );
-            foreach ($results->summaries as $userid => $summary) {
-                $out->people[$userid] = $summary;
+            // The whole team is worked out for each view of the rounds some of its people have, since a calculator may
+            // relate the team's people to each other; each person takes the result of their own view, so a team-mate
+            // held in another team changes nobody's result.
+            $byview = [];
+            foreach ($userids as $userid) {
+                $byview[$viewof((int)$userid)][(int)$userid] = true;
+            }
+            $rows = [];
+            foreach ($byview as $key => $mine) {
+                $view = $views[$key];
+                $results = self::team(
+                    $contribution,
+                    $groupid,
+                    $userids,
+                    $view->setup,
+                    $view->ingrade,
+                    $view->released,
+                    $calculator,
+                    $config,
+                    $max,
+                    $missing,
+                    array_intersect_key($effective, array_flip($userids)),
+                    $corelate,
+                    $voided,
+                    $reviewsettings,
+                    array_intersect_key($view->marks, array_flip($userids))
+                );
+                foreach (array_intersect_key($results->summaries, $mine) as $userid => $summary) {
+                    $out->people[$userid] = $summary;
+                }
+                foreach ($results->rows as $row) {
+                    if (isset($mine[(int)$row->userid])) {
+                        $rows[] = $row;
+                    }
+                }
             }
             if ($apply) {
-                $ids = result_store::save($contribution, $userids, $results->rows, $actorid, null, $out->changed);
+                $ids = result_store::save($contribution, $userids, $rows, $actorid, null, $out->changed);
                 $kept = array_merge($kept, $ids);
                 $out->stored += count($ids);
             }
@@ -297,8 +323,8 @@ class engine {
     }
 
     /**
-     * What a finished round's scores need: its type, ranking method, the method's configuration and the
-     * criteria with their weights (criterion 0 with weight 1 for a method without criteria).
+     * What a finished round's scores need: its type, ranking method, the method's configuration and the criteria with
+     * their weights (criterion 0 with weight 1 for a method without criteria).
      *
      * @param stdClass $round The round.
      * @return stdClass {round, type, method, config, criteria}
@@ -322,10 +348,10 @@ class engine {
     }
 
     /**
-     * The results of one team: its people's round results in every finished round, their combined
-     * factors, team grades and grades, with the teachers' overrides in effect (M4.1): ratings left out of
-     * the round factors, an adjusted combined factor (within the factor limits, the worked-out factor kept
-     * in rawscore) and a set grade; each is a plain line of the breakdown, so the student is told on release.
+     * The results of one team: its people's round results in every finished round, their combined factors, team grades
+     * and grades, with the teachers' overrides in effect: ratings left out of the round factors, an adjusted combined
+     * factor (within the factor limits, the worked-out factor kept in rawscore) and a set grade; each is a plain line
+     * of the breakdown, so the student is told on release.
      *
      * @param stdClass $contribution The activity.
      * @param int $groupid The team.
@@ -337,12 +363,12 @@ class engine {
      * @param array $config Its configuration.
      * @param float $max The maximum grade.
      * @param string $missing What a missing rater counts as.
-     * @param stdClass[] $effective The overrides in effect for the team's people (overrides::effective()).
-     * @param bool $corelate Whether Moodle's core grade penalties take the late part (Section 9.4).
-     * @param array $voided The raters whose entry made on their behalf was voided, by round (SPEC 21.10:
-     *     local\onbehalf\entries::voided_raters()): their ratings in that round are left out.
-     * @param stdClass|null $reviewsettings The review mark's settings (review_mark::settings()), or null for none.
-     * @param stdClass[] $reviewmarks The team's people's review marks (review_mark::marks()).
+     * @param stdClass[] $effective The overrides in effect for the team's people (overrides:effective()).
+     * @param bool $corelate Whether Moodle's core grade penalties take the late part.
+     * @param array $voided The raters whose entry made on their behalf was voided, by round: their ratings in that
+     *     round are left out.
+     * @param stdClass|null $reviewsettings The review mark's settings (review_mark:settings()), or null for none.
+     * @param stdClass[] $reviewmarks The team's people's review marks (review_mark:marks()).
      * @return stdClass {rows: stdClass[] (for result_store), summaries: userid => stdClass}
      */
     protected static function team(
@@ -364,7 +390,7 @@ class engine {
     ): stdClass {
         $rows = [];
         $byround = [];
-        // Each person's penalties in each finished round they rate in (Section 9.4), worked out once.
+        // Each person's penalties in each finished round they rate in, worked out once.
         $pens = [];
         foreach ($setup as $roundid => $s) {
             foreach ($userids as $userid) {
@@ -395,11 +421,11 @@ class engine {
                     $voided[(int)$roundid] ?? [],
                     $userids
                 ),
-                // Ratings a teacher's decision gave less weight (SPEC 23.8).
+                // Ratings a teacher's decision gave less weight.
                 overrides::weights_in($effective, (int)$roundid)
             ) : [];
-            // Whether and when each person did their part as a rater (formula variables done_X, late_X, pen_X),
-            // from their effective status (Section 9.1).
+            // Whether and when each person did their part as a rater (formula variables done_X, late_X, pen_X), from
+            // their effective status.
             $roundstate = $s->round->status === lifecycle::RELEASED ? result_store::RELEASED : result_store::CALCULATED;
             foreach ($byround[$roundid] as $userid => $person) {
                 $info = $s->statuses[$userid] ?? null;
@@ -408,16 +434,18 @@ class engine {
                 $person->late = $info ? round((int)$info->lateminutes / 60, 5) : 0.0;
                 $person->penalty = $pen ? (float)$pen->total : 0.0;
                 $person->f = $person->excluded ? null : $person->factor;
-                if (!empty($s->round->countsforgrade) && flags::below_threshold($contribution, $person->rawscore)) {
-                    // The round's factor before the fallback is below the review threshold (M4.1-02).
+                // The round's factor before the fallback is below the review threshold.
+                $untold = $person->fallbackused && $person->nreal < itemised::LEAST && itemised::guards($s->round);
+                if (!empty($s->round->countsforgrade) && !$untold && flags::below_threshold($contribution, $person->rawscore)) {
                     $person->flags[] = flags::BELOW_THRESHOLD;
                 }
                 if ($info && $info->qualityflags && \mod_contribution\local\participation\quality::failed($info->qualityflags)) {
-                    // The person's own submission failed the quality check (Section 9.7): the teacher is told.
+                    // The person's own submission failed the quality check: the teacher is told.
                     $person->flags[] = flags::QUALITY;
                 }
                 $rows[] = (object)['roundid' => $roundid, 'criterionid' => 0, 'userid' => $userid, 'groupid' => $person->groupid,
-                    'nraters' => $person->nraters, 'rawscore' => $person->rawscore, 'normscore' => $person->normscore,
+                    'nraters' => $person->nraters, 'nreal' => $person->nreal, 'rawscore' => $person->rawscore,
+                    'normscore' => $person->normscore,
                     'factor' => $person->f, 'teamgrade' => null, 'rawgrade' => null, 'grade' => null,
                     'latepenalty' => $pen->late ?? 0.0, 'missedpenalty' => $pen->missed ?? 0.0,
                     'qualitypenalty' => $pen->quality ?? 0.0, 'deppenalty' => $pen->dep ?? 0.0,
@@ -427,14 +455,15 @@ class engine {
                     'state' => $roundstate];
                 foreach ($person->criteria as $criterionid => $criterion) {
                     $rows[] = (object)['roundid' => $roundid, 'criterionid' => $criterionid, 'userid' => $userid,
-                        'groupid' => $person->groupid, 'nraters' => $criterion->nraters, 'rawscore' => $criterion->rawscore,
-                        'normscore' => $criterion->normscore, 'factor' => $criterion->rawscore, 'isfinal' => 0,
+                        'groupid' => $person->groupid, 'nraters' => $criterion->nraters, 'nreal' => $criterion->nreal,
+                        'rawscore' => $criterion->rawscore, 'normscore' => $criterion->normscore,
+                        'factor' => $criterion->rawscore, 'isfinal' => 0,
                         'state' => $roundstate];
                 }
             }
         }
 
-        // The combined factor of each person (Section 10.2), then the calculator.
+        // The combined factor of each person, then the calculator.
         $context = team_context::make($contribution, $groupid, $max, $config, array_intersect_key(
             array_map(fn($s) => $s->round, $setup),
             $ingrade
@@ -442,7 +471,8 @@ class engine {
         $teamgrades = team_grades::for_team($contribution, $groupid, $userids);
         foreach ($userids as $userid) {
             $person = (object)['userid' => $userid, 'groupid' => $groupid, 'rounds' => [], 'flags' => [],
-                'teamgrade' => $teamgrades[$userid]->grade ?? null, 'penalty' => 0.0, 'teacher' => 0.0, 'nraters' => 0];
+                'teamgrade' => $teamgrades[$userid]->grade ?? null, 'penalty' => 0.0, 'teacher' => 0.0, 'nraters' => 0,
+                'nreal' => 0];
             $person->flags = $teamgrades[$userid]->flags ?? [];
             $sum = 0.0;
             $weights = 0.0;
@@ -458,10 +488,11 @@ class engine {
                     $sum += $weight * (float)$result->f;
                     $weights += $weight;
                     $person->nraters += $result->nraters;
+                    $person->nreal += $result->nreal;
                 }
             }
             // The flags of finished rounds not in the activity's result yet (released round by round, before their
-            // release) ask for a review too (M4.1-02).
+            // release) ask for a review too.
             foreach ($byround as $roundid => $results) {
                 if (!isset($ingrade[$roundid]) && isset($results[$userid])) {
                     $person->flags = array_merge($person->flags, $results[$userid]->flags);
@@ -480,13 +511,13 @@ class engine {
             $person->workedout = $person->rawfactor;
             $person->factor = max($context->factormin, min($context->factormax, $person->rawfactor));
             if ($own && $own->factor !== null) {
-                // An adjusted factor (M4.1) replaces F, within the limits; the calculator sees it as the factor
-                // before and after the limits, and the worked-out factor stays in rawscore.
+                // An adjusted factor replaces F, within the limits; the calculator sees it as the factor before and
+                // after the limits, and the worked-out factor stays in rawscore.
                 $person->factor = max($context->factormin, min($context->factormax, (float)$own->factor));
                 $person->rawfactor = $person->factor;
             }
-            // Penalties for not taking part (Section 9.4) over the rounds in the grade, capped; a lead's cap is
-            // 1.5 times the total cap; the factor cap of P12 from the rounds that apply.
+            // Penalties for not taking part over the rounds in the grade, capped; a lead's cap is 1.5 times the total
+            // cap; the factor cap from the rounds that apply.
             $mine = [];
             $lead = false;
             $person->participation = [];
@@ -512,7 +543,7 @@ class engine {
             $person->penaltylines = $total->lines;
             $person->penaltyparts = $mine;
             $person->factorcap = null;
-            // A cap below the activity's minimum factor works as the minimum: nobody gets less (DECISIONS M5.1-11).
+            // A cap below the activity's minimum factor works as the minimum: nobody gets less.
             $cap = $total->factorcap === null ? null : max((float)$total->factorcap, (float)$context->factormin);
             if ($cap !== null && $cap < $person->factor - 0.000005) {
                 $person->factorcap = (object)['cap' => $cap, 'rounds' => $total->capfrom];
@@ -527,7 +558,7 @@ class engine {
             $grade = $grades[$userid] ?? null;
             $own = $effective[$userid] ?? null;
             if ($grade && $reviewsettings && isset($reviewmarks[$userid])) {
-                // The cross-team review mark blended in (SPEC 23.9, RB-11b), before the teachers' overrides act on it.
+                // The cross-team review mark blended in, before the teachers' overrides act on it.
                 review_mark::blend(
                     $grade,
                     $person,
@@ -541,7 +572,7 @@ class engine {
                 $grade = self::apply_overrides($grade, $own, $person, $max);
             }
             $flags = array_values(array_unique(array_merge($person->flags, $grade ? $grade->flags : [])));
-            // A grade a teacher set replaces the grade with every penalty in it (M5-09): none is stored with it.
+            // A grade a teacher set replaces the grade with every penalty in it: none is stored with it.
             $setgrade = $own && $own->grade !== null;
             if ($setgrade) {
                 $person->penalty = 0.0;
@@ -550,7 +581,7 @@ class engine {
             $sum = fn(string $field) => round(array_sum(array_map(fn($p) => (float)$p->$field, $parts)), 5);
             $capped = !$setgrade && $person->factorcap !== null && $grade && $grade->rawgrade !== null;
             $rows[] = (object)['roundid' => 0, 'criterionid' => 0, 'userid' => $userid, 'groupid' => $groupid,
-                'nraters' => $person->nraters, 'rawscore' => $person->workedout, 'normscore' => null,
+                'nraters' => $person->nraters, 'nreal' => $person->nreal, 'rawscore' => $person->workedout, 'normscore' => null,
                 'factor' => $capped ? $person->factorcap->cap : $person->factor, 'teamgrade' => $person->teamgrade,
                 'rawgrade' => $grade ? $grade->rawgrade : null, 'grade' => $grade ? $grade->grade : null,
                 'latepenalty' => $sum('late'), 'missedpenalty' => $sum('missed'), 'qualitypenalty' => $sum('quality'),
@@ -564,7 +595,7 @@ class engine {
                 $result = $byround[$roundid][$userid] ?? null;
                 if ($result) {
                     $roundsummary[$roundid] = (object)['f' => $result->f, 'rawscore' => $result->rawscore,
-                        'nraters' => $result->nraters, 'normscore' => $result->normscore,
+                        'nraters' => $result->nraters, 'nreal' => $result->nreal, 'normscore' => $result->normscore,
                         'fallbackused' => $result->fallbackused, 'ingrade' => isset($ingrade[$roundid])];
                 }
             }
@@ -578,11 +609,9 @@ class engine {
     }
 
     /**
-     * The factor cap of P12 ("cap the factor at x"): the people whose own factor is capped are worked out a
-     * second time by the calculator with the capped factor, so any calculator (WebPA's share, a formula)
-     * gives the grade it would give at that factor. The grade before penalties stays the first one, worked
-     * out with the person's factor (owner's decision CS3: the evidence is the grade before participation
-     * penalties); the breakdown says what the cap took off, then the other penalties follow.
+     * The factor cap ("cap the factor at x"): the people whose own factor is capped are worked out a second time by the
+     * calculator with the capped factor, so any calculator (WebPA's share, a formula) gives the grade it would give at
+     * that factor.
      *
      * @param \mod_contribution\calc\calculator_base $calculator The calculator.
      * @param team_context $context The team, with each person's factorcap (null or {cap, rounds}).
@@ -606,8 +635,8 @@ class engine {
                 $cap = (float)$person->factorcap->cap;
                 $copy->factor = $cap;
                 $copy->rawfactor = $copy->factor;
-                // A formula built on the round factors [[f_X]] sees them capped too (audit item #5); the raters,
-                // normalised and self scores stay as they are.
+                // A formula built on the round factors [[f_X]] sees them capped too; the raters, normalised and self
+                // scores stay as they are.
                 $copy->rounds = [];
                 foreach ($person->rounds as $roundid => $round) {
                     $roundcopy = clone $round;
@@ -650,8 +679,8 @@ class engine {
     }
 
     /**
-     * Works out again the results of the teams of some people and stores them (task recalculate_user); the
-     * caller holds the activity's lock.
+     * Works out again the results of the teams of some people and stores them (task recalculate_user); the caller holds
+     * the activity's lock.
      *
      * @param stdClass $contribution The activity.
      * @param int[] $userids The people.
@@ -677,9 +706,8 @@ class engine {
     }
 
     /**
-     * Tells the people whose released result a calculation changed (message provider "resultchanged", DECISIONS
-     * M5.1-02): a settings change, a finished round edited, ratings that arrived after the release, an extension or
-     * excusal decided late. The notice says that the result was worked out again; it names nobody.
+     * Tells the people whose released result a calculation changed (message provider "resultchanged"): a settings
+     * change, a finished round edited, ratings that arrived after the release, an extension or excusal decided late.
      *
      * @param stdClass $contribution The activity.
      * @param int[] $userids The people.
@@ -698,12 +726,11 @@ class engine {
     }
 
     /**
-     * A person's grade with the teachers' overrides in effect (M4.1), as plain lines for the student: a set
-     * grade replaces the grade before penalties and the grade; an adjusted factor and ratings left out are
-     * said in words. No line names a rater.
+     * A person's grade with the teachers' overrides in effect, as plain lines for the student: a set grade replaces the
+     * grade before penalties and the grade; an adjusted factor and ratings left out are said in words.
      *
      * @param \mod_contribution\calc\grade_result $grade The calculator's result.
-     * @param stdClass $own The person's overrides (overrides::effective()).
+     * @param stdClass $own The person's overrides (overrides:effective()).
      * @param stdClass $person The person as the calculator saw them (rounds with their ratings left out).
      * @param float $max The maximum grade.
      * @return \mod_contribution\calc\grade_result
@@ -728,7 +755,7 @@ class engine {
             $first[] = ['ratingsleftout', $leftout];
         }
         if ($weighted) {
-            // Ratings a teacher's decision gave less weight (SPEC 23.8).
+            // Ratings a teacher's decision gave less weight.
             $first[] = ['ratersweighted', $weighted];
         }
         $lines = array_merge($first, $grade->lines);
@@ -752,8 +779,7 @@ class engine {
     }
 
     /**
-     * Calculates and stores an activity's results under the activity's lock, waiting longer than other
-     * changes do (Section 15.5: the same activity is never processed twice at once).
+     * Calculates and stores an activity's results under the activity's lock, waiting longer than other changes do.
      *
      * @param stdClass $contribution The activity.
      * @param int $actorid Who calculates (0 for a task).

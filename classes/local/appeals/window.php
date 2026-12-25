@@ -22,20 +22,16 @@ use mod_contribution\local\review\overrides;
 use stdClass;
 
 /**
- * When a student may appeal (Section 13.4): within the activity's days after their result is released
- * (`appealdays`; 0 turns appeals off), the same days a released result waits before it can be adjudicated (D31,
- * DECISIONS M4.1-06), so a result is never made final while the student may still appeal. The days count from the
- * latest release of the person's results (adjudication::window_ends()): released round by round, each round's release
- * opens its own days, as it changes the activity's result (the review's finding 3); released at once, a later Release
- * of rounds finished afterwards does the same. An adjudicated result is final and takes no appeal. One appeal of a
- * person waits at a time: after its decision they may appeal again while the days last.
+ * When a student may appeal: within the activity's days after their result is released (`appealdays`; 0 turns appeals
+ * off), the same days a released result waits before it can be adjudicated, so a result is never made final while the
+ * student may still appeal.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class window {
-    /** @var int The days for appeals a new activity starts with in its settings form (Section 13.4: 7; 0 is off). */
+    /** @var int The days for appeals a new activity starts with in its settings form (0 is off). */
     const DEFAULT_DAYS = 7;
 
     /**
@@ -88,7 +84,7 @@ class window {
 
     /**
      * Until when a person may appeal against their released result, or 0: appeals are off, the result is not released
-     * (or adjudicated), or the days have passed. An appeal waiting does not change the date.
+     * (or adjudicated), or the days have passed.
      *
      * @param stdClass $contribution The activity.
      * @param int $userid The person.

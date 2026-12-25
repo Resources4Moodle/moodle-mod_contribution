@@ -23,10 +23,8 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * The contribution statement form (Section 8.5): rich text with files, the warning not to include
- * one's name, and the checks of statement::check() (length, the author's own names).
- *
- * Custom data: cmid, context, user (the author: firstname, lastname, username).
+ * The contribution statement form: rich text with files, the warning not to include one's name, and the checks of
+ * statement:check() (length, the author's own names).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

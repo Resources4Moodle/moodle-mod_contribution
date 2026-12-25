@@ -17,9 +17,8 @@
 namespace mod_contribution\task;
 
 /**
- * Brings the stored completion state of everyone who may rate in an activity in step with its rules
- * (Section 15.1), queued once when a round opens, is deleted, enabled or disabled, or the activity's
- * settings change. A person's own submission or statement updates their state at once.
+ * Brings the stored completion state of everyone who may rate in an activity in step with its rules, queued once when a
+ * round opens, is deleted, enabled or disabled, or the activity's settings change.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

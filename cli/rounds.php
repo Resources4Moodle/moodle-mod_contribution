@@ -16,9 +16,6 @@
 
 /**
  * Command line: list, show, create, update, copy, move, reorder and delete rounds, or apply a preset.
- * Run with --help for the actions and options.
- *
- * The work is done by \mod_contribution\cli\rounds; this script only reads the arguments.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

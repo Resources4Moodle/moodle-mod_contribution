@@ -21,12 +21,8 @@ use mod_contribution\local\integrity\checks;
 use stdClass;
 
 /**
- * Coordinated submission (Section 11, "timing"): at least the site's number of a team's members (default 3) submitted
- * within the site's number of seconds (default 120) of each other. Each run of such submissions is one note.
- *
- * The check looks at the raters' own teams (per_team_of_raters()): the runner gives it one matrix per team of raters
- * with their submission times, each rater once, so in a round rated across teams a cluster is noted once, under the
- * raters' own team, not on every card they rated (integrity-flags-2).
+ * Coordinated submission ("timing"): at least the site's number of a team's members (default 3) submitted within the
+ * site's number of seconds (default 120) of each other.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

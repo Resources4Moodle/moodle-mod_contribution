@@ -31,30 +31,23 @@ use moodle_url;
 use stdClass;
 
 /**
- * Releasing results (Section 12.3): round by round (a Release button on each round, or the round's
- * release date) or all at once (one Release on the activity), as the activity's release mode says.
- *
- * Releasing sets the rounds released, works out the results again (the activity's result then takes the
- * released rounds in), pushes the grades to the gradebook, fires round_released and tells the students
- * whose results were released (message provider "released"). Before release the gradebook has no value
- * for the activity. Withdrawing a release is a teacher's action that sets the rounds back to closed and
- * clears the grades pushed, while nothing is adjudicated (M4.1 adds adjudication; owner's decision D31).
- * Everything runs under the activity's lock.
+ * Releasing results: round by round (a Release button on each round, or the round's release date) or all at once (one
+ * Release on the activity), as the activity's release mode says.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class release {
-    /** @var string The state M4.1 gives an adjudicated result; such a result freezes its release (D31). */
+    /** @var string The state of an adjudicated result; such a result freezes its release. */
     const ADJUDICATED = 'adjudicated';
 
-    /** @var int Above this many people the gradebook and the notices follow in a task (DECISIONS M4-30). */
+    /** @var int Above this many people the gradebook and the notices follow in a task. */
     const INLINE_PEOPLE = 200;
 
     /**
-     * How many people a release handles at once, in the request; above it the grades and the notices
-     * follow in the adhoc task release_followup. A site can set mod_contribution | releaseinline.
+     * How many people a release handles at once, in the request; above it the grades and the notices follow in the
+     * adhoc task release_followup.
      *
      * @return int
      */
@@ -74,6 +67,10 @@ class release {
         if ($contribution->releasemode === activity_settings::RELEASE_FINAL) {
             return 'err_release_mode_final';
         }
+        if ($round->status === lifecycle::RELEASED && !empty($round->enabled) && hold::ready($contribution, (int)$round->id)) {
+            // Released already, but for teams held back whose flags are decided since.
+            return null;
+        }
         if (!in_array($round->status, [lifecycle::CLOSED, lifecycle::REVIEW], true) || empty($round->enabled)) {
             return 'err_release_notclosed';
         }
@@ -81,9 +78,9 @@ class release {
     }
 
     /**
-     * Why the activity's results cannot be released at once now, or null when they can: release must be
-     * the activity's one final release, every enabled round finished (none planned or open), at least one
-     * finished, and some not released yet.
+     * Why the activity's results cannot be released at once now, or null when they can: release must be the activity's
+     * one final release, every enabled round finished (none planned or open), at least one finished, and some not
+     * released yet.
      *
      * @param stdClass $contribution The activity.
      * @return string|null An error string identifier.
@@ -107,11 +104,11 @@ class release {
         if (!$finished) {
             return 'err_release_nothing';
         }
-        return $unreleased ? null : 'err_release_already';
+        return $unreleased || hold::ready($contribution) ? null : 'err_release_already';
     }
 
     /**
-     * Whether any result of the activity (of some rounds, or the final ones) is adjudicated (M4.1).
+     * Whether any result of the activity (of some rounds, or the final ones) is adjudicated.
      *
      * @param stdClass $contribution The activity.
      * @return bool
@@ -129,16 +126,25 @@ class release {
      * @param stdClass $round The round (closed or in review).
      * @param context_module $context The activity's context.
      * @param int $userid Who releases (0 for the scheduled task).
-     * @return stdClass {round, notified, gradebook}
+     * @return stdClass What change() gives.
      * @throws refused When the round cannot be released.
      */
     public static function release_round(stdClass $contribution, stdClass $round, context_module $context, int $userid): stdClass {
+        hold::refresh_checks($contribution, [$round]);
         return activity_lock::run($contribution, function () use ($contribution, $round, $context, $userid): stdClass {
             $round = round_manager::get_round((int)$contribution->id, (int)$round->id);
             if ($reason = self::round_refusal($contribution, $round)) {
                 throw new refused($reason);
             }
-            return self::change($contribution, [$round], $context, $userid, true);
+            $first = $round->status !== lifecycle::RELEASED;
+            return self::change(
+                $contribution,
+                $first ? [$round] : [],
+                $context,
+                $userid,
+                true,
+                $first ? [] : hold::ready($contribution, (int)$round->id)
+            );
         }, engine::LOCKWAIT);
     }
 
@@ -179,10 +185,11 @@ class release {
      * @param stdClass $contribution The activity.
      * @param context_module $context The activity's context.
      * @param int $userid Who releases.
-     * @return stdClass {rounds, notified, gradebook}
+     * @return stdClass What change() gives.
      * @throws refused When the activity cannot be released now.
      */
     public static function release_final(stdClass $contribution, context_module $context, int $userid): stdClass {
+        hold::refresh_checks($contribution, round_manager::get_rounds((int)$contribution->id));
         return activity_lock::run($contribution, function () use ($contribution, $context, $userid): stdClass {
             if ($reason = self::final_refusal($contribution)) {
                 throw new refused($reason);
@@ -191,7 +198,8 @@ class release {
                 round_manager::get_rounds((int)$contribution->id),
                 fn($r) => engine::finished($r) && $r->status !== lifecycle::RELEASED
             );
-            return self::change($contribution, $rounds, $context, $userid, true);
+            // Only a teacher's Release frees a team held back: the scheduled one leaves it to them.
+            return self::change($contribution, $rounds, $context, $userid, true, $userid ? hold::ready($contribution) : []);
         }, engine::LOCKWAIT);
     }
 
@@ -224,75 +232,138 @@ class release {
     }
 
     /**
-     * Releases or withdraws some rounds: their state and time, the results worked out again, the
-     * gradebook, the events and, on release, the notices. Runs inside the activity's lock.
+     * Releases or withdraws some rounds: their state and time, the results worked out again, the gradebook, the events
+     * and, on release, the notices.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass[] $rounds The rounds.
      * @param context_module $context The activity's context.
      * @param int $userid Who does it.
      * @param bool $released True to release, false to withdraw.
-     * @return stdClass {rounds (ids), notified, gradebook (null when deferred), deferred (bool), people}
+     * @param array $freed Holds the release removes: roundid => [groupid => groupid] (hold:ready()).
+     * @return stdClass {rounds (ids released or withdrawn), notified, gradebook (null when deferred), deferred (bool),
+     *     people, held (roundid => group ids held back), freed (roundid => group ids released now after a hold)}
      */
     protected static function change(
         stdClass $contribution,
         array $rounds,
         context_module $context,
         int $userid,
-        bool $released
+        bool $released,
+        array $freed = []
     ): stdClass {
         global $DB;
         $now = time();
         $from = [];
-        foreach ($rounds as $round) {
-            $from[(int)$round->id] = (string)$round->status;
-            $DB->update_record('contribution_round', (object)['id' => $round->id,
-                'status' => $released ? lifecycle::RELEASED : lifecycle::CLOSED,
-                'releasedtime' => $released ? $now : 0, 'timemodified' => $now,
-                // The order of the consolidated feedback, drawn once at the first release (SPEC 23.1, R103-B-02).
-                'feedbackseed' => $released && empty($round->feedbackseed) ? random_int(1, 2147483647)
-                    : (int)($round->feedbackseed ?? 0)]);
-            if ($released) {
-                \mod_contribution\local\moderation\visibility::keep_shown((int)$round->id);
+        // Who is held before anything moves: the people a hold is lifted for are told of their results now.
+        $before = $freed ? hold::people($contribution) : [];
+        $held = [];
+        $people = 0;
+        $write = function () use (&$contribution, $rounds, $userid, $released, $freed, $now, &$from, &$held, &$people): void {
+            global $DB;
+            foreach ($rounds as $round) {
+                $from[(int)$round->id] = (string)$round->status;
+                $DB->update_record('contribution_round', (object)['id' => $round->id,
+                    'status' => $released ? lifecycle::RELEASED : lifecycle::CLOSED,
+                    'releasedtime' => $released ? $now : 0, 'timemodified' => $now,
+                    // The order of the consolidated feedback, drawn once at the first release.
+                    'feedbackseed' => $released && empty($round->feedbackseed) ? random_int(1, 2147483647)
+                        : (int)($round->feedbackseed ?? 0)]);
+                if ($released) {
+                    \mod_contribution\local\moderation\visibility::keep_shown((int)$round->id);
+                }
             }
-        }
-        $contribution = $DB->get_record('contribution', ['id' => $contribution->id], '*', MUST_EXIST);
-        $people = count(engine::calculate($contribution, true, $userid)->people);
-        // A large class: the grades and the notices follow in a task, so the teacher's page returns at once
-        // (a thousand teams took nearly two minutes in the request; DECISIONS M4-30).
+            if ($released) {
+                $held = hold::would_hold($contribution, $rounds, $freed);
+                hold::free($freed);
+                hold::place($contribution, $held, $now);
+            } else {
+                hold::clear(array_keys($from));
+            }
+            $contribution = $DB->get_record('contribution', ['id' => $contribution->id], '*', MUST_EXIST);
+            $people = count(engine::calculate($contribution, true, $userid)->people);
+        };
+        // An activity that holds teams, or still has some held, is released all or nothing and what was stored is
+        // checked against the rule; any other as before.
+        $careful = hold::on($contribution) || hold::rows((int)$contribution->id);
+        $careful ? hold::checked((int)$contribution->id, $write) : $write();
+        // A large class: the grades and the notices follow in a task, so the teacher's page returns at once (a thousand
+        // teams took nearly two minutes in the request).
         $deferred = $people > self::inline_people();
         $pushed = $deferred ? null : gradebook::push($contribution);
         $notified = 0;
+        // The people whose results are released after a hold, by the rounds that come out for them now: the ones they
+        // were held in and the ones released with them.
+        $lifted = [];
+        $after = $before ? hold::people($contribution) : [];
+        foreach ($before as $personid => $roundids) {
+            if ($let = array_diff_key($roundids, $after[$personid] ?? [])) {
+                $let += array_diff_key($from, $after[$personid] ?? []);
+                ksort($let);
+                $lifted[implode(',', array_keys($let))][] = (int)$personid;
+            }
+        }
+        $apart = array_merge([], ...array_values($lifted));
         foreach ($rounds as $round) {
             $round = $DB->get_record('contribution_round', ['id' => $round->id], '*', MUST_EXIST);
             $other = ['from' => $from[(int)$round->id], 'to' => $round->status];
             round_status_changed::create_from_round($round, $context, $other)->trigger();
             if ($released) {
                 round_released::create_from_round($round, $context, ['final' => (int)($contribution->releasemode
-                    === activity_settings::RELEASE_FINAL)])->trigger();
+                    === activity_settings::RELEASE_FINAL)] + (isset($held[(int)$round->id])
+                    ? ['heldteams' => array_values($held[(int)$round->id])] : []))->trigger();
             }
         }
-        if ($deferred) {
-            \mod_contribution\task\release_followup::queue((int)$contribution->id, $released ? array_keys($from) : []);
-        } else if ($released) {
-            $notified = self::notify($contribution, $context, array_keys($from));
+        foreach ($freed as $roundid => $groups) {
+            // The round was released before; these teams' results follow now.
+            $round = $DB->get_record('contribution_round', ['id' => $roundid], '*', MUST_EXIST);
+            round_released::create_from_round($round, $context, ['final' => (int)($contribution->releasemode
+                === activity_settings::RELEASE_FINAL), 'freedteams' => array_values($groups)])->trigger();
         }
-        // The completion states follow a release and its withdrawal (Section 15.1: the grade and the acknowledgement).
+        if ($deferred) {
+            $queue = fn(array $roundids, array $only = [], array $except = []) => \mod_contribution\task\release_followup::queue(
+                (int)$contribution->id,
+                $roundids,
+                $only,
+                $except
+            );
+            if ($from || !$lifted) {
+                $queue($released ? array_keys($from) : [], [], $apart);
+            }
+            foreach ($lifted as $roundids => $people) {
+                $queue(array_map('intval', explode(',', $roundids)), $people);
+            }
+        } else if ($released) {
+            $notified = self::notify($contribution, $context, array_keys($from), [], $apart);
+            foreach ($lifted as $roundids => $people) {
+                $notified += self::notify($contribution, $context, array_map('intval', explode(',', $roundids)), $people);
+            }
+        }
+        // The completion states follow a release and its withdrawal.
         \mod_contribution\local\completion_rules::queue($contribution);
         return (object)['rounds' => array_keys($from), 'notified' => $notified, 'gradebook' => $pushed,
-            'deferred' => $deferred, 'people' => $people];
+            'deferred' => $deferred, 'people' => $people,
+            'held' => array_map('array_values', $held), 'freed' => array_map('array_values', $freed)];
     }
 
     /**
-     * Tells the people whose results were released (message provider "released"): once each, with a link
-     * to their results. It names the activity and the rounds, nothing about anyone's result.
+     * Tells the people whose results were released (message provider "released"): once each, with a link to their
+     * results.
      *
      * @param stdClass $contribution The activity.
      * @param context_module $context The activity's context.
      * @param int[] $roundids The rounds released.
+     * @param int[] $only Only these people, or none for everyone.
+     * @param int[] $except People told apart, so not here.
      * @return int How many people were told.
      */
-    public static function notify(stdClass $contribution, context_module $context, array $roundids): int {
+    public static function notify(
+        stdClass $contribution,
+        context_module $context,
+        array $roundids,
+        array $only = [],
+        array $except = []
+    ): int {
         global $DB;
         if (!$roundids) {
             return 0;
@@ -302,9 +373,10 @@ class release {
         $userids = $DB->get_fieldset_select(
             'contribution_result',
             'DISTINCT userid',
-            "contributionid = :c AND criterionid = 0 AND roundid $insql",
-            $params
+            "contributionid = :c AND criterionid = 0 AND roundid $insql AND state IN (:released, :adjudicated)",
+            $params + ['released' => result_store::RELEASED, 'adjudicated' => result_store::ADJUDICATED]
         );
+        $userids = array_diff($only ? array_intersect($userids, $only) : $userids, $except);
         if (!$userids) {
             return 0;
         }
@@ -316,14 +388,14 @@ class release {
         $sent = 0;
         foreach ($users as $user) {
             // Only people whose link opens their results: a suspended enrolment, a hidden activity or an unmet
-            // restriction leaves them out (audit item #42).
+            // restriction leaves them out.
             if (
                 !has_capability('mod/contribution:viewownresults', $context, $user)
                     || !\mod_contribution\local\features::can('results', $contribution, $cm, $context, (int)$user->id)
             ) {
                 continue;
             }
-            // Written in the recipient's language, with the names as they read them (QA-03).
+            // Written in the recipient's language, with the names as they read them.
             $message = recipient::compose($user, function () use ($contribution, $context, $names, $url, $user): message {
                 $rounds = implode(', ', array_map(fn($r) => format_string($r->name, true, ['context' => $context]), $names));
                 $a = (object)['activity' => format_string($contribution->name, true, ['context' => $context]),
@@ -352,23 +424,15 @@ class release {
     }
 
     /**
-     * Releases what the final release date asks, once it has passed (DECISIONS M5.1-01, audit item #4; the scheduled
-     * task release_rounds): with one final release, the activity's results when nothing refuses it (every enabled
-     * round finished), otherwise the teachers who release are told once why it could not be done; round by round,
-     * every closed round. A round that finishes after the date is released at the next run, so no student's grade is
-     * withheld past the final release date (Section 19.4).
-     *
-     * A release is never held back by flagged results nobody reviewed (the owner's answer to M51-D15): when there were
-     * some, the teachers who release are told who they are (message provider finalreleased). Nor by comments with marked
-     * words that nobody approved or withheld (the owner's M6-D3): once the rounds are released, the teachers who release
-     * are told how many of the released rounds' comments it showed. That notice runs after the release and on its own:
-     * a fault in it is logged and never stops this activity's release or the next activity's.
+     * Releases what the final release date asks, once it has passed (the scheduled task release_rounds): with one final
+     * release, the activity's results when nothing refuses it (every enabled round finished), otherwise the teachers
+     * who release are told once why it could not be done; round by round, every closed round.
      *
      * @param int|null $now The time.
      * @return stdClass {released: rounds released, refused: activities whose teachers were told why not, unreviewed:
      *     activities whose teachers were told of flagged results not reviewed, unmoderated: activities whose teachers were
      *     told of comments with marked words nobody looked at, failed: activities whose release failed and was written to
-     *     the task's output, QA-07}
+     *     the task's output}
      */
     public static function release_at_final_date(?int $now = null): stdClass {
         global $DB;
@@ -385,22 +449,30 @@ class release {
         );
         foreach ($activities as $contribution) {
             $releasedids = [];
+            $held = [];
             try {
                 $context = round_manager::get_context($contribution);
-                // The flagged results not reviewed, as they stand before the release (M51-D15).
+                // The flagged results not reviewed, as they stand before the release.
                 $unreviewed = \mod_contribution\local\review\flags::unreviewed($contribution);
                 if ($contribution->releasemode === activity_settings::RELEASE_FINAL) {
                     $reason = self::final_refusal($contribution);
                     if ($reason === null) {
-                        $releasedids = array_map('intval', self::release_final($contribution, $context, 0)->rounds);
+                        $done = self::release_final($contribution, $context, 0);
+                        $releasedids = array_map('intval', $done->rounds);
+                        $held = $done->held;
                     } else if ($reason === 'err_release_notfinished' && empty($contribution->releasenotice)) {
                         $out->refused += self::tell_refused($contribution, $context, $reason) ? 1 : 0;
                     }
                 } else {
                     foreach (round_manager::get_rounds((int)$contribution->id) as $round) {
-                        if (self::round_refusal($contribution, $round) === null) {
-                            self::release_round($contribution, $round, $context, 0);
+                        // A round released already is a teacher's to release again (teams held back).
+                        if (
+                            $round->status !== lifecycle::RELEASED
+                                && self::round_refusal($contribution, $round) === null
+                        ) {
+                            $done = self::release_round($contribution, $round, $context, 0);
                             $releasedids[] = (int)$round->id;
+                            $held += $done->held;
                         }
                     }
                 }
@@ -413,13 +485,14 @@ class release {
                 // Another change holds the activity: the next run releases it.
                 continue;
             } catch (\Throwable $e) {
-                // One activity's failure never stops the others' release (QA-07).
+                // One activity's failure never stops the others' release.
                 \mod_contribution\local\task_failure::report($e, (int)$contribution->id, 0, $outer);
                 $out->failed++;
                 continue;
             }
+            self::tell_held($contribution, $context, $held);
             if ($releasedids) {
-                // The comments with marked words nobody looked at, of the rounds just released (M6-D3).
+                // The comments with marked words nobody looked at, of the rounds just released.
                 $out->unmoderated += self::tell_unmoderated($contribution, $context, $releasedids) ? 1 : 0;
             }
         }
@@ -449,13 +522,43 @@ class release {
     }
 
     /**
-     * Tells the teachers who release that the final release date released results flagged for a review that nobody
-     * reviewed, naming the people (the owner's answer to M51-D15: release is never blocked); they can still review
-     * and change them until they are adjudicated.
+     * Tells the teachers who release that a scheduled release held back the teams with an undecided high flag on level
+     * ratings, naming the teams: nobody saw a confirmation, and nothing releases them until a teacher decides the flags
+     * and releases again.
      *
      * @param stdClass $contribution The activity.
      * @param context_module $context The activity's context.
-     * @param stdClass[] $unreviewed userid => {userid}, from local\review\flags::unreviewed().
+     * @param array $held roundid => group ids held back.
+     * @return bool Whether anyone was told.
+     */
+    protected static function tell_held(stdClass $contribution, context_module $context, array $held): bool {
+        if (!$held) {
+            return false;
+        }
+        try {
+            $groups = array_unique(array_merge(...array_values($held)));
+            $names = hold::waiting_names($groups, array_keys(hold::rows((int)$contribution->id)), $context);
+            $cm = get_coursemodule_from_instance('contribution', $contribution->id, $contribution->course, false, MUST_EXIST);
+            $url = (new moodle_url('/mod/contribution/flags.php', ['id' => $cm->id, 'status' => 'open']))->out(false);
+            $a = fn(stdClass $to) => (object)['activity' => format_string($contribution->name, true, ['context' => $context]),
+                'count' => count($groups), 'teams' => implode(', ', $names), 'url' => $url];
+            $keys = ['subject' => 'held_notice_subject', 'link' => 'held_notice_link',
+                'body' => 'held_notice_body' . (count($groups) === 1 ? '_one' : '')];
+            return self::tell_teachers($contribution, $context, $cm, 'releasewaiting', $a, 'flags', $keys) > 0;
+        } catch (\Throwable $e) {
+            mtrace('Contribution ' . $contribution->id . ': the notice of the teams held back failed (the release itself is'
+                . ' done): ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Tells the teachers who release that the final release date released results flagged for a review that nobody
+     * reviewed, naming the people; they can still review and change them until they are adjudicated.
+     *
+     * @param stdClass $contribution The activity.
+     * @param context_module $context The activity's context.
+     * @param stdClass[] $unreviewed userid => {userid}, from local\review\flags:unreviewed().
      * @return bool Whether anyone was told.
      */
     protected static function tell_unreviewed(stdClass $contribution, context_module $context, array $unreviewed): bool {
@@ -479,12 +582,8 @@ class release {
     }
 
     /**
-     * Tells the teachers who release that the final release date showed comments with marked words that nobody
-     * approved or withheld (the owner's M6-D3: release is never blocked), with a link to those comments in the
-     * moderation queue; they can still withhold them. Message provider finalreleased.
-     *
-     * Called after the release, it never throws: any fault (reading the comments, a missing feature, sending) is
-     * logged with mtrace, and the release and the run go on.
+     * Tells the teachers who release that the final release date showed comments with marked words that nobody approved
+     * or withheld, with a link to those comments in the moderation queue; they can still withhold them.
      *
      * @param stdClass $contribution The activity.
      * @param context_module $context The activity's context.
@@ -521,8 +620,7 @@ class release {
      * @param context_module $context The activity's context.
      * @param \stdClass|\cm_info $cm The course module.
      * @param string $provider The message provider: releasewaiting or finalreleased.
-     * @param callable $values Gives the strings' values, with url, for one teacher (called with the teacher, in their
-     *     language: QA-03).
+     * @param callable $values Gives the strings' values, with url, for one teacher (called with the teacher).
      * @param string $feature The feature the link opens (local\features).
      * @param string[] $keys The strings of the notice: subject, body and link; each left out is the provider's own
      *     (<provider>_subject, _body, _link).
@@ -571,11 +669,8 @@ class release {
     }
 
     /**
-     * Releases the rounds whose release date has come (results released round by round; the scheduled
-     * task release_rounds).
-     *
-     * Each round is handled on its own (QA-07): a failure is written to the task's output and counted, and the run goes
-     * on.
+     * Releases the rounds whose release date has come (results released round by round; the scheduled task
+     * release_rounds).
      *
      * @param int|null $now The time.
      * @return stdClass {released: rounds released, failed: rounds whose release failed}
@@ -593,8 +688,10 @@ class release {
         foreach ($DB->get_records_sql($sql, ['mode' => activity_settings::RELEASE_PERROUND, 'now' => $now]) as $round) {
             try {
                 $contribution = $DB->get_record('contribution', ['id' => $round->contributionid], '*', MUST_EXIST);
-                self::release_round($contribution, $round, round_manager::get_context($contribution), 0);
+                $context = round_manager::get_context($contribution);
+                $done = self::release_round($contribution, $round, $context, 0);
                 $out->released++;
+                self::tell_held($contribution, $context, $done->held);
             } catch (refused $e) {
                 // Another change holds the activity: the next run releases it.
                 continue;

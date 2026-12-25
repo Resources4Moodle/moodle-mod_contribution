@@ -22,8 +22,10 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-$string['description'] = 'Each person\'s grade is the team grade scaled by their combined factor: with a factor of 1.10 a team grade of 70 gives 77. A peer-assessed share below 100% scales only that part of the team grade.';
+$string['description'] = 'Each person\'s grade is the team\'s grade times their contribution factor: with a factor of 1.10, a team\'s grade of 70 gives 77. The factor can be set to change only a part of the team\'s grade.';
 $string['pluginname'] = 'WebPA';
 $string['privacy:metadata'] = 'The WebPA calculator stores no personal data; Contribution 360 keeps the results.';
-$string['setting_share'] = 'Peer-assessed share (%)';
-$string['setting_share_help'] = 'The part of the team grade that the factor scales, from 0 to 100. With 100 (the default) the grade is the team grade times the factor. With 40, 60% of the team grade is the same for everyone and the factor scales the other 40%: grade = team grade x (0.6 + 0.4 x factor).';
+$string['setting_share'] = 'Part of the team\'s grade the factor changes (%)';
+$string['setting_share_help'] = 'How much of the team\'s grade the contribution factor can change. With 100%, the default, all of it; a lower number is gentler.
+
+For example, with 40% everyone in the team keeps 60% of the team\'s grade. With a team\'s grade of 80 and a factor of 0.5, that gives 48 + 32 × 0.5 = 64.';

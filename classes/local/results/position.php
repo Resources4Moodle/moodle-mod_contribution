@@ -19,25 +19,13 @@ namespace mod_contribution\local\results;
 use stdClass;
 
 /**
- * A student's position in a round (Section 12.4, item 2): where they stand among the people rated with them (their
- * team; in a cross-team round, their team as the other teams rated it), as a band of thirds by default, or as the
- * exact place with the relative score when the teacher's setting asks.
- *
- * Display only, from the stored round results: people are compared by their relative score in the round (rawscore,
- * the mean over their raters; 1 is an average contribution). Someone whose round fell back for want of raters
- * (Section 9.5) has no score to compare there: they are not placed, and nobody is placed against them. Equal scores
- * share a place. A self-placement round places nobody: each person rates only themselves there.
- *
- * A person is not placed for one of two reasons, and the page says which: they have no score of their own (NOSCORE:
- * too few ratings), or they have one but nobody else rated with them can be placed (NOCOMPARE: every team-mate fell
- * back, or they have no team in the round). The place counts only the people placed; the page says the place without
- * that count, which would tell a student how many team-mates had too few ratings.
+ * A student's position in a round (item 2): where they stand among the people rated with them (their team; in a
+ * cross-team round, their team as the other teams rated it), as a band of thirds by default, or as the exact place with
+ * the relative score when the teacher's setting asks.
  *
  * The bands are thirds of the scale q = (n - m) / (n - 1), from 1 for the first of n people to 0 for the last, m being
  * the person's place (equal scores take the mean of the places they share): the top third above 2/3, the bottom third
- * below 1/3, the middle third between them, bounds included. The bounds are strict on both sides, so the top band is as
- * wide as the bottom one: of two people, one at the top and one at the bottom; of three, one in each band; of four,
- * one at the top, two in the middle, one at the bottom; of six, two in each.
+ * below 1/3, the middle third between them, bounds included.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -55,6 +43,9 @@ class position {
     const NOSCORE = 'noscore';
     /** @var string Not placed: a score of one's own, but nobody else rated with one to be placed against. */
     const NOCOMPARE = 'nocompare';
+
+    /** @var string Not placed: the place would tell who gave the one or two ratings behind it (local\results\shield). */
+    const SHIELDED = 'shielded';
 
     /** @var float Two scores closer than this are equal (results are stored with five decimals). */
     const EPSILON = 0.000005;
@@ -100,8 +91,8 @@ class position {
      * @param array $scores userid => relative score, or null for someone not to be placed.
      * @param int $userid The person.
      * @return stdClass {placed (bool), reason (null when placed, else NOSCORE or NOCOMPARE), place (1 for the first;
-     *     equal scores share the best place), of (how many were placed), shared (bool), band, score (the person's own,
-     *     null when they have none)}; place, of and band are null when the person is not placed.
+     *     equal scores share the best place), of (how many were placed), shared (bool), band, score (the person's own, null
+     *     when they have none)}; place, of and band are null when the person is not placed.
      */
     public static function place(array $scores, int $userid): stdClass {
         $mine = $scores[$userid] ?? null;
@@ -128,9 +119,18 @@ class position {
     }
 
     /**
+     * The place of a person whose result in the round is not shown to them: none, and no score.
+     *
+     * @return stdClass As place().
+     */
+    public static function shielded(): stdClass {
+        return self::unplaced(self::SHIELDED, null);
+    }
+
+    /**
      * What place() gives for a person not placed.
      *
-     * @param string $reason NOSCORE or NOCOMPARE.
+     * @param string $reason NOSCORE, NOCOMPARE or SHIELDED.
      * @param float|null $score The person's own score, or null when they have none.
      * @return stdClass As place().
      */
@@ -156,7 +156,7 @@ class position {
         [$in, $params] = $DB->get_in_or_equal($roundids, SQL_PARAMS_NAMED, 'rd');
         $params += ['contributionid' => $contribution->id, 'mine' => $contribution->id, 'userid' => $userid];
         // The student's own result, and the people rated with them: the same round and team (a result's team is the
-        // team it was rated as). Without a team the student is alone, with a score or without.
+        // team it was rated as).
         $rows = $DB->get_records_sql(
             "SELECT r.id, r.roundid, r.userid, r.rawscore, r.fallbackused
                FROM {contribution_result} r

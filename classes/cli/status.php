@@ -16,13 +16,13 @@
 
 namespace mod_contribution\cli;
 
+use mod_contribution\local\group_access;
 use mod_contribution\local\refused;
 use mod_contribution\local\status as chips;
 
 /**
- * Status chips and next steps from the command line (cli/status.php; the owner's requirement O5),
- * for the activity or one round, as seen by a user (the one acting, by default), through
- * local\status, which the pages show.
+ * Status chips and next steps from the command line (cli/status.php), for the activity or one round, as seen by a user
+ * (the one acting, by default), through local\status, which the pages show.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -51,7 +51,7 @@ class status extends command {
     }
 
     /**
-     * The capabilities the operator must hold for an action (SPEC 21.3): those the action asks of --asuser.
+     * The capabilities the operator must hold for an action: those the action asks of --asuser.
      *
      * @param string $action The action.
      * @return string[]
@@ -75,12 +75,15 @@ class status extends command {
         if (!$DB->record_exists('user', ['id' => $userid, 'deleted' => 0])) {
             throw new refused('err_cli_value', 'userid');
         }
+        $round = $action === 'round' ? $this->load_round($contribution, $options) : null;
         if ($userid !== (int)$this->user->id) {
-            // Another user's view of the activity is for staff only.
+            // Another user's view of the activity is for staff only, and for those who see one of the person's teams:
+            // in the round, or in any round of the activity.
             $this->require_any($context, ['mod/contribution:managerounds', 'mod/contribution:viewreports']);
+            group_access::require_person($this->allowed($cm), $contribution, $userid, $round);
         }
-        if ($action === 'round') {
-            return chips::round($contribution, $this->load_round($contribution, $options), $context, $userid, null, $cm);
+        if ($round) {
+            return chips::round($contribution, $round, $context, $userid, null, $cm);
         }
         $status = chips::activity($contribution, $context, $userid, null, $cm);
         $status->rounds = array_values($status->rounds);

@@ -20,8 +20,7 @@ use mod_contribution\rank\method_base;
 use stdClass;
 
 /**
- * Ranking by order (Section 8.2): the rater puts the people rated in order, 1 to n, with no ties by
- * construction. It has no settings of its own.
+ * Ranking by order: the rater puts the people rated in order, 1 to n, with no ties by construction.
  *
  * @package    contributionrank_order
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -47,8 +46,8 @@ class method extends method_base {
     }
 
     /**
-     * Positions form a strict permutation of 1 to k, k being the people observed (Section 8.3); in a
-     * self-placement list the rater's own position is 1 to the size of their team.
+     * Positions form a strict permutation of 1 to k, k being the people observed; in a self-placement list the rater's
+     * own position is 1 to the size of their team.
      *
      * @param array $config The configuration (none).
      * @param stdClass $card The card.

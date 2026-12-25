@@ -15,10 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Command line: statuses, extensions and excusals, reminders, backup raters and cut-offs of an activity (M5).
- * Run with --help for the actions and options.
- *
- * The work is done by \mod_contribution\cli\participation; this script only reads the arguments.
+ * Command line: statuses, extensions and excusals, reminders, backup raters and cut-offs of an activity.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

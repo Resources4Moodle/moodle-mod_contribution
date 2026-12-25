@@ -20,8 +20,7 @@ use context_module;
 use stdClass;
 
 /**
- * Common ground of the round events (Section 18.2): the object is a round, and the round id is in
- * "other" as well.
+ * Common ground of the round events: the object is a round, and the round id is in "other" as well.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

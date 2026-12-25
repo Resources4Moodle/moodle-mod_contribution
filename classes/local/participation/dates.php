@@ -21,22 +21,10 @@ use mod_contribution\local\round\lifecycle;
 use stdClass;
 
 /**
- * A person's own dates in a round (Section 9.1 as SPEC 22 changed it): the round's opening, due date and cut-off, each
- * replaced by the person's overrides (date_overrides::effective(): their own override first, then the most lenient of
- * their teams'), earlier or later; then an approved extension or request for more time on top, as 1.0.2 read it; and
- * whether an approved excusal excuses them.
- *
- * The approved rows of contribution_excusal (extensions and excusals) keep 1.0.2's rule (DECISIONS R103-22): of the
- * approved rows that name the person, the one decided last decides; when none names the person, the latest approved one
- * of their teams. An excusal excuses; an extension gives "at least" dates: the due date is the later of the one the
- * overrides give and the extension's, the cut-off likewise, so an extension never makes a date earlier and follows the
- * round when the round moves later. With no override this is 1.0.2's reading exactly, so the upgrade changes no date and
- * no status (F-3). An excusal and an override are independent (R103-05). The cut-off is never before the due date. A
- * person's team is their team in the round's snapshot once the round has opened, or their team in its grouping before.
- *
- * A person whose own cut-off is later than the round's keeps rating after the round itself has closed, until their
- * own cut-off (Section 6.2: "closed: at timecutoff, or per user, at their extended cut-off"); a person whose own
- * opening has not come cannot rate yet (SPEC 22.3).
+ * A person's own dates in a round: the round's opening, due date and cut-off, each replaced by the person's overrides
+ * (date_overrides:effective(): their own override first, then the most lenient of their teams'), earlier or later; then
+ * an approved extension or request for more time on top, as 1.0.2 read it; and whether an approved excusal excuses
+ * them.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -48,10 +36,10 @@ class dates {
      * and the round's own dates for anyone else (the entry with key 0).
      *
      * @param stdClass $round The round.
-     * @param array|null $groupof userid => groupid (or groupid[]), for the people whose team decides (from the snapshot,
-     *     or the round's grouping, when null).
-     * @return stdClass[] userid => {open, due, cutoff, extended, overridden, excused, excusalid, source, overrideid, subnet,
-     *     subnetoverridden}; key 0 holds the round's dates.
+     * @param array|null $groupof userid => groupid (or groupid[]), for the people whose team decides (from the
+     *     snapshot, or the round's grouping, when null).
+     * @return stdClass[] userid => {open, due, cutoff, extended, overridden, excused, excusalid, source, overrideid,
+     *     subnet, subnetoverridden}; key 0 holds the round's dates.
      */
     public static function for_round(stdClass $round, ?array $groupof = null): array {
         global $DB;
@@ -78,8 +66,8 @@ class dates {
         }
         $teams = [];
         if ($bygroup || $teamoverrides) {
-            // Every team of each person, as for_user() reads them (G-6): a student in two teams has the most lenient of
-            // their teams' overrides here as there. The teams the caller names are added to theirs.
+            // Every team of each person, as for_user() reads them: a student in two teams has the most lenient of their
+            // teams' overrides here as there.
             $teams = self::teams_by_user($round);
             foreach ($groupof ?? [] as $userid => $groupids) {
                 $teams[(int)$userid] = array_values(array_unique(array_merge(
@@ -166,7 +154,7 @@ class dates {
         $needteams = $bygroup || array_filter($overrides, fn($row) => (int)$row->groupid > 0);
         $groupids = [];
         if ($needteams) {
-            // Every team of the person, as for_round() reads them (G-6); the team the caller names counts too.
+            // Every team of the person, as for_round() reads them; the team the caller names counts too.
             $groupids = array_values(array_unique(array_merge(self::groups_for($round, $userid), $groupid ? [$groupid] : [])));
         }
         return self::compute($round, $plain, $userid, $groupids, $byuser, $bygroup, $overrides);
@@ -174,7 +162,7 @@ class dates {
 
     /**
      * One person's dates if a row of contribution_excusal naming them decided (the one decided last): an approval
-     * worked out before it is written (excusals::decide(), F-1).
+     * worked out before it is written (excusals:decide()).
      *
      * @param stdClass $round The round.
      * @param int $userid The person.
@@ -214,8 +202,8 @@ class dates {
 
     /**
      * Whether someone may rate in a round now: their own opening has come, it is not past their own cut-off, and the
-     * round is open, or it has finished and their own cut-off is later than the round's (an override or an extension;
-     * a finished round's dates cannot move any more, F-2).
+     * round is open, or it has finished and their own cut-off is later than the round's (an override or an extension, a
+     * finished round's dates cannot move any more).
      *
      * @param stdClass $round The round.
      * @param stdClass $dates The person's dates.
@@ -225,11 +213,11 @@ class dates {
     public static function rating_open(stdClass $round, stdClass $dates, ?int $now = null): bool {
         $now = $now ?? time();
         if (empty($round->enabled) || $now > (int)$dates->cutoff) {
-            // A disabled round takes no ratings (audit item #17); a person's own cut-off decides (DECISIONS M5.1-13).
+            // A disabled round takes no ratings; a person's own cut-off decides.
             return false;
         }
         if ($now < (int)($dates->open ?? 0)) {
-            // The person's own opening has not come (SPEC 22.3 (a)): the round opened earlier for someone else.
+            // The person's own opening has not come: the round opened earlier for someone else.
             return false;
         }
         if ($round->status === lifecycle::OPEN) {
@@ -239,9 +227,7 @@ class dates {
     }
 
     /**
-     * Whether a person's own opening is still to come in a round that has opened (SPEC 22.3 (a)): "Opens for you on
-     * ...". Whatever the round's own state since it opened: an own opening after the round's own cut-off comes when the
-     * round has closed for the others (F-7).
+     * Whether a person's own opening is still to come in a round that has opened: "Opens for you on...".
      *
      * @param stdClass $round The round.
      * @param stdClass $dates The person's dates.
@@ -255,9 +241,7 @@ class dates {
     }
 
     /**
-     * The round's own dates, as a person without an override or excusal has them. The opening is the round's opening
-     * date when it opens on a date (every opened round does: opening it on another trigger sets the date), else 0. The
-     * network address is the round's (SPEC 22.9; '' for none).
+     * The round's own dates, as a person without an override or excusal has them.
      *
      * @param stdClass $round The round.
      * @return stdClass
@@ -290,8 +274,8 @@ class dates {
     }
 
     /**
-     * The approved row of contribution_excusal that decides for a person in a round (1.0.2's rule, DECISIONS R103-22):
-     * of those that name the person, the one decided last; when none names them, the one decided last of their teams.
+     * The approved row of contribution_excusal that decides for a person in a round (1.0.2's rule): of those that name
+     * the person, the one decided last; when none names them, the one decided last of their teams.
      *
      * @param int $userid The person.
      * @param int[] $groupids Their teams in the round.
@@ -340,7 +324,7 @@ class dates {
         $out = clone $plain;
         if ($overrides) {
             $eff = date_overrides::effective($overrides, $userid, $groupids);
-            // The network address (SPEC 22.9 (b)): their own override, else their teams' (none beats a list, lists joined).
+            // The network address: their own override, else their teams' (none beats a list, lists joined).
             [$out->subnet, $subnetsource] = network::effective((string)($round->subnet ?? ''), $eff->mine, $eff->teams);
             if ($subnetsource !== null) {
                 $out->overrideid = $eff->mine && $subnetsource === 'user' ? (int)$eff->mine->id : $out->overrideid;
@@ -362,7 +346,7 @@ class dates {
                 $out->excused = true;
                 $out->source = $out->source ?? (!empty($row->userid) ? 'user' : 'group');
             } else {
-                // An extension or an approved request for more time: "at least" its dates (R103-22).
+                // An extension or an approved request for more time: "at least" its dates.
                 $due = max($out->due, (int)($row->newdue ?? 0));
                 $cutoff = max($out->cutoff, (int)($row->newcutoff ?? 0), $due);
                 $out->granted = $due > $out->due || $cutoff > $out->cutoff;
@@ -394,7 +378,7 @@ class dates {
             }
             return $out;
         }
-        // Each person's first team in the grouping, as group_of() gives it; a person in two teams is read once (G-6).
+        // Each person's first team in the grouping, as group_of() gives it; a person in two teams is read once.
         return array_map(fn(array $groupids) => (int)min($groupids), array_filter(self::teams_by_user($round)));
     }
 
@@ -426,8 +410,8 @@ class dates {
     }
 
     /**
-     * Every team of a person in a round, for the overrides of their teams (SPEC 22.1: the most lenient of the team
-     * overrides that apply): their teams in its snapshot once it opened, else their groups in its grouping.
+     * Every team of a person in a round, for the overrides of their teams: their teams in its snapshot once it opened,
+     * else their groups in its grouping.
      *
      * @param stdClass $round The round.
      * @param int $userid The person.

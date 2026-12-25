@@ -22,10 +22,7 @@ use mod_contribution\local\rules\warning;
 use stdClass;
 
 /**
- * The lead round (Section 6.1): leads rank the members of their team; members do not rate.
- *
- * Leads are not rated in this round, so the "no raters" check leaves them out; a team without a
- * lead is reported instead (noleads).
+ * The lead round: leads rank the members of their team; members do not rate.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

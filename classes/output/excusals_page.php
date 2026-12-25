@@ -28,13 +28,7 @@ use moodle_url;
 use stdClass;
 
 /**
- * The page of extensions and excusals (excusals.php, Section 9.8), rendered with the
- * mod_contribution/excusals_page template.
- *
- * A teacher who manages excusals sees a button per round to grant an extension or excusal, the requests
- * waiting for a decision (with Approve and Reject), and every extension and excusal of the activity in their
- * groups (with Revoke for those in effect). A student sees their own requests and decisions, and the button
- * to ask while there is a round they may ask in.
+ * The page of extensions and excusals (excusals.php), rendered with the mod_contribution/excusals_page template.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -172,7 +166,7 @@ class excusals_page implements renderable, templatable {
             $decide = fn(string $decision) => (new moodle_url($base, ['do' => 'decide', 'excusalid' => $row->id,
                 'decision' => $decision]))->out(false);
             if ($row->status === excusals::REQUESTED) {
-                // Approving a request for more time makes an override (SPEC 22.2, DECISIONS R103-03).
+                // Approving a request for more time makes an override.
                 $mayapprove = $row->kind !== excusals::EXTENSION
                     || has_capability('mod/contribution:manageoverrides', $this->context);
                 $item['approveurl'] = $mayapprove ? $decide('approve') : null;

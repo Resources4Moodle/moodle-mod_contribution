@@ -23,11 +23,9 @@ use moodle_url;
 use stdClass;
 
 /**
- * The notices of entries made on a student's behalf (SPEC 21.9, 21.10): the entry to the student at once (message
- * provider onbehalfentry); a dispute to the teachers who decide it, and the decision to the student (provider appeal, as
- * a dispute is the student's appeal against an entry). Each is written in its recipient's language and time zone
- * (local\recipient), links to the page "Entries on a student's behalf" and goes only to someone whose link opens. A
- * notice to the teachers names the student and the activity, never the dispute's text or file.
+ * The notices of entries made on a student's behalf: the entry to the student at once (message provider onbehalfentry);
+ * a dispute to the teachers who decide it, and the decision to the student (provider appeal, as a dispute is the
+ * student's appeal against an entry).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

@@ -30,10 +30,6 @@ use stdClass;
 /**
  * The main page of an activity (view.php), rendered with the mod_contribution/view_page template.
  *
- * It shows the activity's status chips and next step (O5), the set-up notices (no team grouping
- * chosen; no enabled round), and the rounds with their own chips and next step: all of them for
- * staff, the rounds that are planned or running for participants.
- *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -60,8 +56,8 @@ class view_page implements renderable, templatable {
      * Exports the data the template needs.
      *
      * @param renderer_base $output The renderer.
-     * @return array Context for mod_contribution/view_page: notices (core/notification_info contexts),
-     *     chips, next, staff, roundsurl, leadsurl, statementurl, resultsurl, resultslabel, rounds, hasrounds.
+     * @return array Context for mod_contribution/view_page: notices (core/notification_info contexts), chips, next,
+     *     staff, roundsurl, leadsurl, statementurl, resultsurl, resultslabel, rounds, hasrounds.
      */
     public function export_for_template(renderer_base $output): array {
         global $DB, $USER;
@@ -72,7 +68,7 @@ class view_page implements renderable, templatable {
             'extraclasses' => 'mod_contribution-setupnotice', 'closebutton' => false, 'announce' => false];
         $notices = [];
         if ($staff && empty($this->contribution->teamgrouping)) {
-            // A team grouping of 0 means "not chosen" (correction 6 of order R1; decision D13).
+            // A team grouping of 0 means "not chosen".
             $notices[] = $notice('setupnotice_nogrouping');
         }
         if (!$DB->record_exists('contribution_round', ['contributionid' => $this->contribution->id, 'enabled' => 1])) {
@@ -83,7 +79,7 @@ class view_page implements renderable, templatable {
         $status = status::activity($this->contribution, $this->context, (int)$USER->id);
         $rounds = [];
         $format = get_string('strftimedatetimeshort', 'langconfig');
-        // Each button shows exactly when its page opens for the viewer (local\features, D29).
+        // Each button shows exactly when its page opens for the viewer (local\features).
         $cm = get_fast_modinfo($this->contribution->course)->get_cm($cmid);
         $can = fn(string $feature) => features::can($feature, $this->contribution, $cm, $this->context, (int)$USER->id);
         $overrides = $staff && $can('dateoverrides');
@@ -94,10 +90,10 @@ class view_page implements renderable, templatable {
                 continue;
             }
             $roundstatus = $status->rounds[(int)$round->id];
-            // A participant sees their own dates: an override moves them, earlier or later (SPEC 22.3, 22.7).
+            // A participant sees their own dates: an override moves them, earlier or later.
             $dates = $staff ? null : \mod_contribution\local\participation\dates::for_user($round, (int)$USER->id);
             $open = $dates && (int)$dates->open ? (int)$dates->open : ($round->opentrigger === 'date' ? (int)$round->timeopen : 0);
-            // The links "Change dates" and "Overrides (n)" for someone who may edit the round (SPEC 22.7).
+            // The links "Change dates" and "Overrides (n)" for someone who may edit the round.
             $canedit = $staff && features::can('round_edit', $this->contribution, $cm, $this->context, (int)$USER->id, $round);
             $count = $overrides ? \mod_contribution\local\participation\date_overrides::count_for_round($round, $allowed) : 0;
             $rounds[] = [
@@ -124,21 +120,21 @@ class view_page implements renderable, templatable {
                 ? (new moodle_url('/mod/contribution/view.php', ['id' => $cmid, 'action' => 'rounds']))->out(false)
                 : null,
             'leadsurl' => $can('leads') ? (new moodle_url('/mod/contribution/leads.php', ['id' => $cmid]))->out(false) : null,
-            // Statements (Section 8.5): for those who write one, in an activity with a cross-team round.
+            // Statements: for those who write one, in an activity with a cross-team round.
             'statementurl' => $can('statement')
                 ? (new moodle_url('/mod/contribution/statement.php', ['id' => $cmid]))->out(false) : null,
-            // Results (M4): everyone's for staff, one's own once released.
+            // Results: everyone's for staff, one's own once released.
             'resultsurl' => $can('results')
                 ? (new moodle_url('/mod/contribution/results.php', ['id' => $cmid]))->out(false) : null,
             'resultslabel' => get_string($staff ? 'results' : 'results_yours', 'mod_contribution'),
-            // Extensions and excusals (M5): teachers manage them (with the requests waiting); students ask.
+            // Extensions and excusals: teachers manage them (with the requests waiting); students ask.
             'excusalsurl' => $this->excusals_link($can, $cmid),
             'excusalslabel' => $this->excusals_label($can),
-            // Integrity flags (M6, SPEC 13.5's count badge, integrity-flags-8): while some are open in the viewer's groups.
+            // Integrity flags (integrity-flags-8): while some are open in the viewer's groups.
             'flagsurl' => $flagsopen
                 ? (new moodle_url('/mod/contribution/flags.php', ['id' => $cmid, 'status' => 'open']))->out(false) : null,
             'flagslabel' => $flagsopen ? get_string('flags_button_open', 'mod_contribution', $flagsopen) : '',
-            // Templates (M7): set up an activity without rounds from one (Section 5's setup step), or save this one's setup.
+            // Templates: set up an activity without rounds from one, or save this one's setup.
             'setupurl' => $can('template_apply') && $can('templates')
                 ? (new moodle_url('/mod/contribution/templates.php', ['id' => $cmid]))->out(false) : null,
             'savetemplateurl' => $can('template_save')
@@ -152,7 +148,7 @@ class view_page implements renderable, templatable {
      * How many integrity flags are open for the viewer: in the teams they see, for someone who reaches the flags page;
      * 0 otherwise.
      *
-     * @param callable $can features::can() for the viewer.
+     * @param callable $can features:can() for the viewer.
      * @param \cm_info $cm The course module.
      * @return int
      */
@@ -168,10 +164,9 @@ class view_page implements renderable, templatable {
     }
 
     /**
-     * The link to the excusals page: for a teacher who manages them; for a student who may ask now or has
-     * asked before.
+     * The link to the excusals page: for a teacher who manages them; for a student who may ask now or has asked before.
      *
-     * @param callable $can features::can() for the viewer.
+     * @param callable $can features:can() for the viewer.
      * @param int $cmid The course module.
      * @return string|null
      */
@@ -190,7 +185,7 @@ class view_page implements renderable, templatable {
             ['c' => $this->contribution->id, 'u' => (int)$USER->id]
         );
         if ($can('excusal_request') && !$mine) {
-            // Nothing of their own yet: straight to the request form, one step instead of two (audit item #59).
+            // Nothing of their own yet: straight to the request form, one step instead of two.
             return (new moodle_url('/mod/contribution/excusals.php', ['id' => $cmid, 'do' => 'request']))->out(false);
         }
         return $can('excusal_request') || $mine ? $url : null;
@@ -199,7 +194,7 @@ class view_page implements renderable, templatable {
     /**
      * The label of the excusals button: with the number of requests waiting, for a teacher.
      *
-     * @param callable $can features::can() for the viewer.
+     * @param callable $can features:can() for the viewer.
      * @return string
      */
     protected function excusals_label(callable $can): string {

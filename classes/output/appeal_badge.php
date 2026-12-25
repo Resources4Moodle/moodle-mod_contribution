@@ -27,10 +27,9 @@ use moodle_url;
 use stdClass;
 
 /**
- * The count badge of the appeals on the activity's teacher view (Section 13.5: "Each tab shows a count badge on the
- * activity's teacher view"), rendered with the mod_contribution/appeal_badge template: a button to the appeals with
- * the number waiting among the teacher's groups, in words for screen readers too. Shown only to a teacher who decides
- * appeals (local\appeals\access); the same label serves the review queue's Appeals tab.
+ * The count badge of the appeals on the activity's teacher view, rendered with the mod_contribution/appeal_badge
+ * template: a button to the appeals with the number waiting among the teacher's groups, in words for screen readers
+ * too.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

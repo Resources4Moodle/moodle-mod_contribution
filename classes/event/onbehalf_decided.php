@@ -17,8 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * A teacher decided the dispute of an entry made on a student's behalf: kept, or voided (SPEC 21.10; "other" holds the
- * state).
+ * A teacher decided the dispute of an entry made on a student's behalf: kept, or voided ("other" holds the state).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

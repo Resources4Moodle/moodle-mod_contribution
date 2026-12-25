@@ -15,9 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Web service functions of mod_contribution. M2 adds the one the rounds page uses; M3 the two of the
- * rating page (Section 18.3); M3.1 the two searches of the type-to-search boxes (owner's decision D22);
- * the others of Section 18.3 arrive with their milestones, and the Moodle App service with M8.
+ * Web service functions of mod_contribution.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -53,7 +51,7 @@ $functions = [
         'description' => 'People of an open or closed round whose full name matches, for the type-to-search boxes.',
         'type' => 'read',
         'ajax' => true,
-        // The allocation forms, and the grant form of extensions and excusals (M5; audit item #41).
+        // The allocation forms, and the grant form of extensions and excusals.
         'capabilities' => 'mod/contribution:managerounds, mod/contribution:manageexcusals',
     ],
     'mod_contribution_search_teams' => [

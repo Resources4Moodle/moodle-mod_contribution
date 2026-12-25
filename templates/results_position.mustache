@@ -19,29 +19,18 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    A student's place in each round (Section 12.4, item 2), on their results page: the band (top, middle or bottom
-    third) by default, or the exact place with the relative score when the teacher's setting asks. The place never says
-    how many were placed; a round where the student is not placed says why (too few ratings, or nobody else in the
-    team to be placed against).
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * none
-
-    Context variables required for this template:
-    * rows - name (the round), position (the band or the place, in words), score (the relative score, rank only),
-      placed, band (top, middle or bottom; none when not placed).
-    * showscore - Whether the relative score is shown (the exact place).
-    * helpicon - The help icon (HTML).
+    A student's place in each round (item 2), on their results page: the band (top, middle or bottom third) by default,
+    or the exact place with the relative score when the teacher's setting asks. The place never says how many were
+    placed; a round where the student is not placed says why (too few ratings, or nobody else in the team to be placed
+    against).
 
     Example context (json):
     {
         "rows": [
-            {"name": "Within team", "position": "Top third", "score": null, "placed": true, "band": "top"},
-            {"name": "Cross-team round", "position": "Not placed: too few ratings in this round", "score": null, "placed": false, "band": null},
-            {"name": "Lead round", "position": "Not placed: nobody else in your team could be placed in this round", "score": null, "placed": false, "band": null}
+            {"name": "Within team", "position": "Top third", "score": null, "placed": true, "band": "top",
+                "says": "The ratings you received put you in the top third of the people rated with you."},
+            {"name": "Cross-team round", "position": "Not placed: too few ratings in this round", "score": null, "placed": false, "band": null, "says": ""},
+            {"name": "Lead round", "position": "Not placed: nobody else in your team could be placed in this round", "score": null, "placed": false, "band": null, "says": ""}
         ],
         "showscore": false,
         "helpicon": ""
@@ -63,7 +52,7 @@
                 {{#rows}}
                     <tr data-band="{{band}}">
                         <th scope="row">{{name}}</th>
-                        <td>{{position}}</td>
+                        <td>{{position}}{{#says}}<div class="small">{{says}}</div>{{/says}}</td>
                         {{#showscore}}<td>{{score}}</td>{{/showscore}}
                     </tr>
                 {{/rows}}

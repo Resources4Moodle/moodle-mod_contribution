@@ -17,7 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * A student wrote or changed their contribution statement (Sections 8.5 and 18.2).
+ * A student wrote or changed their contribution statement.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -82,7 +82,7 @@ class statement_updated extends \core\event\base {
     }
 
     /**
-     * Restore mapping of the object: statements travel with user data only (M7), so not mapped yet.
+     * Restore mapping of the object: statements travel with user data only, so not mapped yet.
      *
      * @return array
      */

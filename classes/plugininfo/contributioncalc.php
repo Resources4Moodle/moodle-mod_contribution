@@ -17,7 +17,7 @@
 namespace mod_contribution\plugininfo;
 
 /**
- * Plugin information for calculators (subplugin type contributioncalc, Section 10.3).
+ * Plugin information for calculators (subplugin type contributioncalc).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -25,8 +25,8 @@ namespace mod_contribution\plugininfo;
  */
 class contributioncalc extends \core\plugininfo\base {
     /**
-     * A calculator can be uninstalled only while no activity uses it, and the default calculator
-     * (WebPA), which every activity falls back to, never.
+     * A calculator can be uninstalled only while no activity uses it, and the default calculator (WebPA), which every
+     * activity falls back to, never.
      *
      * @return bool
      */

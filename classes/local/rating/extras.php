@@ -17,9 +17,8 @@
 namespace mod_contribution\local\rating;
 
 /**
- * What a rater sends besides values, marks and texts (SPEC 23.3 to 23.5): the evidence answers, the nominations, the
- * reasons for points that differ from the proposal, and the lines confirming a (nearly) equal split. The page, the web
- * service and the command line fill one; ranking_validator checks it and submission stores it.
+ * What a rater sends besides values, marks and texts: the evidence answers, the nominations, the reasons for points
+ * that differ from the proposal, and the lines confirming a (nearly) equal split.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

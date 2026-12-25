@@ -21,11 +21,8 @@ use core_component;
 use mod_contribution\local\refused;
 
 /**
- * The ranking methods: the installed contributionrank subplugins (Section 8.2), in the order each
- * method gives itself (method_base::get_sort_order()).
- *
- * Tests can add a method of their own with add_for_testing() (correction 2 of order R1: no core
- * helper for fake plugins is needed, which Moodle 4.5 may not have).
+ * The ranking methods: the installed contributionrank subplugins, in the order each method gives itself
+ * (method_base:get_sort_order()).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -105,9 +102,8 @@ class registry {
     }
 
     /**
-     * A method configuration to store when a round that has not opened is saved: JSON of the completed
-     * configuration, with the site's locks applied (owner's decision F4). Rounds that have opened keep
-     * their stored configuration: their method settings are not saved again.
+     * A method configuration to store when a round that has not opened is saved: JSON of the completed configuration,
+     * with the site's locks applied.
      *
      * @param string $type The method.
      * @param string|array|null $config The configuration, or null for the defaults.
@@ -118,9 +114,8 @@ class registry {
     }
 
     /**
-     * The installed methods, each with its own description, as an HTML list: shown under the method
-     * field of the round form and in the site setting, so a method added later explains itself
-     * (review pass 2, P4).
+     * The installed methods, each with its own description, as an HTML list: shown under the method field of the round
+     * form and in the site setting, so a method added later explains itself.
      *
      * @return string HTML.
      */

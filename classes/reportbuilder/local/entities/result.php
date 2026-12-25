@@ -23,13 +23,17 @@ use core_reportbuilder\local\filters\select;
 use core_reportbuilder\local\filters\text;
 use core_reportbuilder\local\report\column;
 use core_reportbuilder\local\report\filter;
+use mod_contribution\local\calculation\scores;
+use mod_contribution\local\results\shield;
+use mod_contribution\local\review\itemised;
+use mod_contribution\local\round\round_manager;
 use lang_string;
 use stdClass;
 
 /**
- * A result of a person, in one round or for the activity, for the Results table (Section 12.4, basic):
- * the team, the raters, the factor before and after the fallback or the limits, the team grade, the
- * grade before penalties, the grade, the fallback, the flags for review and the state.
+ * A result of a person, in one round or for the activity, for the Results table (basic): the team, the raters, the
+ * factor before and after the fallback or the limits, the team grade, the grade before penalties, the grade, the
+ * fallback, the flags for review and the state.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -44,6 +48,15 @@ class result extends base {
 
     /** @var stdClass|null The activity, for the grade's display. */
     protected $contribution = null;
+
+    /** @var stdClass[]|null The activity's rounds by id, once read. */
+    protected $rounds = null;
+
+    /** @var callable|null Why a number made from the ratings is not given (itemised:numbers()), once asked. */
+    protected $waits = null;
+
+    /** @var array|null What the activity's people are marked with because of their team, once read (marks()). */
+    protected $marks = null;
 
     /** @var string[] The scale's items when the activity is graded on a scale. */
     protected $scaleitems = [];
@@ -133,6 +146,48 @@ class result extends base {
     }
 
     /**
+     * The raters of a result: the ones who really rated, and those counted as having given equal shares beside them.
+     *
+     * @param stdClass $row The row's fields {raters, nreal, ratersround, ratersuser, ratersflags}.
+     * @return string
+     */
+    protected function raters(stdClass $row): string {
+        $real = $row->nreal === null ? null : (int)$row->nreal;
+        $imputed = in_array(scores::FLAG_IMPUTED, explode(',', (string)$row->ratersflags), true);
+        if ($real === null && $imputed && (int)$row->ratersround) {
+            $round = round_manager::get_round((int)$this->contribution->id, (int)$row->ratersround);
+            $real = shield::real_raters($this->contribution, $round, (object)['userid' => (int)$row->ratersuser]);
+        }
+        return shield::raters_text((int)$row->raters, $real);
+    }
+
+    /**
+     * A person's factor from the ratings alone in a round: in a round hidden from the teachers too, where the round's
+     * fallback took its place, it waits until the round has closed for everyone and two of the person's raters are in
+     * (itemised:numbers()); where it is the result it is given, as the factor beside it is.
+     *
+     * @param stdClass $row The row's fields {rawscore, rawscoreround, rawscoreuser, rawscorefallback}.
+     * @return string
+     */
+    protected function rawscore(stdClass $row): string {
+        $rounds = $this->rounds = $this->rounds ?? round_manager::get_rounds((int)$this->contribution->id);
+        $this->waits = $this->waits ?? itemised::numbers($rounds);
+        $why = $row->rawscore === null ? null
+            : ($this->waits)((int)$row->rawscoreround, (int)$row->rawscoreuser, $row->rawscorefallback);
+        return $why ?? self::number($row->rawscore);
+    }
+
+    /**
+     * What the activity's people are marked with because of their team, read once for a page.
+     *
+     * @return array userid => string[]
+     */
+    protected function marks(): array {
+        $this->marks = $this->marks ?? \mod_contribution\local\review\team_marks::for_activity($this->contribution);
+        return $this->marks;
+    }
+
+    /**
      * Flags in words.
      *
      * @param string|null $flags Comma-separated codes.
@@ -166,14 +221,22 @@ class result extends base {
         $columns[] = (new column('raters', new lang_string('results_raters', 'mod_contribution'), $entity))
             ->set_type(column::TYPE_INTEGER)
             ->add_field("{$r}.nraters", 'raters')
-            ->set_is_sortable(true);
+            ->add_field("{$r}.nreal", 'nreal')
+            ->add_field("{$r}.roundid", 'ratersround')
+            ->add_field("{$r}.userid", 'ratersuser')
+            ->add_field("{$r}.flags", 'ratersflags')
+            ->set_is_sortable(true, ["{$r}.nraters"])
+            ->add_callback(fn($value, stdClass $row) => $this->raters($row));
         $numbers = ['factor' => 'results_factor', 'rawscore' => 'results_rawscore', 'teamgrade' => 'results_teamgrade'];
         foreach ($numbers as $name => $title) {
             $columns[] = (new column($name, new lang_string($title, 'mod_contribution'), $entity))
                 ->set_type(column::TYPE_FLOAT)
                 ->add_field("{$r}.{$name}", $name)
-                ->set_is_sortable(true)
-                ->add_callback(fn($value) => self::number($value));
+                ->add_field("{$r}.roundid", $name . 'round')
+                ->add_field("{$r}.userid", $name . 'user')
+                ->add_field("{$r}.fallbackused", $name . 'fallback')
+                ->set_is_sortable(true, ["{$r}.{$name}"])
+                ->add_callback(fn($value, stdClass $row) => $name === 'rawscore' ? $this->rawscore($row) : self::number($value));
         }
         foreach (['rawgrade' => 'results_rawgrade', 'grade' => 'results_grade'] as $name => $title) {
             $columns[] = (new column($name, new lang_string($title, 'mod_contribution'), $entity))
@@ -182,7 +245,7 @@ class result extends base {
                 ->set_is_sortable(true)
                 ->add_callback(fn($value) => $this->grade($value));
         }
-        // The penalties for not taking part (Section 9.4, M5): the total taken off, in percent of the grade.
+        // The penalties for not taking part: the total taken off, in percent of the grade.
         $columns[] = (new column('penalty', new lang_string('results_penalty', 'mod_contribution'), $entity))
             ->set_type(column::TYPE_FLOAT)
             ->add_field("{$r}.totalpenalty", 'penalty')
@@ -205,11 +268,17 @@ class result extends base {
             ->set_is_sortable(true)
             ->add_callback(fn($value) => get_string_manager()->string_exists('resultstate_' . $value, 'mod_contribution')
                 ? get_string('resultstate_' . $value, 'mod_contribution') : s($value));
-        // The flags that ask for a review (M4.1), in words, in the order the review page shows them.
+        // The flags that ask for a review, in words, in the order the review page shows them; and what the person's
+        // team is marked with (a lead who gave everyone the same).
         $columns[] = (new column('reviewflags', new lang_string('results_reviewflags', 'mod_contribution'), $entity))
             ->set_type(column::TYPE_TEXT)
             ->add_field("{$r}.flags", 'reviewflags')
-            ->add_callback(fn($value) => self::flags(implode(',', \mod_contribution\local\review\flags::review_flags($value))));
+            ->add_field("{$r}.userid", 'reviewflagsuser')
+            ->add_callback(function ($value, stdClass $row): string {
+                $marks = $this->marks()[(int)$row->reviewflagsuser] ?? [];
+                $flags = self::flags(implode(',', \mod_contribution\local\review\flags::review_flags($row->reviewflags)));
+                return implode('; ', array_filter(array_merge($marks, [$flags])));
+            });
         if (!empty($this->sql['overrides'])) {
             // The teachers' changes in effect, counted by the report's join (systemreports\review).
             $columns[] = (new column('overrides', new lang_string('results_overrides', 'mod_contribution'), $entity))

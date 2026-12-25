@@ -26,34 +26,22 @@ use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use mod_contribution\local\appeals\appeals;
 use mod_contribution\local\appeals\proposal;
+use mod_contribution\local\integrity\card_findings;
 use mod_contribution\local\integrity\check_base;
 use mod_contribution\local\moderation\visibility;
 use mod_contribution\local\onbehalf\entries as onbehalf;
 use mod_contribution\local\participation\excusals;
 use mod_contribution\local\rating\statement;
+use mod_contribution\local\results\breakdown;
+use mod_contribution\local\results\shield;
+use mod_contribution\local\results\words;
 use mod_contribution\local\review\moderation;
 use mod_contribution\local\review\overrides;
 use mod_contribution\local\round\snapshot;
 use stdClass;
 
 /**
- * Privacy provider (decision D10, finding C4): team leads, primary teams, round snapshots and
- * allocations, and the stored previews of rounds that have not opened (D21); since M4 the results and
- * team grades, since M4.1 the record of changes to results (overrides, review, adjudication), since M5 the
- * extensions and excusals, since M6 the integrity flags, the moderation of comments, the proposals of changes
- * and the appeals with their files, and since release 1.0.2 the record of entries made on a student's behalf from the
- * command line with its evidence and the disputes' files (SPEC 21.11); since release 1.0.3 the evidence answers, the
- * nominations and the decisions (SPEC 23.13). Every table that holds user data is written.
- *
- * Exports never say who rates the user: a person learns which people they rate (by the alias
- * shown to them, once aliases exist) and how many people rate them, as on the rating pages.
- *
- * The export mirrors what the person sees (the owner's M6-D6): the comments about them without the rater, a withheld
- * comment as the notice with the teacher's note, a round whose comments are not shown as a line saying so; the texts
- * stay in the raters' own exports. An integrity flag that names a person is exported as the fact that it names them,
- * with its state and dates, never the check, its weight, its numbers, the others it names or the teacher's note:
- * those would tell a student how classmates rated (the review's privacy-backup-1). The administrators' privacy
- * notes say that the full texts and findings are kept and can be released through the site's data-protection process.
+ * Every table that holds user data is written.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -63,7 +51,7 @@ class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
     \core_privacy\local\request\plugin\provider {
-    /** @var string The file area of the appeals (local\appeals\appeals, M6). */
+    /** @var string The file area of the appeals (local\appeals\appeals). */
     const APPEAL_FILEAREA = appeals::FILEAREA;
 
     /** @var string[] Keys of a flag's details that hold one user id (local\integrity\check). */
@@ -123,8 +111,8 @@ class provider implements
             'qualityflags' => 'privacy:metadata:contribution_submission:qualityflags',
             'flatreason' => 'privacy:metadata:contribution_submission:flatreason',
         ], 'privacy:metadata:contribution_submission');
-        // Release 1.0.3, part B (SPEC 23.3, 23.4): a rater's answers about each person and their nominations are the
-        // rater's data about others: exported to the rater, never to the people named.
+        // Release 1.0.3, part B: a rater's answers about each person and their nominations are the rater's data about
+        // others: exported to the rater, never to the people named.
         $collection->add_database_table('contribution_answer', [
             'submissionid' => 'privacy:metadata:contribution_answer:submissionid',
             'allocationid' => 'privacy:metadata:contribution_answer:allocationid',
@@ -136,7 +124,7 @@ class provider implements
             'kind' => 'privacy:metadata:contribution_nomination:kind',
             'rateeid' => 'privacy:metadata:contribution_nomination:rateeid',
         ], 'privacy:metadata:contribution_nomination');
-        // The decisions on clusters, selections and teams (SPEC 23.8, 23.9): who decided or undid one, and whom it named.
+        // The decisions on clusters, selections and teams: who decided or undid one, and whom it named.
         $collection->add_database_table('contribution_decision', [
             'kind' => 'privacy:metadata:contribution_decision:kind',
             'members' => 'privacy:metadata:contribution_decision:members',
@@ -160,7 +148,7 @@ class provider implements
             'timecreated' => 'privacy:metadata:contribution_excusal:timecreated',
             'timedecided' => 'privacy:metadata:contribution_excusal:timedecided',
         ], 'privacy:metadata:contribution_excusal');
-        // Overrides of a round's dates and network address (SPEC 22.8): a student's own are theirs.
+        // Overrides of a round's dates and network address: a student's own are theirs.
         $collection->add_database_table('contribution_dateoverride', [
             'userid' => 'privacy:metadata:contribution_dateoverride:userid',
             'groupid' => 'privacy:metadata:contribution_dateoverride:groupid',
@@ -204,6 +192,7 @@ class provider implements
             'userid' => 'privacy:metadata:contribution_result:userid',
             'groupid' => 'privacy:metadata:contribution_result:groupid',
             'nraters' => 'privacy:metadata:contribution_result:nraters',
+            'nreal' => 'privacy:metadata:contribution_result:nreal',
             'rawscore' => 'privacy:metadata:contribution_result:rawscore',
             'normscore' => 'privacy:metadata:contribution_result:normscore',
             'factor' => 'privacy:metadata:contribution_result:factor',
@@ -237,7 +226,7 @@ class provider implements
             'timecreated' => 'privacy:metadata:contribution_override:timecreated',
             'timedecided' => 'privacy:metadata:contribution_override:timedecided',
         ], 'privacy:metadata:contribution_override');
-        // M6: the integrity flags, the moderation of comments and the appeals.
+        // The integrity flags, the moderation of comments and the appeals.
         $collection->add_database_table('contribution_flag', [
             'checktype' => 'privacy:metadata:contribution_flag:checktype',
             'severity' => 'privacy:metadata:contribution_flag:severity',
@@ -276,7 +265,7 @@ class provider implements
             'usermodified' => 'privacy:metadata:contribution_tag:usermodified',
             'timemodified' => 'privacy:metadata:contribution_tag:timemodified',
         ], 'privacy:metadata:contribution_tag');
-        // M7: the acknowledgements of results with their action plans, and who saved a template.
+        // The acknowledgements of results with their action plans, and who saved a template.
         $collection->add_database_table('contribution_ack', [
             'userid' => 'privacy:metadata:contribution_ack:userid',
             'timeack' => 'privacy:metadata:contribution_ack:timeack',
@@ -287,7 +276,7 @@ class provider implements
             'name' => 'privacy:metadata:contribution_template:name',
             'timecreated' => 'privacy:metadata:contribution_template:timecreated',
         ], 'privacy:metadata:contribution_template');
-        // Entries made on a student's behalf from the command line (SPEC 21.6, 21.11).
+        // Entries made on a student's behalf from the command line.
         $collection->add_database_table('contribution_onbehalf', [
             'userid' => 'privacy:metadata:contribution_onbehalf:userid',
             'operatorid' => 'privacy:metadata:contribution_onbehalf:operatorid',
@@ -317,9 +306,9 @@ class provider implements
     protected static function contexts_sql(int $userid): array {
         global $DB;
         [$subjects, $subjectparams] = self::subjects_sql($userid, 'f.subjects');
-        // The members a decision names (SPEC 23.8): a JSON list of user ids, as a flag's subjects.
+        // The members a decision names: a JSON list of user ids, as a flag's subjects.
         [$members, $memberparams] = self::subjects_sql($userid, 'dc.members', 'member');
-        // A teacher's actions on a flag (its history, M6 finish): each entry is {"action":...,"userid":N,"time":...}.
+        // A teacher's actions on a flag (its history): each entry is {"action"...,"userid":N,"time"...}.
         $actions = $DB->sql_like('f.actions', ':u28');
         $sql = "SELECT ctx.id
                   FROM {context} ctx
@@ -380,7 +369,7 @@ class provider implements
     }
 
     /**
-     * The SQL that finds the flags naming a user among their subjects (a JSON list of user ids, M6).
+     * The SQL that finds the flags naming a user among their subjects (a JSON list of user ids).
      *
      * @param int $userid The user.
      * @param string $column The column, as f.subjects.
@@ -409,7 +398,7 @@ class provider implements
         $contextlist = new contextlist();
         [$sql, $params] = self::contexts_sql($userid);
         $contextlist->add_from_sql($sql, $params);
-        // The templates the user saved or imported (M7): a course's context or the system context.
+        // The templates the user saved or imported: a course's context or the system context.
         $contextlist->add_from_sql(
             'SELECT contextid FROM {contribution_template} WHERE createdby = :userid',
             ['userid' => $userid]
@@ -418,7 +407,7 @@ class provider implements
     }
 
     /**
-     * Whether a context holds templates (a course's or the system's, M7).
+     * Whether a context holds templates (a course's or the system's).
      *
      * @param \context $context The context.
      * @return bool
@@ -498,7 +487,7 @@ class provider implements
                 $params
             );
         }
-        // Overrides of a round's dates (SPEC 22.8): the student of a student override, and who saved one.
+        // Overrides of a round's dates: the student of a student override, and who saved one.
         foreach (['userid', 'usermodified'] as $field) {
             $userlist->add_from_sql(
                 $field,
@@ -506,10 +495,10 @@ class provider implements
                 $params
             );
         }
-        // M6: the people a flag names and who reviewed it; who moderated; appeals and who answered them.
+        // The people a flag names and who reviewed it; who moderated; appeals and who answered them.
         global $DB;
         $named = [];
-        // Read row by row: an activity at the scale of SPEC 18.6 may hold thousands of flags.
+        // Read row by row: an activity at a large scale may hold thousands of flags.
         $flags = $DB->get_recordset_select(
             'contribution_flag',
             "roundid IN ($rounds)",
@@ -524,7 +513,7 @@ class provider implements
             if ((int)$flag->reviewedby) {
                 $named[(int)$flag->reviewedby] = (int)$flag->reviewedby;
             }
-            // The teachers who acted on it, and the rater and people an action named (M6 finish).
+            // The teachers who acted on it, and the rater and people an action named.
             foreach (json_decode((string)($flag->actions ?? ''), true) ?: [] as $entry) {
                 if (!is_array($entry)) {
                     continue;
@@ -554,7 +543,7 @@ class provider implements
                 $params
             );
         }
-        // Entries made on a student's behalf: the students, the operators and the teachers who decided (SPEC 21.11).
+        // Entries made on a student's behalf: the students, the operators and the teachers who decided.
         foreach (['userid', 'operatorid', 'decidedby'] as $field) {
             $userlist->add_from_sql(
                 $field,
@@ -563,7 +552,7 @@ class provider implements
             );
         }
         // Release 1.0.3, part B: the people nominated (the raters are there with their submissions), and the teachers
-        // who decided or undid a decision and the members it named (SPEC 23.4, 23.8).
+        // who decided or undid a decision and the members it named.
         $userlist->add_from_sql(
             'rateeid',
             "SELECT nm.rateeid FROM {contribution_nomination} nm
@@ -670,8 +659,8 @@ class provider implements
                     $entry['ratedby'] = $count;
                 }
                 $entry += self::export_ratings($round, $userid, $rated);
-                // The preview of a round that has not opened: how many people the user would rate and be
-                // rated by, never who (as for the frozen pairs above).
+                // The preview of a round that has not opened: how many people the user would rate and be rated by,
+                // never who (as for the frozen pairs above).
                 $wouldrate = $DB->count_records('contribution_preview', ['roundid' => $round->id, 'raterid' => $userid]);
                 $wouldberated = $DB->count_records('contribution_preview', ['roundid' => $round->id, 'rateeid' => $userid]);
                 if ($wouldrate || $wouldberated) {
@@ -699,7 +688,7 @@ class provider implements
             }
             $data += self::export_results($contributionid, $userid, $context, $groupname);
             $data += self::export_review($contributionid, $userid, $context);
-            // The acknowledgement of their results, with their action plan (Section 12.4 item 5, M7).
+            // The acknowledgement of their results, with their action plan.
             $ack = $DB->get_record('contribution_ack', ['contributionid' => $contributionid, 'roundid' => 0, 'userid' => $userid]);
             if ($ack) {
                 $data['acknowledgement'] = ['timeack' => transform::datetime($ack->timeack),
@@ -707,7 +696,7 @@ class provider implements
             }
             // Entries made on their behalf from the command line, and how many they made or decided for others (21.11).
             $data += self::export_onbehalf($contributionid, $userid, $context);
-            // The decisions that named them, and how many they made or undid (SPEC 23.8, 23.9).
+            // The decisions that named them, and how many they made or undid.
             $data += self::export_decisions($contributionid, $userid);
             if ($data) {
                 $contextdata = helper::get_context_data($context, $contextlist->get_user());
@@ -716,7 +705,7 @@ class provider implements
                 if ($statement) {
                     $writer->export_area_files($path, 'mod_contribution', statement::FILEAREA, (int)$statement->id);
                 }
-                // The files of the user's own requests for an extension or excusal (M5), and of their appeals (M6).
+                // The files of the user's own requests for an extension or excusal, and of their appeals.
                 foreach (self::own_excusal_ids($contributionid, $userid) as $excusalid) {
                     $writer->export_area_files($path, 'mod_contribution', excusals::FILEAREA, $excusalid);
                 }
@@ -725,7 +714,7 @@ class provider implements
                 foreach ($appeals as $appealid) {
                     $writer->export_area_files($path, 'mod_contribution', self::APPEAL_FILEAREA, (int)$appealid);
                 }
-                // The evidence of the entries made on their behalf, and the files of their disputes (SPEC 21.11).
+                // The evidence of the entries made on their behalf, and the files of their disputes.
                 $own = $DB->get_fieldset_select('contribution_onbehalf', 'id', $where, [$contributionid, $userid]);
                 foreach ($own as $rowid) {
                     $writer->export_area_files($path, 'mod_contribution', onbehalf::FILEAREA_EVIDENCE, (int)$rowid);
@@ -736,9 +725,8 @@ class provider implements
     }
 
     /**
-     * The decisions on clusters, selections and teams that named a user (SPEC 23.8, 23.9): the kind, when, the teacher's
-     * note and whether it was undone, never who decided or whom else it named; and how many decisions they made or undid
-     * as a teacher.
+     * The decisions on clusters, selections and teams that named a user: the kind, when, the teacher's note and whether
+     * it was undone, never who decided or whom else it named; and how many decisions they made or undid as a teacher.
      *
      * @param int $contributionid The activity.
      * @param int $userid The user.
@@ -770,14 +758,15 @@ class provider implements
     }
 
     /**
-     * A user's entries made on their behalf from the command line (SPEC 21.11), as the student reads them: what, when,
-     * by whom (the operator's name as the site shows it to students), why, whether it changed since, the dispute and
-     * the decision; and how many entries they made as an operator or decided for others (never whose).
+     * A user's entries made on their behalf from the command line, as the student reads them: what, when, by whom (the
+     * operator's name as the site shows it to students), why, whether it changed since, the dispute and the decision;
+     * and how many entries they made as an operator or decided for others (never whose).
      *
      * @param int $contributionid The activity.
      * @param int $userid The user.
      * @param \context_module $context The activity's context.
-     * @return array Entries: onbehalf (a list), onbehalfentered, onbehalfdecided (counts); only those that hold something.
+     * @return array Entries: onbehalf (a list), onbehalfentered, onbehalfdecided (counts); only those that hold
+     *     something.
      */
     protected static function export_onbehalf(int $contributionid, int $userid, \context_module $context): array {
         global $DB;
@@ -817,7 +806,7 @@ class provider implements
     }
 
     /**
-     * The templates a user saved or imported in a course's or the system's context (M7): name, description and when.
+     * The templates a user saved or imported in a course's or the system's context: name, description and when.
      *
      * @param \context $context The context.
      * @param int $userid The user.
@@ -835,8 +824,8 @@ class provider implements
     }
 
     /**
-     * A user's extensions and excusals in a round (Section 9.8, M5): those that name them, with the reason and the
-     * teacher's note; and how many they decided for others (never whom).
+     * A user's extensions and excusals in a round: those that name them, with the reason and the teacher's note; and
+     * how many they decided for others (never whom).
      *
      * @param stdClass $round The round.
      * @param int $userid The user.
@@ -870,9 +859,8 @@ class provider implements
     }
 
     /**
-     * A user's own override of a round's dates and network address (SPEC 22.8): the dates ("as the round" when it
-     * follows the round), the network address and the note; and how many overrides of others they saved last (never
-     * whose). A team's override is not one person's data.
+     * A user's own override of a round's dates and network address: the dates ("as the round" when it follows the
+     * round), the network address and the note; and how many overrides of others they saved last (never whose).
      *
      * @param stdClass $round The round.
      * @param int $userid The user.
@@ -922,9 +910,8 @@ class provider implements
     }
 
     /**
-     * A user's part of a round's ratings: their submission, the ratings they gave (by the alias of the
-     * person rated, never the name) and the comments others wrote about them, without who wrote them and
-     * in no particular order (Section 18.1).
+     * A user's part of a round's ratings: their submission, the ratings they gave (by the alias of the person rated,
+     * never the name) and the comments others wrote about them, without who wrote them and in no particular order.
      *
      * @param stdClass $round The round.
      * @param int $userid The user.
@@ -943,7 +930,7 @@ class provider implements
                 'lateminutes' => (int)$submission->lateminutes,
                 'secondsactive' => (int)$submission->secondsactive,
                 'orderchanged' => transform::yesno($submission->orderchanged),
-                // The quality check's reasons (Section 9.7, M5).
+                // The quality check's reasons.
                 'qualitycheck' => implode('; ', \mod_contribution\local\participation\quality::reasons(
                     \mod_contribution\local\participation\quality::decode($submission->qualityflags ?? null)
                 )),
@@ -960,15 +947,15 @@ class provider implements
                     'notobserved' => transform::yesno($rating->notobserved),
                     'justification' => (string)$rating->justification,
                     'feedback' => json_decode((string)$rating->feedback, true) ?: [],
-                    // The points the answers proposed, and why the rater gave others (SPEC 23.3).
+                    // The points the answers proposed, and why the rater gave others.
                     'proposal' => $rating->proposal === null ? '-' : (int)$rating->proposal,
                     'proposalreason' => (string)($rating->proposalreason ?? ''),
-                    // The texts the person rated was shown at the round's last release, when kept (SPEC 23.1).
+                    // The texts the person rated was shown at the round's last release, when kept.
                     'showntext' => json_decode((string)($rating->showntext ?? ''), true) ?: [],
                 ];
             }
-            // Why they split their points equally (SPEC 23.6), their answers about each person (by alias) and their
-            // nominations (by alias; SPEC 23.3, 23.4).
+            // Why they split their points equally, their answers about each person (by alias) and their nominations (by
+            // alias).
             $flat = json_decode((string)($submission->flatreason ?? ''), true) ?: [];
             if ($flat) {
                 $out['submission']['flatreasons'] = array_values(array_map('strval', $flat));
@@ -1013,14 +1000,10 @@ class provider implements
     }
 
     /**
-     * The comments others wrote about a person in a round, exactly as the person rated sees them on the results page
-     * (G2-8, R103-B-42; the owner's M6-D6): local\moderation\visibility::received() decides, so a round not released, a
-     * feedback gate, justifications read by teachers only, the privacy minimum and comments that arrived after the
-     * release hold back here what they hold back there. What is shown comes without who wrote it, in no order that
-     * follows the raters; a withheld comment as the notice with the teacher's note, never its text; a round whose
-     * comments the person does not see as one line saying why. The texts stay in the raters' own exports, and the site's
-     * data-protection process can release them. A person's own self-rating is not a comment received: it is in their
-     * ratings given.
+     * The comments others wrote about a person in a round, exactly as the person rated sees them on the results page:
+     * local\moderation\visibility:received() decides, so a round not released, a feedback gate, justifications read by
+     * teachers only, the privacy minimum and comments that arrived after the release hold back here what they hold back
+     * there.
      *
      * @param stdClass $round The round.
      * @param int $userid The person rated.
@@ -1046,7 +1029,7 @@ class provider implements
         $contribution = $DB->get_record('contribution', ['id' => $round->contributionid], '*', MUST_EXIST);
         $seen = visibility::received($contribution, $round, $userid);
         if ($seen->state === visibility::HIDDEN) {
-            // Not shown to the person in this round, so no withheld notice either (M6-D5).
+            // Not shown to the person in this round, so no withheld notice either.
             return ['commentsreceived' => [get_string('privacy:commentsnotshown', 'mod_contribution')]];
         }
         if (in_array($seen->state, [visibility::NOTRELEASED, visibility::GATED], true)) {
@@ -1066,8 +1049,25 @@ class provider implements
     }
 
     /**
-     * A user's results (per round, per criterion and final, released or not), the team grades they typed
-     * and how many results they calculated or changed for others.
+     * What a result means, in the sentences of the results page.
+     *
+     * @param stdClass $contribution The activity.
+     * @param stdClass $row The result.
+     * @param stdClass[] $rounds The activity's rounds by id.
+     * @param bool $hidden Whether its number is not shown to the person.
+     * @return string Empty for a criterion's.
+     */
+    protected static function result_in_words(stdClass $contribution, stdClass $row, array $rounds, bool $hidden): string {
+        if ((int)$row->roundid) {
+            $round = $rounds[(int)$row->roundid] ?? null;
+            return $round && !(int)$row->criterionid ? words::round($round, $row, $hidden) : '';
+        }
+        return implode(' ', array_column(breakdown::lines($row, $contribution, $rounds, $hidden), 'text'));
+    }
+
+    /**
+     * A user's results (per round, per criterion and final, released or not), the team grades they typed and how many
+     * results they calculated or changed for others.
      *
      * @param int $contributionid The activity.
      * @param int $userid The user.
@@ -1083,7 +1083,9 @@ class provider implements
     ): array {
         global $DB;
         $out = [];
-        $rounds = $DB->get_records_menu('contribution_round', ['contributionid' => $contributionid], '', 'id, name');
+        $contribution = $DB->get_record('contribution', ['id' => $contributionid], '*', MUST_EXIST);
+        $records = \mod_contribution\local\round\round_manager::get_rounds($contributionid);
+        $rounds = array_map(fn($round) => $round->name, $records);
         $criteria = $rounds ? $DB->get_records_list('contribution_criteria', 'roundid', array_keys($rounds), '', 'id, name') : [];
         $number = fn($value) => $value === null ? '-' : format_float((float)$value, 2);
         $results = $DB->get_records(
@@ -1091,17 +1093,31 @@ class provider implements
             ['contributionid' => $contributionid, 'userid' => $userid],
             'roundid, criterionid'
         );
+        // A number that would tell the person who gave it is said in words, as on their results page.
+        $toofew = get_string('results_toofew', 'mod_contribution');
+        $shielded = [];
         foreach ($results as $row) {
+            $round = $records[(int)$row->roundid] ?? null;
+            if ($round && !(int)$row->criterionid && shield::hides($contribution, $round, $row)) {
+                $shielded[(int)$row->roundid] = true;
+            }
+        }
+        foreach ($results as $row) {
+            $round = $records[(int)$row->roundid] ?? null;
+            $hidden = $round ? isset($shielded[(int)$row->roundid]) : shield::hides_final_of($contribution, $row, $records);
             $out['results'][] = [
                 'round' => (int)$row->roundid ? format_string($rounds[$row->roundid] ?? '', true, ['context' => $context])
                     : get_string('results_final', 'mod_contribution'),
                 'criterion' => (int)$row->criterionid ? format_string($criteria[$row->criterionid]->name ?? '') : '',
                 'team' => (int)$row->groupid ? $groupname((int)$row->groupid) : '-',
-                'raters' => (int)$row->nraters,
-                'factor' => $number($row->factor),
+                'raters' => $round && !(int)$row->criterionid ? shield::real_raters($contribution, $round, $row)
+                    : (int)($row->nreal ?? $row->nraters),
+                'factor' => $hidden ? $toofew : $number($row->factor),
                 'teamgrade' => $number($row->teamgrade),
-                'gradebeforepenalties' => $number($row->rawgrade),
+                'gradebeforepenalties' => $hidden ? $toofew : $number($row->rawgrade),
                 'grade' => $number($row->grade),
+                // The same sentences as on the results page: what the round's number means, or the whole working.
+                'inwords' => self::result_in_words($contribution, $row, $records, $hidden),
                 'state' => get_string('resultstate_' . $row->state, 'mod_contribution'),
                 'timecalculated' => transform::datetime($row->timecalculated),
                 'timereleased' => $row->timereleased ? transform::datetime($row->timereleased) : '-',
@@ -1120,16 +1136,21 @@ class provider implements
         if ($calculated) {
             $out['resultscalculated'] = $calculated;
         }
-        // The record of changes to the user's result (M4.1): what changed, before and after, why and when; never
-        // whose rating was left out, nor who made the change. Since M6 a row may be a proposal: each says whether the
-        // change was made, waits for approval, or was rejected or withdrawn, with the note of the decision (the
-        // review's results-changing-2 and privacy-backup-3).
-        $contribution = $DB->get_record('contribution', ['id' => $contributionid]);
+        // The record of changes to the user's result: what changed, before and after, why and when; never whose rating
+        // was left out, nor who made the change.
+        $mine = shield::counted_rows($contribution, $records, $userid)[$userid] ?? [];
+        $counted = shield::hides_counted($contribution, $records, $mine);
         foreach (overrides::history($contribution, $userid) as $row) {
+            $before = (string)$row->oldvalue;
+            if ($counted && in_array($row->target, [overrides::FACTOR, overrides::GRADE], true) && $before !== '') {
+                // What the ratings had given before the teacher's change is not shown either.
+                $row->oldvalue = null;
+                $before = $toofew;
+            }
             $out['changestoyourresult'][] = [
                 'what' => overrides::describe($row, $contribution, $context, false),
                 'status' => self::override_status((string)$row->status),
-                'before' => (string)$row->oldvalue,
+                'before' => $before,
                 'after' => (string)$row->newvalue,
                 'reason' => (string)$row->reason,
                 'decisionnote' => (string)($row->decisionnote ?? ''),
@@ -1150,7 +1171,7 @@ class provider implements
         if ($leftout) {
             $out['yourratingsleftout'] = $leftout;
         }
-        // Outcome tags are the course's settings; who last changed them is the user's data (M4.1).
+        // Outcome tags are the course's settings; who last changed them is the user's data.
         $tagged = $DB->count_records('contribution_tag', ['contributionid' => $contributionid, 'usermodified' => $userid]);
         if ($tagged) {
             $out['outcometagsyouchanged'] = $tagged;
@@ -1159,12 +1180,12 @@ class provider implements
     }
 
     /**
-     * A user's data of the review of M6: the integrity flags that name them (that a flag names them, its state and its
-     * dates; never the check, its weight, its numbers, the others it names or the teacher's note, which would tell how
+     * A user's data of the review: the integrity flags that name them (that a flag names them, its state and its dates;
+     * never the check, its weight, its numbers, the others it names or the teacher's note, which would tell how
      * classmates rated), how many flags they reviewed, a teacher's own actions on flags (what, when and their note;
-     * never whose), the moderation of the comments they wrote (approved or withheld, with the note, by the alias of
-     * the person rated), how many comments they moderated, their appeals with the responses and what became of the
-     * change an upheld appeal started, and how many appeals they took into review or answered.
+     * never whose), the moderation of the comments they wrote (approved or withheld, with the note, by the alias of the
+     * person rated), how many comments they moderated, their appeals with the responses and what became of the change
+     * an upheld appeal started, and how many appeals they took into review or answered.
      *
      * @param int $contributionid The activity.
      * @param int $userid The user.
@@ -1201,8 +1222,8 @@ class provider implements
         if ($reviewed) {
             $out['flagsreviewed'] = $reviewed;
         }
-        // The teacher's own actions on flags (the flag's history, M6 finish): what they did, when, and their note or
-        // message; never whose flag, nor the rater or the people the action concerned.
+        // The teacher's own actions on flags (the flag's history): what they did, when, and their note or message;
+        // never whose flag, nor the rater or the people the action concerned.
         $acted = $DB->get_records_sql(
             "SELECT f.id, f.roundid, f.actions
                FROM {contribution_flag} f JOIN {contribution_round} r ON r.id = f.roundid
@@ -1223,8 +1244,8 @@ class provider implements
                 ];
             }
         }
-        // The rater's own comments: every step a teacher took on them, by the alias of the person rated (Section 18.1);
-        // the texts are in the rater's ratings given.
+        // The rater's own comments: every step a teacher took on them, by the alias of the person rated; the texts are
+        // in the rater's ratings given.
         $steps = $DB->get_records_sql(
             "SELECT md.id, md.roundid, md.action, md.note, md.timecreated, a.alias, a.teamalias
                FROM {contribution_moderation} md
@@ -1285,9 +1306,9 @@ class provider implements
 
     /**
      * What became of a row of the record of changes, in words for the person: made, replaced later, waiting for a
-     * teacher's approval, rejected or withdrawn (Section 13.3, M6).
+     * teacher's approval, rejected or withdrawn.
      *
-     * @param string $status The row's status (overrides::APPLIED and the others).
+     * @param string $status The row's status (overrides:APPLIED and the others).
      * @return string
      */
     protected static function override_status(string $status): string {
@@ -1315,8 +1336,7 @@ class provider implements
     public static function delete_data_for_all_users_in_context(\context $context): void {
         global $DB;
         if (self::template_context($context)) {
-            // Templates are the course's or the site's setups, used by others: they stay, without who saved them
-            // (DECISIONS M7-12).
+            // Templates are the course's or the site's setups, used by others: they stay, without who saved them.
             $DB->set_field('contribution_template', 'createdby', 0, ['contextid' => $context->id]);
             return;
         }
@@ -1327,7 +1347,7 @@ class provider implements
         $DB->delete_records('contribution_leads', ['contributionid' => $contributionid]);
         $DB->delete_records('contribution_primaryteam', ['contributionid' => $contributionid]);
         $rounds = 'SELECT id FROM {contribution_round} WHERE contributionid = :c';
-        // The answers and nominations of the submissions (SPEC 23.3, 23.4); the questions are the rounds' settings.
+        // The answers and nominations of the submissions; the questions are the rounds' settings.
         foreach (['contribution_answer', 'contribution_nomination', 'contribution_rating'] as $table) {
             $DB->delete_records_select(
                 $table,
@@ -1335,7 +1355,7 @@ class provider implements
                 ['c' => $contributionid]
             );
         }
-        // The decisions on clusters, selections and teams name students and teachers (SPEC 23.8, 23.9).
+        // The decisions on clusters, selections and teams name students and teachers.
         $DB->delete_records('contribution_decision', ['contributionid' => $contributionid]);
         $DB->delete_records_select('contribution_submission', "roundid IN ($rounds)", ['c' => $contributionid]);
         $DB->delete_records_select('contribution_snapshot', "roundid IN ($rounds)", ['c' => $contributionid]);
@@ -1351,24 +1371,25 @@ class provider implements
             '',
             'id'
         )));
-        // Students' own overrides are theirs (SPEC 22.8); teams' overrides are settings of the activity and stay, without
-        // who saved them.
+        // Students' own overrides are theirs; teams' overrides are settings of the activity and stay, without who saved
+        // them.
         $DB->delete_records_select('contribution_dateoverride', "roundid IN ($rounds) AND userid > 0", ['c' => $contributionid]);
         $DB->set_field_select('contribution_dateoverride', 'usermodified', 0, "roundid IN ($rounds)", ['c' => $contributionid]);
-        // M6: the flags, the moderation and the appeals with their files.
+        // The flags, the moderation and the appeals with their files.
         $DB->delete_records_select('contribution_flag', "roundid IN ($rounds)", ['c' => $contributionid]);
+        // The teams held back at a release name nobody, and mean nothing without the results.
+        $DB->delete_records('contribution_hold', ['contributionid' => $contributionid]);
         $DB->delete_records('contribution_moderation', ['contributionid' => $contributionid]);
         $DB->delete_records('contribution_appeal', ['contributionid' => $contributionid]);
         get_file_storage()->delete_area_files($context->id, 'mod_contribution', self::APPEAL_FILEAREA);
-        // The record of entries made on a student's behalf, with the evidence and the disputes' files (SPEC 21.11).
+        // The record of entries made on a student's behalf, with the evidence and the disputes' files.
         onbehalf::delete((object)['id' => $contributionid], $context);
         // Outcome tags are the course's settings: they stay, without who made them.
         $DB->set_field('contribution_tag', 'usermodified', 0, ['contributionid' => $contributionid]);
     }
 
     /**
-     * Deletes the stored previews of an activity's rounds. A preview is a copy made from the course's
-     * groups and is made again when next viewed, so it goes as a whole: its summary may name anyone.
+     * Deletes the stored previews of an activity's rounds.
      *
      * @param int $contributionid The activity.
      * @return void
@@ -1398,7 +1419,7 @@ class provider implements
     }
 
     /**
-     * Takes some people's names off the templates they saved in a context (M7): the templates stay for the course or the
+     * Takes some people's names off the templates they saved in a context: the templates stay for the course or the
      * site, with createdby 0.
      *
      * @param \context $context The course's or the system's context.
@@ -1427,7 +1448,7 @@ class provider implements
             return;
         }
         if ($context instanceof \context_module && ($contributionid = self::instance_of($context))) {
-            // A thousand people at a time, so no query names more than 65,535 parameters at the scale of SPEC 18.6.
+            // A thousand people at a time, so no query names more than 65,535 parameters at a large scale.
             foreach (array_chunk(array_map('intval', $userlist->get_userids()), self::CHUNK) as $userids) {
                 self::delete_users($context, $contributionid, $userids);
             }
@@ -1435,13 +1456,11 @@ class provider implements
     }
 
     /**
-     * Deletes some users' data in one activity: their lead flags, primary teams, snapshot rows, every
-     * pair in which they rate or are rated with its ratings and the moderation of those comments, their
-     * submissions and ratings given, their statements with the files, their results and the record of changes
-     * to them (proposals included), their extensions and excusals, their appeals with the files, and their place
-     * in the integrity flags (a flag about others stays for them). Primary teams and lead flags they set for others,
-     * and what they calculated, proposed, approved, rejected, moderated, reviewed or answered for others, stay
-     * without their name.
+     * Deletes some users' data in one activity: their lead flags, primary teams, snapshot rows, every pair in which
+     * they rate or are rated with its ratings and the moderation of those comments, their submissions and ratings
+     * given, their statements with the files, their results and the record of changes to them (proposals included),
+     * their extensions and excusals, their appeals with the files, and their place in the integrity flags (a flag about
+     * others stays for them).
      *
      * @param \context_module $context The activity's context.
      * @param int $contributionid The activity.
@@ -1465,16 +1484,16 @@ class provider implements
         $ratings = "submissionid IN (SELECT id FROM {contribution_submission} WHERE $rounds1 AND raterid $in5)
              OR allocationid IN (SELECT id FROM {contribution_allocation} WHERE $rounds2 AND (raterid $in3 OR rateeid $in4))";
         $ratingparams = ['c1' => $contributionid, 'c2' => $contributionid] + $params3 + $params4 + $params5;
-        // M6: the moderation of the comments that go goes first, read through the same pairs (never a NOT IN over every
-        // rating of the site, the review's privacy-backup-6).
+        // The moderation of the comments that go goes first, read through the same pairs (never a NOT IN over every
+        // rating of the site).
         $DB->delete_records_select(
             'contribution_moderation',
             "contributionid = :mc AND ratingid IN (SELECT id FROM {contribution_rating} WHERE $ratings)",
             ['mc' => $contributionid] + $ratingparams
         );
         $DB->delete_records_select('contribution_rating', $ratings, $ratingparams);
-        // Their answers, and the answers others gave about them, go as the ratings do (SPEC 23.3); their nominations, and
-        // the nominations that named them (SPEC 23.4).
+        // Their answers, and the answers others gave about them, go as the ratings do; their nominations, and the
+        // nominations that named them.
         $DB->delete_records_select('contribution_answer', $ratings, $ratingparams);
         [$in6, $params6] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'n');
         [$in7, $params7] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'o');
@@ -1542,7 +1561,7 @@ class provider implements
         );
         $DB->set_field_select('contribution_tag', 'usermodified', 0, "contributionid = :c AND usermodified $in", $params);
         // Their extensions and excusals go, with the files of their requests; those of a team, and those they decided
-        // for others, stay without their name (M5).
+        // for others, stay without their name.
         $fs = get_file_storage();
         foreach ($DB->get_records_select('contribution_excusal', "$rounds AND userid $in", $params, '', 'id') as $row) {
             $fs->delete_area_files($context->id, 'mod_contribution', excusals::FILEAREA, $row->id);
@@ -1552,13 +1571,11 @@ class provider implements
             $DB->set_field_select('contribution_excusal', $field, 0, "$rounds AND $field $in", $params);
         }
         // Their own overrides of a round's dates go; a team's override, and those they saved for others, stay without
-        // their name (SPEC 22.8).
+        // their name.
         $DB->delete_records_select('contribution_dateoverride', "$rounds AND userid $in", $params);
         $DB->set_field_select('contribution_dateoverride', 'usermodified', 0, "$rounds AND usermodified $in", $params);
-        // M6: a flag keeps the other people it is about (SPEC 18.1, the review's privacy-backup-2): the deleted people
-        // leave its subjects and its details, and it goes only when it was about them alone. Flags they reviewed stay
-        // without their name. The moderation of their comments went with the ratings; what they moderated stays
-        // without their name. Their appeals go with the files; appeals they answered stay without their name.
+        // A flag keeps the other people it is about: the deleted people leave its subjects and its details, and it goes
+        // only when it was about them alone.
         self::forget_flag_subjects($contributionid, $userids);
         $DB->set_field_select('contribution_flag', 'reviewedby', 0, "$rounds AND reviewedby $in", $params);
         $DB->set_field_select('contribution_moderation', 'usermodified', 0, "contributionid = :c AND usermodified $in", $params);
@@ -1568,10 +1585,10 @@ class provider implements
         $DB->delete_records_select('contribution_appeal', "contributionid = :c AND userid $in", $params);
         $DB->set_field_select('contribution_appeal', 'respondedby', 0, "contributionid = :c AND respondedby $in", $params);
         $DB->set_field_select('contribution_appeal', 'takenby', 0, "contributionid = :c AND takenby $in", $params);
-        // M7: their acknowledgements with their action plans.
+        // Their acknowledgements with their action plans.
         $DB->delete_records_select('contribution_ack', "contributionid = :c AND userid $in", $params);
-        // R102-CLI (SPEC 21.11): the entries made on their behalf go with the evidence and the disputes' files; the
-        // entries they made as operators, and the disputes they decided, stay for the students without their name.
+        // The entries made on their behalf go with the evidence and the disputes' files; the entries they made as
+        // operators, and the disputes they decided, stay for the students without their name.
         onbehalf::delete((object)['id' => $contributionid], $context, null, $userids);
         foreach (['operatorid', 'decidedby'] as $field) {
             $DB->set_field_select('contribution_onbehalf', $field, 0, "contributionid = :c AND $field $in", $params);
@@ -1579,10 +1596,8 @@ class provider implements
     }
 
     /**
-     * Takes some people out of the integrity flags of an activity (SPEC 18.1): their ids leave each flag's subjects and
-     * details; a flag left about nobody goes. The others keep the flag with its state, the teacher's note and who
-     * reviewed it, and its subjects stay in the form the checks write them (sorted ids), so a finding a teacher
-     * dismissed is still not raised again for the people left (local\integrity\runner::store()).
+     * Takes some people out of the integrity flags of an activity: their ids leave each flag's subjects and details; a
+     * flag left about nobody goes.
      *
      * @param int $contributionid The activity.
      * @param int[] $userids The people.
@@ -1596,7 +1611,8 @@ class provider implements
         }
         $drop = [];
         $changes = [];
-        // Row by row, and written once the reading is done (a recordset cannot stay open under writes on every database).
+        // Row by row, and written once the reading is done (a recordset cannot stay open under writes on every
+        // database).
         $rows = $DB->get_recordset_sql(
             "SELECT f.id, f.subjects, f.details, f.actions
                FROM {contribution_flag} f
@@ -1609,7 +1625,7 @@ class provider implements
             $kept = array_values(array_filter($subjects, fn(int $id) => !isset($gone[$id])));
             $details = json_decode((string)$flag->details, true);
             $scrubbed = is_array($details) ? self::scrub_flag_details($details, $gone) : $details;
-            // The history of teachers' actions (M6 finish): a deleted teacher, rater or person leaves it; notes stay.
+            // The history of teachers' actions: a deleted teacher, rater or person leaves it; notes stay.
             $actions = json_decode((string)($flag->actions ?? ''), true);
             $cleanactions = is_array($actions) ? self::scrub_flag_actions($actions, $gone) : $actions;
             if (count($kept) === count($subjects) && $scrubbed === $details && $cleanactions === $actions) {
@@ -1635,14 +1651,14 @@ class provider implements
             $DB->update_record('contribution_flag', $change);
         }
         if ($drop || $changes) {
-            // The clusters of the flags left, without the people taken out (G2-22).
+            // The clusters of the flags left, without the people taken out.
             \mod_contribution\local\integrity\clusters::rebuild((object)['id' => $contributionid]);
         }
     }
 
     /**
-     * A flag's details without some people: a single id of theirs goes, and they leave the lists and the values kept
-     * by person (the keys the checks of local\integrity\check write).
+     * A flag's details without some people: a single id of theirs goes, and they leave the lists and the values kept by
+     * person (the keys the checks of local\integrity\check write).
      *
      * @param array $details The details, decoded.
      * @param array $gone The people, as id => true.
@@ -1667,16 +1683,28 @@ class provider implements
                 $details[$key] = array_diff_key($details[$key], $gone);
             }
         }
+        if (isset($details['deviations']) && is_array($details['deviations'])) {
+            // With the person go the points given to them and the reason written about them.
+            $details['deviations'] = array_values(array_filter(
+                $details['deviations'],
+                fn($one) => !isset($gone[(int)($one['person'] ?? 0)])
+            ));
+        }
         if (isset($details['key']) && is_string($details['key'])) {
             $details['key'] = self::scrub_flag_key($details['key'], $gone);
         }
-        return $details;
+        // The flag of a round hidden from the teachers too keeps each finding it stands for.
+        return card_findings::map_each(
+            $details,
+            fn(array $ids) => array_values(array_filter($ids, fn($id) => !isset($gone[(int)$id]))),
+            fn(array $one) => self::scrub_flag_details($one, $gone)
+        );
     }
 
     /**
-     * A finding's key (local\integrity\check_base::finding(): "check|team|identity as JSON", M6 finish) without some
-     * people: they leave the identity's people as they leave the details, so the key holds no id of theirs and is the
-     * key a later run gives the finding for the people left (a dismissed finding stays dismissed for them).
+     * A finding's key (local\integrity\check_base:finding(): "check|team|identity as JSON") without some people: they
+     * leave the identity's people as they leave the details, so the key holds no id of theirs and is the key a later
+     * run gives the finding for the people left (a dismissed finding stays dismissed for them).
      *
      * @param string $key The key.
      * @param array $gone The people, as id => true.
@@ -1705,9 +1733,9 @@ class provider implements
     }
 
     /**
-     * A flag's history of teachers' actions (local\integrity\flag_store, M6 finish) without some people: a deleted
-     * teacher's entries stay without their id, a deleted rater is no longer named, and the people an action concerned
-     * lose the deleted ones. What was done, when and the note stay, as a dismissal's note does.
+     * A flag's history of teachers' actions (local\integrity\flag_store) without some people: a deleted teacher's
+     * entries stay without their id, a deleted rater is no longer named, and the people an action concerned lose the
+     * deleted ones.
      *
      * @param array $actions The history, decoded.
      * @param array $gone The people, as id => true.

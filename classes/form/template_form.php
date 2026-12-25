@@ -23,11 +23,8 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * The forms of the templates page (Section 17.2): saving the activity as a template, renaming a template, importing a
- * template from a .json file.
- *
- * Custom data: cmid, mode (save, rename or import), levels (the levels the person may use: templates::COURSE, SITE),
- * template (the template renamed, for rename).
+ * The forms of the templates page: saving the activity as a template, renaming a template, importing a template from
+ * a.json file.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

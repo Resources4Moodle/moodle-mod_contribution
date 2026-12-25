@@ -17,13 +17,8 @@
 namespace mod_contribution\local\templates;
 
 /**
- * The three site templates the plugin ships (Section 17.2): "Within team, Standard", "Within + Cross-team, Standard"
- * and "Full 360 (self + within + cross)". Each names its round types only, with the Standard policy: every other
- * value (the rules of each type's default preset, the reminders, the dates) is what a round added by hand gets on the
- * site where the template is applied, so the shipped templates follow the site's defaults (DECISIONS M7-03).
- *
- * They are installed with the plugin and by the upgrade to 0.7.0, once: a shipped template a manager renamed or
- * deleted is not brought back.
+ * The three site templates the plugin ships: "Within team, Standard", "Within + Cross-team, Standard" and "Full 360
+ * (self + within + cross)".
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -37,34 +32,49 @@ class shipped {
         'full360' => ['self', 'inteam', 'crossteam'],
     ];
 
-    /** @var string The configuration flag that says the shipped templates were installed. */
+    /** @var array[] The recommended set-ups in the order they are offered: key => the activity's settings and the rounds. */
+    const SETUPS = [
+        'setup_simple' => ['activity' => ['policypreset' => 'standard'], 'rounds' => [['type' => 'inteam']]],
+        // The reviews by other teams decide 30% of the grade through the review mark, not through the contribution
+        // factor.
+        'setup_reviews' => ['activity' => ['policypreset' => 'standard', 'reviewweight' => 30], 'rounds' => [
+            ['type' => 'inteam'], ['type' => 'crossteam', 'countsforgrade' => 0, 'reviewmark' => 1]]],
+        // No grade, so no penalties either.
+        'setup_feedback' => ['activity' => ['policypreset' => 'gentle', 'grade' => 0], 'rounds' => [
+            ['type' => 'inteam', 'countsforgrade' => 0]]],
+    ];
+
+    /** @var string The configuration flag that says which shipped templates were installed: 1 the first three, 2 all. */
     const DONE = 'shippedtemplates';
 
     /**
      * The data of one shipped template.
      *
-     * @param string $key A key of TEMPLATES.
+     * @param string $key A key of TEMPLATES or SETUPS.
      * @return array
      */
     public static function data(string $key): array {
+        if (isset(self::SETUPS[$key])) {
+            return ['schema' => template_schema::SCHEMA] + self::SETUPS[$key];
+        }
         $rounds = array_map(fn($type) => ['type' => $type], self::TEMPLATES[$key]);
         return ['schema' => template_schema::SCHEMA, 'activity' => ['policypreset' => 'standard'], 'rounds' => $rounds];
     }
 
     /**
-     * Installs the shipped templates once (a new site, or the upgrade to 0.7.0).
+     * Installs the shipped templates that the site has not had yet: all on a new site, the set-ups in the upgrade to
+     * 1.0.5.
      *
      * @return int How many were installed.
      */
     public static function install(): int {
         global $DB;
-        if (get_config('mod_contribution', self::DONE)) {
-            return 0;
-        }
+        $done = (int)get_config('mod_contribution', self::DONE);
+        $keys = array_merge($done < 1 ? array_keys(self::TEMPLATES) : [], $done < 2 ? array_keys(self::SETUPS) : []);
         $context = \context_system::instance();
         $now = time();
         $count = 0;
-        foreach (array_keys(self::TEMPLATES) as $key) {
+        foreach ($keys as $key) {
             if ($DB->record_exists('contribution_template', ['shipkey' => $key, 'contextid' => $context->id])) {
                 continue;
             }
@@ -80,7 +90,7 @@ class shipped {
             ]);
             $count++;
         }
-        set_config(self::DONE, 1, 'mod_contribution');
+        set_config(self::DONE, 2, 'mod_contribution');
         return $count;
     }
 }

@@ -17,7 +17,7 @@
 namespace mod_contribution\plugininfo;
 
 /**
- * Plugin information for ranking methods (subplugin type contributionrank; finding C1, decision D8).
+ * Plugin information for ranking methods (subplugin type contributionrank).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -25,8 +25,8 @@ namespace mod_contribution\plugininfo;
  */
 class contributionrank extends \core\plugininfo\base {
     /**
-     * A ranking method can be uninstalled only while no round uses it, and the default method ("Order"),
-     * which every new round falls back to, never (review pass 2, P2).
+     * A ranking method can be uninstalled only while no round uses it, and the default method ("Order"), which every
+     * new round falls back to, never.
      *
      * @return bool
      */

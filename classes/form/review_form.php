@@ -23,22 +23,15 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * The review page's form for one change to a person's result (M4.1): adjust the factor, set the grade,
- * leave a rating out or count it again, take an override away, mark as reviewed, adjudicate, reopen. It
- * says what will change, asks for the value where there is one, and for the reason, which is required
- * for every change of a value and for reopening, and optional (a note) for marking as reviewed and
- * adjudicating. The form is sent by POST with the session key; nothing changes on a GET.
- *
- * Custom data: cmid, userid, do (one of DOS), roundid, rater (the rater's handle, local\review\details::handle()),
- * overrideid (the proposal decided on), summary (what will change, plain text), value (the current value), min and max
- * (the value's range).
+ * The review page's form for one change to a person's result: adjust the factor, set the grade, leave a rating out or
+ * count it again, take an override away, mark as reviewed, adjudicate, reopen.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class review_form extends \moodleform {
-    /** @var string[] The changes the form makes; the last three decide on a proposal (Section 13.3, M6). */
+    /** @var string[] The changes the form makes; the last three decide on a proposal. */
     const DOS = ['factor', 'grade', 'exclude', 'include', 'removefactor', 'removegrade', 'reviewed', 'adjudicate', 'reopen',
         'withdraw', 'approveproposal', 'rejectproposal'];
 
@@ -62,7 +55,7 @@ class review_form extends \moodleform {
             $mform->addElement('hidden', $name, (int)$value);
             $mform->setType($name, PARAM_INT);
         }
-        // The rater of a rating left out or counted again, by their handle: never their user id (audit item #11).
+        // The rater of a rating left out or counted again, by their handle: never their user id.
         $mform->addElement('hidden', 'rater', (string)($this->_customdata['rater'] ?? ''));
         $mform->setType('rater', PARAM_ALPHANUM);
         $mform->addElement('hidden', 'do', $do);

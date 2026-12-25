@@ -16,9 +16,6 @@
 
 /**
  * Command line: calculate results (a dry run, or stored), queue the calculation, and type team grades.
- * Run with --help for the actions and options.
- *
- * The work is done by \mod_contribution\cli\calculate; this script only reads the arguments.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

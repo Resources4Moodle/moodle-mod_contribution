@@ -24,12 +24,8 @@ use mod_contribution\local\rules\membership;
 use stdClass;
 
 /**
- * The searches behind the type-to-search boxes (owner's decision D22): people of a round and teams,
- * by name, as many as LIMIT, best matches first (the whole name, then names that start with the text,
- * then the others, each in natural order). People are searched by full name only, never by email.
- *
- * A caller limited to their own groups (separate groups) finds only the people and teams of those
- * groups. The server still checks every id a form sends back: a search only helps to choose.
+ * The searches behind the type-to-search boxes: people of a round and teams, by name, as many as LIMIT, best matches
+ * first (the whole name, then names that start with the text, then the others, each in natural order).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -43,12 +39,11 @@ class search {
     const SCOPE_ROUND = 'round';
     /** @var string Every group of the course (the rules editor). */
     const SCOPE_COURSE = 'course';
-    /** @var string The activity's teams (the Team leads page, M4.1). */
+    /** @var string The activity's teams (the Team leads page). */
     const SCOPE_LEADS = 'leads';
 
     /**
-     * People taking part in an open or closed round (as frozen in its snapshot) whose full name
-     * contains the text.
+     * People taking part in an open or closed round (as frozen in its snapshot) whose full name contains the text.
      *
      * @param stdClass $round The round.
      * @param string $query The text typed.
@@ -83,8 +78,8 @@ class search {
                   FROM {contribution_snapshot} s
                   JOIN {user} u ON u.id = s.userid
                  WHERE $where";
-        // Every match is read (a round's people are few compared with a site's users), then ranked here,
-        // so that the best matches come first on every database.
+        // Every match is read (a round's people are few compared with a site's users), then ranked here, so that the
+        // best matches come first on every database.
         $rows = $DB->get_records_sql($sql, $params);
         $teams = [];
         $found = [];
@@ -109,9 +104,8 @@ class search {
     }
 
     /**
-     * Teams whose name contains the text: the round's teams (its grouping's teams, and once open the
-     * teams of its snapshot), the activity's teams (scope leads: those of the Team leads page), or every
-     * group of the course.
+     * Teams whose name contains the text: the round's teams (its grouping's teams, and once open the teams of its
+     * snapshot), the activity's teams (scope leads: those of the Team leads page), or every group of the course.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass|null $round The round (the round scope), or null.
@@ -170,8 +164,8 @@ class search {
     }
 
     /**
-     * Orders matches: the whole name first, then names that start with the text, then the others; each
-     * group in natural order of the name, then by id.
+     * Orders matches: the whole name first, then names that start with the text, then the others; each group in natural
+     * order of the name, then by id.
      *
      * @param array $found Items with id and name.
      * @param string $query The text typed.

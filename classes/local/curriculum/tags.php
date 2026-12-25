@@ -24,21 +24,9 @@ use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * Outcome tags of rounds and criteria (owner's decisions CS1 to CS7; docs/ARCHITECTURE-curriculumstore.md):
- * an item (a round, or a criterion of a round ranked per criterion) carries entries of the course's
- * curriculum, each with a share of the item's marks in percent; a criterion without tags of its own
- * takes its round's (CS1).
- *
- * A tag keeps its stable entry key ("framework:level:code"), the record revision it was made under and
- * the framework revision pinned to it, and a label (code and short title) shown when the curriculum
- * plugin is gone; so results and evidence never change because a curriculum did. A tag is "ok",
- * "changed" (moved to a newer revision where its key now has other wording: left out of the evidence until
- * a teacher confirms it by saving the item again) or "unresolved" (its key is not in the curriculum it was
- * moved or restored to: left out of the evidence). A tag whose revision is not the one the course follows
- * now is "outdated": still valid in its own revision, shown with "Move tags to the current curriculum".
- *
- * Tagging needs mod/contribution:managerounds (CS5). Once a round's results are released its tags lock:
- * changing them then needs a reason, logged with the event outcome_tags_updated (CS6).
+ * Outcome tags of rounds and criteria: an item (a round, or a criterion of a round ranked per criterion) carries
+ * entries of the course's curriculum, each with a share of the item's marks in percent; a criterion without tags of its
+ * own takes its round's.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -52,7 +40,7 @@ class tags {
     /** @var string Its key is not in the curriculum it was moved or restored to. */
     const UNRESOLVED = 'unresolved';
 
-    /** @var float The most an item's tags of one level may share, in percent (CS4). */
+    /** @var float The most an item's tags of one level may share, in percent. */
     const MAXSHARE = 100.0;
 
     /** @var term_source|null The source the tests set. */
@@ -98,8 +86,8 @@ class tags {
     }
 
     /**
-     * The course's curriculum now: whether a plugin answers, the record revision the course follows and the
-     * levels it offers.
+     * The course's curriculum now: whether a plugin answers, the record revision the course follows and the levels it
+     * offers.
      *
      * @param stdClass $contribution The activity.
      * @return stdClass {available, revision (stdClass or null), levels}
@@ -138,8 +126,7 @@ class tags {
     }
 
     /**
-     * The tags an item carries: its own, or, for a criterion without tags of its own, its round's (CS1). Each
-     * row gets "inherited".
+     * The tags an item carries: its own, or, for a criterion without tags of its own, its round's.
      *
      * @param array $roundtags From for_round().
      * @param int $criterionid The criterion, or 0 for the round.
@@ -170,8 +157,8 @@ class tags {
     }
 
     /**
-     * Shares for chosen entries (CS4): given shares stay; within each level, entries without a share split
-     * what is left of 100 equally (one tag alone gets 100).
+     * Shares for chosen entries: given shares stay; within each level, entries without a share split what is left of
+     * 100 equally (one tag alone gets 100).
      *
      * @param array $chosen entrykey => share (float) or null.
      * @return array entrykey => share
@@ -194,7 +181,7 @@ class tags {
     }
 
     /**
-     * Checks shares: each above 0 and at most 100, and per level at most 100 in total (CS4).
+     * Checks shares: each above 0 and at most 100, and per level at most 100 in total.
      *
      * @param array $shares entrykey => share
      * @return string|null An error string identifier, or null.
@@ -217,7 +204,7 @@ class tags {
     }
 
     /**
-     * Whether a round's tags are locked: its results are released (CS6).
+     * Whether a round's tags are locked: its results are released.
      *
      * @param stdClass $round The round.
      * @return bool
@@ -227,10 +214,7 @@ class tags {
     }
 
     /**
-     * Saves the tags of one item: the chosen entries with their shares. Entries already on the item stay as
-     * they are (an outdated tag keeps its revision); a new entry must be offered by the course's curriculum
-     * now. A tag waiting for confirmation ("changed") is confirmed by saving it again. Once the round is
-     * released, a reason is needed and logged (CS6).
+     * Saves the tags of one item: the chosen entries with their shares.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.
@@ -239,7 +223,7 @@ class tags {
      * @param string $reason Why, needed once the round is released.
      * @param int $actorid Who.
      * @param int[]|null $allowed The caller's groups when limited to them, or null; a limited caller is refused, since
-     *     a round's tags act on every team's evidence (DECISIONS M5.1-04, audit item #33).
+     *     a round's tags act on every team's evidence.
      * @return int How many tags the item has afterwards.
      * @throws refused When an entry is not offered, a share is out of range, the reason is missing, or the caller is
      *     limited to some groups.
@@ -318,7 +302,7 @@ class tags {
     }
 
     /**
-     * Shows a round's outcomes to students, or not (CS7: the round's "Show the outcomes to students").
+     * Shows a round's outcomes to students, or not.
      *
      * @param stdClass $round The round; its showoutcomes is updated.
      * @param bool $show Whether students see them.
@@ -336,16 +320,16 @@ class tags {
 
     /**
      * Moves the activity's outdated tags to the revision the course follows now ("Move tags to the current
-     * curriculum"): a key found with the same wording is moved; found with other wording, moved and marked
-     * "changed" (to be confirmed); not found, marked "unresolved". Never automatic.
+     * curriculum"): a key found with the same wording is moved; found with other wording, moved and marked "changed"
+     * (to be confirmed); not found, marked "unresolved".
      *
      * @param stdClass $contribution The activity.
-     * @param string $reason Why, needed when a released round's tags move (CS6).
+     * @param string $reason Why, needed when a released round's tags move.
      * @param int $actorid Who.
-     * @param int[]|null $allowed The caller's groups when limited to them, or null (refused, DECISIONS M5.1-04).
+     * @param int[]|null $allowed The caller's groups when limited to them, or null (refused).
      * @return stdClass {moved, changed, unresolved}
-     * @throws refused When the course follows no record, a released round's tags move without a reason, or the
-     *     caller is limited to some groups.
+     * @throws refused When the course follows no record, a released round's tags move without a reason, or the caller
+     *     is limited to some groups.
      */
     public static function remap(stdClass $contribution, string $reason, int $actorid, ?array $allowed = null): stdClass {
         global $DB;
@@ -421,8 +405,8 @@ class tags {
     }
 
     /**
-     * After a restore into another course (or site): every tag is moved to the curriculum the course follows,
-     * by its key ("remap by code"), or marked unresolved when the course has none or lacks the key ("or flag").
+     * After a restore into another course (or site): every tag is moved to the curriculum the course follows, by its
+     * key ("remap by code"), or marked unresolved when the course has none or lacks the key ("or flag").
      *
      * @param stdClass $contribution The restored activity.
      * @return stdClass {moved, changed, unresolved}
@@ -446,8 +430,8 @@ class tags {
     }
 
     /**
-     * Copies a round's tags to its copy (round_manager::duplicate_round()): the round's own, and each
-     * criterion's to the criterion in the same place of the copy.
+     * Copies a round's tags to its copy (round_manager:duplicate_round()): the round's own, and each criterion's to the
+     * criterion in the same place of the copy.
      *
      * @param int $fromroundid The round copied.
      * @param stdClass $to The copy.
@@ -480,7 +464,7 @@ class tags {
     }
 
     /**
-     * Deletes the tags of a round (round_manager::delete_round()), or of one criterion (delete_criterion()).
+     * Deletes the tags of a round (round_manager:delete_round()), or of one criterion (delete_criterion()).
      *
      * @param int $roundid The round, or 0 with a criterion.
      * @param int $criterionid The criterion, or 0 for the whole round.
@@ -518,8 +502,8 @@ class tags {
     }
 
     /**
-     * What students see of a round's outcomes when the round shows them (CS7): the labels of the round's
-     * own tags and of each criterion's (own or the round's), valid ones only.
+     * What students see of a round's outcomes when the round shows them: the labels of the round's own tags and of each
+     * criterion's (own or the round's), valid ones only.
      *
      * @param stdClass $round The round.
      * @return array criterionid (0 for the round) => string[] labels; empty when the round does not show them.

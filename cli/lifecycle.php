@@ -15,9 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Command line: open, close or reopen a round. Run with --help for the actions and options.
- *
- * The work is done by \mod_contribution\cli\lifecycle; this script only reads the arguments.
+ * Command line: open, close or reopen a round.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

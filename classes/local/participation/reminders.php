@@ -25,18 +25,7 @@ use moodle_url;
 use stdClass;
 
 /**
- * Reminders (Section 9.9) and the notice to teachers when a lead misses a round (Section 9.6).
- *
- * The scheduled task send_reminders (every 15 minutes) sends, for each open round, the reminders whose time
- * has come (before or after the opening, the due date or the cut-off) to their audience: raters who have
- * not submitted (not started or a draft), everyone who must rate, or leads who have not submitted; and the
- * lead policy's extra reminder to leads who have not submitted, the set number of hours before the due
- * date. Each message says the person's own due date, the penalty for missing or being late and what stays
- * hidden until they submit (message provider "reminder"). A person with an extension gets the reminders
- * before the due date with their own date in them, and none after the due date before their own date
- * has come. A reminder whose time had passed more than six hours before the task saw it (a round opened
- * late, a site whose tasks did not run) is marked sent without being sent, so nobody gets an old reminder.
- * Teachers also press "Remind pending now" on the allocation page.
+ * Reminders and the notice to teachers when a lead misses a round.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -70,21 +59,19 @@ class reminders {
     }
 
     /**
-     * Sends every reminder that is due now, in every open round of the site. Each round is handled on its own (QA-07):
-     * a failure is written to the task's output and counted, the reminder that failed is not marked sent (the next run
-     * tries it again while it is not stale), and the run goes on with the next round.
+     * Sends every reminder that is due now, in every open round of the site.
      *
      * @param int|null $now The time.
-     * @return stdClass {sent: messages sent, reminders: reminders handled, skipped: stale reminders marked sent, failed:
-     *     rounds whose reminders failed}
+     * @return stdClass {sent: messages sent, reminders: reminders handled, skipped: stale reminders marked sent,
+     *     failed: rounds whose reminders failed}
      */
     public static function send_due(?int $now = null): stdClass {
         global $DB;
         $now = $now ?? time();
         $out = (object)['sent' => 0, 'reminders' => 0, 'skipped' => 0, 'failed' => 0];
         $outer = \mod_contribution\local\task_failure::outer();
-        // Open rounds, and rounds about to open, whose reminders before the opening come while they are planned
-        // (DECISIONS M5.1-12: rounds open by themselves now, so such a reminder arrives before the opening).
+        // Open rounds, and rounds about to open, whose reminders before the opening come while they are planned (so
+        // such a reminder arrives before the opening).
         $rounds = $DB->get_records_select(
             'contribution_round',
             'enabled = 1 AND status IN (:open, :scheduled)',
@@ -98,7 +85,7 @@ class reminders {
                 $out->failed++;
             }
         }
-        // A student whose own opening comes after the round has finished for the others (F-7) is told when it comes.
+        // A student whose own opening comes after the round has finished for the others is told when it comes.
         $finished = $DB->get_fieldset_sql(
             "SELECT DISTINCT r.id
                FROM {contribution_round} r
@@ -153,7 +140,7 @@ class reminders {
                     $out->sent += self::send_before_opening($contribution, $round, $reminder);
                 } else if ($before) {
                     // A round opened early by a student's or team's own opening (an override) is open already: its
-                    // reminders before the opening still go to everyone whose own opening has not come (G-1).
+                    // reminders before the opening still go to everyone whose own opening has not come.
                     $out->sent += self::send_before_opening($contribution, $round, $reminder, $now);
                 } else {
                     $out->sent += self::send_reminder($contribution, $round, $reminder, $now);
@@ -186,13 +173,12 @@ class reminders {
     }
 
     /**
-     * The notice of the opening for the people whose own opening (an override's) comes after the round opened (SPEC 22.3,
-     * DECISIONS R103-07): once their own opening has come, the round's reminder at the opening goes to them, once per
-     * override (its opennotified). Only when the round has that reminder; a notice whose time passed more than six hours
-     * before is not sent, as any reminder; a member of a team whose own override sets their opening is left to it.
+     * The notice of the opening for the people whose own opening (an override's) comes after the round opened: once
+     * their own opening has come, the round's reminder at the opening goes to them, once per override (its
+     * opennotified).
      *
      * @param stdClass $contribution The activity.
-     * @param stdClass $round The round (open, or finished for the others: an own opening after its cut-off, F-7).
+     * @param stdClass $round The round (open, or finished for the others: an own opening after its cut-off).
      * @param int $now The time.
      * @return int How many messages were sent.
      */
@@ -208,8 +194,8 @@ class reminders {
             if ((int)$row->opennotified || $row->timeopen === null || (int)$row->timeopen > $now) {
                 continue;
             }
-            // Later than the round's own notice (its opening, or when it was opened): an earlier own opening gets the round's
-            // notice when it goes.
+            // Later than the round's own notice (its opening, or when it was opened): an earlier own opening gets the
+            // round's notice when it goes.
             $later = (int)$row->timeopen > max((int)$round->timeopen, (int)$round->snapshottime);
             if ($hasnotice && $later && $now - (int)$row->timeopen <= self::STALE) {
                 $people = date_overrides::people_of($round, $row);
@@ -233,7 +219,7 @@ class reminders {
      *
      * @param stdClass $round The round.
      * @param stdClass $reminder The reminder {relativeto, offsetsecs, audience}.
-     * @param stdClass[] $infos The raters (status::for_round()).
+     * @param stdClass[] $infos The raters (status:for_round()).
      * @param int $now The time.
      * @return stdClass[] userid => info
      */
@@ -251,12 +237,12 @@ class reminders {
                 continue;
             }
             if (dates::opens_later($round, $info->dates, $now)) {
-                // Their own opening has not come (SPEC 22.3 (a)): nothing to rate yet; their notice comes at it.
+                // Their own opening has not come: nothing to rate yet; their notice comes at it.
                 continue;
             }
             $own = $info->dates->extended || !empty($info->dates->overridden) || !empty($info->dates->granted);
             if ($own && $reminder->relativeto !== 'open' && (int)$reminder->offsetsecs >= 0) {
-                // After the due date or cut-off: someone whose own date is later is not late yet (R103-07).
+                // After the due date or cut-off: someone whose own date is later is not late yet.
                 $own = $reminder->relativeto === 'cutoff' ? (int)$info->dates->cutoff : (int)$info->dates->due;
                 if ($own + (int)$reminder->offsetsecs > $now) {
                     continue;
@@ -288,9 +274,8 @@ class reminders {
 
     /**
      * The message provider of a reminder: the reminder at the opening (relative to the opening, no offset; one of the
-     * default reminders of every new round) is the notice that the round opened (Section 15.4, provider "roundopen";
-     * DECISIONS M7-06), so nobody gets a second notice at the opening and people can set the two apart; every other
-     * reminder is "reminder".
+     * default reminders of every new round) is the notice that the round opened (provider "roundopen"), so nobody gets
+     * a second notice at the opening and people can set the two apart; every other reminder is "reminder".
      *
      * @param stdClass $reminder The reminder {relativeto, offsetsecs}.
      * @return string
@@ -312,7 +297,7 @@ class reminders {
     public static function remind_pending(stdClass $contribution, stdClass $round, ?array $allowed = null, ?int $now = null): int {
         $now = $now ?? time();
         if ($round->status !== lifecycle::OPEN || empty($round->enabled)) {
-            // A disabled round takes no ratings, so nobody is asked to rate in it (audit item #17).
+            // A disabled round takes no ratings, so nobody is asked to rate in it.
             throw new \mod_contribution\local\refused('err_notopen');
         }
         $infos = status::for_round($round, null, $now);
@@ -333,9 +318,9 @@ class reminders {
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.
-     * @param stdClass $info The rater (status::for_round()).
+     * @param stdClass $info The rater (status:for_round()).
      * @param context_module $context The activity's context.
-     * @param stdClass|null $user The recipient, whose time zone the dates are in (QA-03); null for the current user's.
+     * @param stdClass|null $user The recipient, whose time zone the dates are in; null for the current user's.
      * @return stdClass {subject, body, url}
      */
     public static function message_for(
@@ -354,8 +339,7 @@ class reminders {
             'cutoff' => userdate((int)$info->dates->cutoff, $format, $timezone ?? 99),
             'url' => $url];
         if (in_array($info->status, status::SUBMITTEDLIKE, true) && $info->status !== status::LOWQUALITY) {
-            // A reminder to everyone in the round reaches raters who have submitted: they are not asked to rate
-            // again (DECISIONS M5.1-12, audit item #44).
+            // A reminder to everyone in the round reaches raters who have submitted: they are not asked to rate again.
             $a->url = (new moodle_url('/mod/contribution/view.php', ['id' => $context->instanceid]))->out(false);
             return (object)['subject' => get_string('reminder_subject_submitted', 'mod_contribution', $a),
                 'body' => get_string('reminder_body_submitted', 'mod_contribution', $a), 'url' => $a->url,
@@ -375,7 +359,7 @@ class reminders {
             $parts[] = $gates;
         }
         $parts[] = get_string('reminder_body_link', 'mod_contribution', $a);
-        // Someone who cannot rate in time is shown where to ask for an extension (audit item #59).
+        // Someone who cannot rate in time is shown where to ask for an extension.
         $cm = get_coursemodule_from_instance('contribution', $contribution->id, $contribution->course, false, MUST_EXIST);
         if (\mod_contribution\local\features::can('excusal_request', $contribution, $cm, $context, (int)$info->userid)) {
             $parts[] = get_string('reminder_body_extension', 'mod_contribution', (new moodle_url(
@@ -388,11 +372,8 @@ class reminders {
     }
 
     /**
-     * Sends a reminder before a round opens (DECISIONS M5.1-12): to the members of its teams as they are now (or
-     * their leads), with the opening and due dates and a link to the activity; nobody has people to rate yet.
-     *
-     * A round already open (opened early by an override's opening, G-1) sends it only to the people whose own opening
-     * has not come at $now.
+     * Sends a reminder before a round opens: to the members of its teams as they are now (or their leads), with the
+     * opening and due dates and a link to the activity; nobody has people to rate yet.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round (scheduled, or open early).
@@ -429,7 +410,7 @@ class reminders {
                 // The round is open for them already (their own opening came): nothing to announce.
                 continue;
             }
-            // Written in the member's language, the dates in their time zone (QA-03).
+            // Written in the member's language, the dates in their time zone.
             $build = function () use ($contribution, $round, $context, $dates, $user, $url): message {
                 $format = get_string('strftimedatetimeshort', 'langconfig');
                 $a = (object)['activity' => format_string($contribution->name, true, ['context' => $context]),
@@ -458,9 +439,7 @@ class reminders {
     }
 
     /**
-     * What stays hidden until the rater submits, in one sentence, or null when the round hides nothing. The feedback
-     * gate is not named: students see the comments they received with the full results page of M6 (open item
-     * M5-OI-2), so nothing of it would show once they submit.
+     * What stays hidden until the rater submits, in one sentence, or null when the round hides nothing.
      *
      * @param stdClass $round The round.
      * @param bool $islead Whether the rater is a lead.
@@ -486,7 +465,7 @@ class reminders {
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.
      * @param int $userid The rater.
-     * @param stdClass $info The rater (status::for_round()).
+     * @param stdClass $info The rater (status:for_round()).
      * @param int $now The time.
      * @param string $provider reminder or roundopen.
      * @return bool
@@ -505,7 +484,7 @@ class reminders {
         }
         $context = round_manager::get_context($contribution);
         $cm = get_coursemodule_from_instance('contribution', $contribution->id, $contribution->course, false, MUST_EXIST);
-        // Only someone whose link opens (audit item #42): the rating page, or for a rater who submitted the activity.
+        // Only someone whose link opens: the rating page, or for a rater who submitted the activity.
         $submitted = in_array($info->status, status::SUBMITTEDLIKE, true) && $info->status !== status::LOWQUALITY;
         $feature = $submitted ? 'view' : 'rate';
         $linkround = $submitted ? null : $round;
@@ -515,11 +494,12 @@ class reminders {
         ) {
             return false;
         }
-        // Written in the rater's language, the dates in their time zone (QA-03).
+        // Written in the rater's language, the dates in their time zone.
         $build = function () use ($contribution, $round, $info, $context, $user, $provider, $submitted): message {
             $text = self::message_for($contribution, $round, $info, $context, $user);
             if ($provider === 'roundopen' && !$submitted) {
-                // The notice of the opening says so in its subject; the text is the reminder's (due date, penalty, link).
+                // The notice of the opening says so in its subject; the text is the reminder's (due date, penalty,
+                // link).
                 $text->subject = get_string('roundopen_subject', 'mod_contribution', (object)[
                     'round' => format_string($round->name, true, ['context' => $context]),
                     'activity' => format_string($contribution->name, true, ['context' => $context]),
@@ -545,9 +525,8 @@ class reminders {
     }
 
     /**
-     * Tells the teachers that leads missed a round (Section 9.6; message provider "lead_missed"), when the
-     * round's lead policy says so: holders of mod/contribution:viewreports, in the lead's groups when the
-     * activity separates groups.
+     * Tells the teachers that leads missed a round (message provider "lead_missed"), when the round's lead policy says
+     * so: holders of mod/contribution:viewreports, in the lead's groups when the activity separates groups.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.
@@ -577,11 +556,11 @@ class reminders {
                 if ($limited && (!$groupid || !groups_is_member($groupid, $teacher->id))) {
                     continue;
                 }
-                // Only a teacher whose link opens: the round's allocation page (audit item #42).
+                // Only a teacher whose link opens: the round's allocation page.
                 if (!\mod_contribution\local\features::can('allocation', $contribution, $cm, $context, (int)$teacher->id, $round)) {
                     continue;
                 }
-                // Written in the teacher's language (QA-03).
+                // Written in the teacher's language.
                 $build = function () use ($contribution, $round, $context, $leaduser, $teamname, $url, $teacher): message {
                     $a = (object)['activity' => format_string($contribution->name, true, ['context' => $context]),
                         'round' => format_string($round->name, true, ['context' => $context]), 'lead' => fullname($leaduser),

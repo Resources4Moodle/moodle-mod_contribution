@@ -15,11 +15,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * The outcome tags of a round (owner's decisions CS1 to CS7): the round and each of its criteria carry
- * entries of the course's curriculum, each with a share. Needs mod/contribution:managerounds (CS5). The
- * curriculum plugin is optional: without it, or in a course that follows no record, tags already made stay
- * and are shown from their labels. Outdated tags (made under an earlier revision) can be moved to the
- * current curriculum. Once the round's results are released, a change needs a reason (CS6).
+ * The outcome tags of a round: the round and each of its criteria carry entries of the course's curriculum, each with a
+ * share.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -34,7 +31,7 @@ use mod_contribution\local\round\round_manager;
 
 require(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
-// A refusal or an address that leads nowhere shows a plain page, not an error page (LK-01).
+// A refusal or an address that leads nowhere shows a plain page, not an error page.
 \mod_contribution\local\page_guard::start();
 
 $id = required_param('id', PARAM_INT);
@@ -47,7 +44,7 @@ $context = context_module::instance($cm->id);
 require_capability('mod/contribution:view', $context);
 $round = round_manager::get_round((int)$contribution->id, $roundid);
 $viewer = (int)$USER->id;
-// Who reaches what: local\features (docs/FEATURES.md).
+// Who reaches what: local\features.
 features::require_feature('tags', $contribution, $cm, $context, $viewer, $round);
 
 $url = new moodle_url('/mod/contribution/tags.php', ['id' => $cm->id, 'roundid' => $round->id]);
@@ -55,7 +52,7 @@ $PAGE->set_url($url);
 $PAGE->set_title(format_string($contribution->name) . ': ' . get_string('tags', 'mod_contribution'));
 $PAGE->set_heading(format_string($course->fullname));
 $PAGE->activityheader->disable();
-// The page belongs to the Rounds tab, and the breadcrumb leads back to it (audit item #63).
+// The page belongs to the Rounds tab, and the breadcrumb leads back to it.
 $PAGE->set_secondary_active_tab('mod_contribution_rounds');
 $PAGE->navbar->add(
     get_string('rounds', 'mod_contribution'),
@@ -66,8 +63,8 @@ $name = format_string($round->name, true, ['context' => $context]);
 $curriculum = tags::curriculum($contribution);
 $locked = tags::locked($round);
 
-// Moving outdated tags to the current curriculum: a GET asks (with the reason a released round needs), the
-// POST from the confirmation does it.
+// Moving outdated tags to the current curriculum: a GET asks (with the reason a released round needs), the POST from
+// the confirmation does it.
 if ($do === 'remap') {
     if (data_submitted() && confirm_sesskey()) {
         try {

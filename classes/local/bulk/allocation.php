@@ -23,9 +23,9 @@ use moodle_url;
 use stdClass;
 
 /**
- * The allocation page's bulk removal of pairs (SPEC 23.11): a round's pairs with no rating yet, filtered by the team of
- * the person rated; each removed as the page removes one (the round open or closed, both people in the teacher's
- * groups, no rating), with its event.
+ * The allocation page's bulk removal of pairs: a round's pairs with no rating yet, filtered by the team of the person
+ * rated; each removed as the page removes one (the round open or closed, both people in the teacher's groups, no
+ * rating), with its event.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

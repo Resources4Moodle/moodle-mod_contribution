@@ -1,0 +1,63 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/stricter_count_page
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    What the stricter count of a round's raters would change, person by person, before the teacher confirms it.
+
+    Example context (json):
+    {
+        "intro": "Only the raters who really submitted will count towards the minimum.",
+        "summary": "The results of 1 person change:",
+        "hasrows": true,
+        "rows": [{"name": "Sam Student", "team": "Team 1", "roundbefore": "0.87", "roundafter": "1.00", "factorbefore": "0.93",
+            "factorafter": "1.00", "gradebefore": "74.40", "gradeafter": "80.00"}]
+    }
+}}
+<div data-region="mod_contribution-strictercount">
+    <p>{{intro}}</p>
+    <p>{{summary}}</p>
+    {{#hasrows}}
+        <div class="table-responsive">
+            <table class="generaltable table">
+                <caption class="mod_contribution-sr-only">{{summary}}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}}name{{/str}}</th>
+                        <th scope="col">{{#str}}results_team, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}strictercount_round, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}results_factor, mod_contribution{{/str}}</th>
+                        <th scope="col">{{#str}}results_grade, mod_contribution{{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#rows}}
+                        <tr>
+                            <td>{{name}}</td>
+                            <td>{{team}}</td>
+                            <td>{{#str}}strictercount_from, mod_contribution, { "before": {{#quote}}{{roundbefore}}{{/quote}}, "after": {{#quote}}{{roundafter}}{{/quote}} }{{/str}}</td>
+                            <td>{{#str}}strictercount_from, mod_contribution, { "before": {{#quote}}{{factorbefore}}{{/quote}}, "after": {{#quote}}{{factorafter}}{{/quote}} }{{/str}}</td>
+                            <td>{{#str}}strictercount_from, mod_contribution, { "before": {{#quote}}{{gradebefore}}{{/quote}}, "after": {{#quote}}{{gradeafter}}{{/quote}} }{{/str}}</td>
+                        </tr>
+                    {{/rows}}
+                </tbody>
+            </table>
+        </div>
+    {{/hasrows}}
+</div>

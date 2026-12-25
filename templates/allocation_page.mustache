@@ -19,35 +19,8 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    The allocation of a round: preview before opening, the frozen pairs once open (Section 7.4), with the
-    Pairs and Teams tables and the matrix of everyone or of one team (owner's decision D21).
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * none
-
-    Context variables required for this template:
-    * roundname, name, typename - The round.
-    * chips, next - The round's status chips and next step (mod_contribution/chips, mod_contribution/next_step).
-    * groupslimited - null, or the notice (a core/notification_info context) for a viewer who sees only their own groups.
-    * locked - Whether the round has opened.
-    * canmanage, notready, hasblocking - Opening.
-    * backurl - The rounds page.
-    * participation - {buttons: [{label, url}], hasbuttons}: Remind pending now, Add backup raters (M5).
-    * rules, hasrules - Rule sentences: sentence, disabled.
-    * warnings, haswarnings - Findings: code, level, levellabel, alertclass, message, concerns.
-    * summary - pairs, required, optional, perrater and perratee (min, median, max).
-    * matrix - null, or columns (name, team, alias), rows (name, team, count, cells: required, optional, label,
-      status), colspan, haslegend and legend (mod_contribution/allocation_matrix).
-    * teammatrix - null, or picker (HTML), team (name or null), matrix (as matrix, or null), notfound, empty.
-    * reports - null, or pairs and teams (HTML of the two report builder tables).
-    * changes - null, or message, acknowledged, items (name, description, excludebutton: HTML), reallocatebutton,
-      keepbutton (HTML of core single buttons, or empty).
-    * forms, hasforms - HTML of the forms below the page.
-    * progress - null before the round opens, else the round's progress (mod_contribution/progress_summary)
-      and the legend of the matrix's marks, which the matrix shows in its header (M5.2).
+    The allocation of a round: preview before opening, the frozen pairs once open, with the Pairs and Teams tables and
+    the matrix of everyone or of one team.
 
     Example context (json):
     {

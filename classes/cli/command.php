@@ -22,25 +22,7 @@ use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * Base of the plugin's command-line commands (the owner's requirement O3: class first, command line
- * next, page last).
- *
- * A command is a thin class over the plugin's own classes: it reads options, calls one class method
- * per action and reports the result as text or, with --json, as JSON. The scripts in cli/ only parse
- * the arguments and call run(). Exit codes: 0 done, 1 refused (the reason is printed), 2 wrong use
- * (unknown action, missing or bad option). Every command takes --action, --help and --json, and
- * --asuser: the user (id or username) the command acts as. It is required: the command checks that
- * user's capabilities and, in a separate-groups activity, limits them to their own groups, and the
- * logs name them, as the owner's rule that scripts act as the requesting teacher asks (review pass 2,
- * O-4). The site administrator is used only when named.
- *
- * Every command also requires --operator (SPEC 21.3): the person at the keyboard, an active account that holds, in the
- * activity's context (the course's for teams.php), a capability the action needs (operator_capabilities()). A missing
- * or unauthorised operator is refused before anything of the activity is read or written. Once authorised, the
- * operator becomes the user and, when --asuser is someone else, logs in as them through core's own "log in as"
- * (probe P-1: on 4.5, 5.2 and 5.3 the standard log's realuserid is then the operator for every event of the run,
- * SPEC 21.4); the event command_run records the command, the action, both people, the system account and host the
- * script ran under and the outcome. The user before the run is put back when it ends.
+ * Base of the plugin's command-line commands (command line next, page last).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -60,7 +42,7 @@ abstract class command {
     /** @var \stdClass|null The user the command acts as (--asuser). */
     protected $user = null;
 
-    /** @var \stdClass|null The person at the keyboard (--operator, SPEC 21.3). */
+    /** @var \stdClass|null The person at the keyboard (--operator). */
     protected $operator = null;
 
     /** @var string The system account the script runs under. */
@@ -73,8 +55,8 @@ abstract class command {
     protected $runreason = '';
 
     /**
-     * The capabilities the operator must hold for an action, any of which will do (SPEC 21.3): the capabilities the
-     * action itself asks of --asuser, or for an entry on a student's behalf mod/contribution:enteronbehalf.
+     * The capabilities the operator must hold for an action, any of which will do: the capabilities the action itself
+     * asks of --asuser, or for an entry on a student's behalf mod/contribution:enteronbehalf.
      *
      * @param string $action The action.
      * @return string[]
@@ -82,7 +64,7 @@ abstract class command {
     abstract public function operator_capabilities(string $action): array;
 
     /**
-     * Whether the command's actions are entries on a student's behalf (SPEC 21.1): cli/rating.php and cli/statement.php.
+     * Whether the command's actions are entries on a student's behalf: cli/rating.php and cli/statement.php.
      *
      * @return bool
      */
@@ -195,8 +177,13 @@ abstract class command {
                     throw new refused('err_cli_missing', rtrim($option, '!'));
                 }
             }
-            // Before anything of the activity is read or written (SPEC 21.3): the accounts, the setting of entries on a
-            // student's behalf, and the operator's capability in the activity's context.
+            // Before anything of the activity is read or written: the accounts, the setting of entries on a student's
+            // behalf, and the operator's capability in the activity's context.
+            foreach (array_intersect(['userid', 'raterid', 'rateeid'], array_keys($options)) as $option) {
+                // The people an action is about are named by their ids: 123, or id:123 as --asuser and --operator take
+                // it.
+                $options[$option] = self::person_id((string)$options[$option]) ?: $options[$option];
+            }
             $this->user = self::account($options['asuser'] ?? null, 'err_cli_asuser');
             $this->operator = self::account($options['operator'] ?? null, 'err_cli_operator');
             if ($this->on_behalf() && !\mod_contribution\local\onbehalf\entries::enabled()) {
@@ -230,13 +217,12 @@ abstract class command {
     }
 
     /**
-     * An account named by --asuser or --operator (id or username): an active (not suspended, not deleted), confirmed,
-     * local account, not the guest. Required.
+     * An account named by --asuser or --operator: its username, its id, or its id written id:123.
      *
      * @param mixed $who The option's value.
      * @param string $error The refusal when it is missing or names no usable account.
      * @return stdClass
-     * @throws refused
+     * @throws refused $error, or err_cli_ambiguous
      */
     protected static function account($who, string $error): stdClass {
         global $CFG, $DB;
@@ -244,13 +230,29 @@ abstract class command {
         if ($who === '') {
             throw new refused($error);
         }
-        $conditions = ['deleted' => 0, 'suspended' => 0, 'confirmed' => 1, 'mnethostid' => $CFG->mnet_localhost_id];
-        $user = ctype_digit($who) ? $DB->get_record('user', ['id' => (int)$who] + $conditions)
-            : $DB->get_record('user', ['username' => $who] + $conditions);
-        if (!$user || isguestuser($user)) {
+        $local = ['deleted' => 0, 'mnethostid' => $CFG->mnet_localhost_id];
+        $id = self::person_id($who);
+        $byname = $id === $who || $id === '' ? $DB->get_record('user', ['username' => $who] + $local) : false;
+        $byid = $id !== '' ? $DB->get_record('user', ['id' => (int)$id] + $local) : false;
+        if ($byname && $byid && (int)$byname->id !== (int)$byid->id) {
+            throw new refused('err_cli_ambiguous', (object)['value' => s($who), 'nameid' => (int)$byname->id,
+                'idname' => s($byid->username)]);
+        }
+        $user = $byname ?: $byid;
+        if (!$user || $user->suspended || !$user->confirmed || isguestuser($user)) {
             throw new refused($error);
         }
         return $user;
+    }
+
+    /**
+     * The id a value names: digits only, or digits after "id:".
+     *
+     * @param string $value The value.
+     * @return string The digits, or '' when the value is no id.
+     */
+    protected static function person_id(string $value): string {
+        return preg_match('/^(?:id:)?(\d+)$/', trim($value), $match) ? $match[1] : '';
     }
 
     /**
@@ -265,7 +267,7 @@ abstract class command {
     protected function authorise(string $action, \context $context): void {
         $capabilities = $this->operator_capabilities($action);
         // An entry on a student's behalf needs the capability given to the operator by a role, even for a site
-        // administrator (who otherwise holds every capability): the authorisation is a deliberate act (SPEC 21.2).
+        // administrator (who otherwise holds every capability): the authorisation is a deliberate act.
         $doanything = !$this->on_behalf();
         $holds = false;
         foreach ($capabilities as $capability) {
@@ -304,7 +306,7 @@ abstract class command {
 
     /**
      * Makes the operator the user and, when --asuser is someone else, logs in as them through core's "log in as" in the
-     * course's context (SPEC 21.4), so every event of the run names --asuser with the operator as the real user.
+     * course's context, so every event of the run names --asuser with the operator as the real user.
      *
      * @param \context $context The activity's (or the course's) context.
      * @return array What restore() puts back: the user, the session and $_SESSION before the run.
@@ -477,9 +479,9 @@ abstract class command {
     }
 
     /**
-     * Runs a command from a script in cli/: parses the arguments, runs the command as the user named by
-     * --asuser for the operator named by --operator, prints the result and gives the command's exit code, with which the
-     * script exits.
+     * Runs a command from a script in cli/: parses the arguments, runs the command as the user named by --asuser for
+     * the operator named by --operator, prints the result and gives the command's exit code, with which the script
+     * exits.
      *
      * @param command $command The command.
      * @param resource|null $stream Where the result is printed: the script's standard output unless another is given.

@@ -20,9 +20,9 @@ use context_module;
 use stdClass;
 
 /**
- * Common ground of the events of overrides of a round's dates (SPEC 22.8), as core's quiz override events: the object
- * is the override (contribution_dateoverride), the related user the student of a student override, and "other" holds the
- * round and, for a team override, the team. The dates and the note stay in the row, not in the log.
+ * Common ground of the events of overrides of a round's dates, as core's quiz override events: the object is the
+ * override (contribution_dateoverride), the related user the student of a student override, and "other" holds the round
+ * and, for a team override, the team.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

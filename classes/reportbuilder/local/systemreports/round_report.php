@@ -22,11 +22,10 @@ use mod_contribution\local\round\lifecycle;
 use stdClass;
 
 /**
- * What the two tables of the allocation page share (owner's decision D21): the round they show, read
- * from the report's parameters and checked against the activity of the report's context; who may see
- * them (mod/contribution:viewreports or mod/contribution:managerounds, as the page); the viewer's own
- * groups when the activity has separate groups and they cannot see all groups (finding C6, review pass
- * 2 W1), applied in each report's SQL.
+ * What the two tables of the allocation page share: the round they show, read from the report's parameters and checked
+ * against the activity of the report's context; who may see them (mod/contribution:viewreports or
+ * mod/contribution:managerounds, as the page); the viewer's own groups when the activity has separate groups and they
+ * cannot see all groups, applied in each report's SQL.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

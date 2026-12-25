@@ -22,15 +22,10 @@ use core\output\templatable;
 use mod_contribution\local\results\comparison;
 
 /**
- * The 360 degree comparison of a student's results page (Section 12.4, item 3), rendered with the
- * mod_contribution/results_comparison template: a small bar chart in SVG, one bar a round, on the 0 to 1 scale of the
- * normalised score, grouped by view (the student's own, the team's, the team lead's, the other teams'), with a table
- * of the same values for screen readers.
- *
- * The chart never says anything by colour alone: every bar carries its view and round in words above it and its
- * value at its end; the colours (one per view, in a fixed order, checked for colour-blind readers) only help the eye.
- * Text takes the page's own colour. The template cannot do sums, so the geometry is worked out here, in the units of
- * the chart's view box (pixels at full size); the chart scales down with the page.
+ * The 360 degree comparison of a student's results page (item 3), rendered with the mod_contribution/results_comparison
+ * template: a small bar chart in SVG, one bar a round, on the 0 to 1 scale of the normalised score, grouped by view
+ * (the student's own, the team's, the team lead's, the other teams'), with a table of the same values for screen
+ * readers.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -73,7 +68,7 @@ class results_comparison implements renderable, templatable {
     /**
      * Sets up the section.
      *
-     * @param \stdClass[] $bars The bars (local\results\comparison::bars()), each with the round's name (formatted).
+     * @param \stdClass[] $bars The bars (local\results\comparison:bars()), each with the round's name (formatted).
      */
     public function __construct(array $bars) {
         $this->bars = array_values($bars);

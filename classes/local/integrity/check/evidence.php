@@ -23,12 +23,10 @@ use mod_contribution\local\rating\evidence as answers;
 use stdClass;
 
 /**
- * Answers and nominations against points (SPEC 23.7, the owner's E3): a rater whose points differ from what their own
- * evidence answers proposed beyond the tolerance (a note, with their reasons); a rater who named someone "contributed
- * most" and gave them less than an equal share (a warning); a person most often named "contributed most" on a card (at
- * least two raters, strictly the most) whose shared view is below an equal share (a warning).
- *
- * The proposals and reasons of a batch of cards are read in one query; the round's nominations once per run.
+ * Answers and nominations against points: a rater whose points differ from what their own evidence answers proposed
+ * beyond the tolerance (a note, with their reasons); a rater who named someone "contributed most" and gave them less
+ * than an equal share (a warning); a person most often named "contributed most" on a card (at least two raters,
+ * strictly the most) whose shared view is below an equal share (a warning).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

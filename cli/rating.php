@@ -15,10 +15,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Command line: ratings on a student's behalf (show their task, submit ratings for them with a reason and the evidence),
- * for an operator who holds mod/contribution:enteronbehalf, while the site allows it. Run with --help.
- *
- * The work is done by \mod_contribution\cli\rating; this script only reads the arguments.
+ * Command line: ratings on a student's behalf (show their task, submit ratings for them with a reason and the
+ * evidence), for an operator who holds mod/contribution:enteronbehalf, while the site allows it.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

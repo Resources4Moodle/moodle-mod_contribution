@@ -19,8 +19,8 @@ namespace mod_contribution\cli;
 use mod_contribution\local\leads as team_leads;
 
 /**
- * Team leads from the command line (cli/leads.php): list them, set or unset one, through
- * local\leads, as the leads page does.
+ * Team leads from the command line (cli/leads.php): list them, set or unset one, through local\leads, as the leads page
+ * does.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -50,7 +50,7 @@ class leads extends command {
     }
 
     /**
-     * The capabilities the operator must hold for an action (SPEC 21.3): those the action asks of --asuser.
+     * The capabilities the operator must hold for an action: those the action asks of --asuser.
      *
      * @param string $action The action.
      * @return string[]

@@ -17,11 +17,7 @@
 namespace mod_contribution\local\rules;
 
 /**
- * Rule presets (Section 7.3): the built-in ones, the site's own (JSON in an admin setting) and which are on.
- *
- * Presets speak in relative terms (own team, other teams, leads), so they work in any course. A set
- * that needs a group, grouping or role names it ("grouping:Reviewers", "role:editingteacher") and the
- * name is looked up in the course when the preset fills a round's rules.
+ * Rule presets: the built-in ones, the site's own (JSON in an admin setting) and which are on.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -37,8 +33,7 @@ class presets {
     const CUSTOM = 'custom';
 
     /**
-     * @var array[] Built-in presets: key => [round types, rows]. A row is
-     *     [rater set, effect, person-rated set, scope, N]; a set may be "kind:name".
+     * @var array[] Built-in presets: key => [round types, rows].
      */
     const BUILTIN = [
         'inteam' => ['types' => ['inteam'], 'rules' => [['all', 'must', 'samegroup', 'all', null]]],
@@ -107,7 +102,8 @@ class presets {
      * The presets a round type may use, as key => name.
      *
      * @param string $type The round type.
-     * @param string[] $allowed The type's own list (round_base::get_allowed_presets()); site presets naming the type join it.
+     * @param string[] $allowed The type's own list (round_base:get_allowed_presets()); site presets naming the type
+     *     join it.
      * @return array
      */
     public static function for_type(string $type, array $allowed): array {
@@ -123,10 +119,8 @@ class presets {
     }
 
     /**
-     * The preset a new round of a type starts with (audit item #52): the type's own default when the site offers
-     * it, else the first preset the site offers for the type, else none (CUSTOM). A round type whose only preset
-     * the site switched off then starts with its own default rules, marked Custom, so it still works (DECISIONS
-     * M5.1-09); see default_rules().
+     * The preset a new round of a type starts with: the type's own default when the site offers it, else the first
+     * preset the site offers for the type, else none (CUSTOM).
      *
      * @param \mod_contribution\local\round\round_base $type The round type.
      * @return string A preset key, or CUSTOM.
@@ -141,8 +135,8 @@ class presets {
     }
 
     /**
-     * The rules a new round of a type starts with: those of default_for(), or, when the site offers no preset for
-     * the type, the rows of the type's own default preset (DECISIONS M5.1-09: the round works, its rules marked Custom).
+     * The rules a new round of a type starts with: those of default_for(), or, when the site offers no preset for the
+     * type, the rows of the type's own default preset (its rules marked Custom).
      *
      * @param \mod_contribution\local\round\round_base $type The round type.
      * @param int $courseid The course.
@@ -154,8 +148,8 @@ class presets {
     }
 
     /**
-     * Why a round cannot take a preset (audit item #52): it must be offered for its type, unless the round already
-     * uses it (a preset switched off later stays on the rounds that use it); CUSTOM is always allowed.
+     * Why a round cannot take a preset: it must be offered for its type, unless the round already uses it (a preset
+     * switched off later stays on the rounds that use it); CUSTOM is always allowed.
      *
      * @param \mod_contribution\local\round\round_base $type The round type.
      * @param string $preset The preset asked for.
@@ -171,8 +165,6 @@ class presets {
 
     /**
      * The rule rows of a preset, with named groups, groupings and roles looked up in a course.
-     *
-     * A name that cannot be found leaves the parameter empty, so the round form asks for it.
      *
      * @param string $key The preset.
      * @param int $courseid The course.
@@ -242,9 +234,6 @@ class presets {
 
     /**
      * Reads the site's own presets from the admin setting's JSON.
-     *
-     * Format: a list of {"key", "name", "types": [round types], "rules": [{"raters", "effect", "ratees",
-     * "scope", "n"}]}; "raters" and "ratees" are set types or "group:Name", "grouping:Name", "role:shortname".
      *
      * @param string $json The setting.
      * @return array [presets keyed by key (as in all()), error messages]

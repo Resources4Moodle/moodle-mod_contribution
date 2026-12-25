@@ -26,19 +26,7 @@ use moodle_url;
 use stdClass;
 
 /**
- * Appeals (Section 13.4): the one path for the page, the tests and a later command line.
- *
- * A student (mod/contribution:appeal) appeals against their released result within the activity's days after the
- * release (class window), with a text and an optional file. The appeal waits in the review queue's Appeals tab
- * (13.5): open, then in review once a teacher takes it, then upheld or rejected, always with a response the student
- * reads. Upholding fills in a change of the result for the teacher (class proposal), made through the review's
- * overrides (M4.1), never by writing a grade here; the appeal keeps the change it made. One appeal of a person waits
- * at a time; every row stays, so the history is kept.
- *
- * The teachers who decide (class access: mod/contribution:approveoverride and everyone's results) act on the appeals
- * of their own groups' people when limited to their groups. The file follows the rules of a request's file (Section
- * 9.8, DECISIONS M5.1-19): one document or image, at most the site's size for requests, opened only by the student and
- * the teachers who decide in their groups, always downloaded.
+ * Appeals: the one path for the page, the tests and a later command line.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -90,7 +78,7 @@ class appeals {
         $text = self::check_text($text, self::MINTEXT, 'appeals_err_text');
         $context = round_manager::get_context($contribution);
         if ($draftitemid) {
-            // One document or image within the site's size for requests (DECISIONS M5.1-19), checked on the server.
+            // One document or image within the site's size for requests, checked on the server.
             excusals::check_draft($draftitemid, $context);
         }
         $appeal = self::locked('contribution_appeals_' . (int)$contribution->id . '_' . $userid, function () use (
@@ -178,7 +166,7 @@ class appeals {
      * @param string $response The response the student reads.
      * @param int $actorid The teacher.
      * @param int[]|null $allowed The teacher's groups when limited to them, or null.
-     * @param stdClass|null $change {target (proposal::TARGETS), value, reason}, or null for no change here.
+     * @param stdClass|null $change {target (proposal:TARGETS), value, reason}, or null for no change here.
      * @param int|null $now The time.
      * @return stdClass The appeal.
      * @throws refused When the response is missing, the appeal is not waiting or outside the teacher's groups, or the
@@ -388,7 +376,7 @@ class appeals {
     }
 
     /**
-     * How many appeals wait for a decision among the people a teacher sees: the count badge (Section 13.5).
+     * How many appeals wait for a decision among the people a teacher sees: the count badge.
      *
      * @param stdClass $contribution The activity.
      * @param int[]|null $allowed The teacher's groups when limited to them, or null.
@@ -431,8 +419,8 @@ class appeals {
     }
 
     /**
-     * Options of an appeal's file area: as a request's file (DECISIONS M5.1-19), one document or image, at most the
-     * size the site allows for requests (setting "excusalmaxbytes").
+     * Options of an appeal's file area: as a request's file, one document or image, at most the size the site allows
+     * for requests (setting "excusalmaxbytes").
      *
      * @return array
      */
@@ -557,8 +545,7 @@ class appeals {
     }
 
     /**
-     * What a student reads above their appeal form: until when they may appeal. Nothing of the result itself, which
-     * their results page shows as its gates allow.
+     * What a student reads above their appeal form: until when they may appeal.
      *
      * @param stdClass $contribution The activity.
      * @param int $userid The student.
@@ -609,8 +596,8 @@ class appeals {
     }
 
     /**
-     * Takes some people's names off the appeals of others they took into review or decided (privacy): the appeals
-     * stay, taken and answered by nobody named.
+     * Takes some people's names off the appeals of others they took into review or decided (privacy): the appeals stay,
+     * taken and answered by nobody named.
      *
      * @param stdClass $contribution The activity.
      * @param int[] $userids The people.
@@ -656,8 +643,7 @@ class appeals {
 
     /**
      * Runs a change of appeals under a lock of core's lock factory (across web servers and the command line), so one
-     * appeal is never decided twice at once and a student's double send makes one appeal. The key is not the
-     * activity's (local\round\activity_lock), which the review's overrides take inside.
+     * appeal is never decided twice at once and a student's double send makes one appeal.
      *
      * @param string $key The resource.
      * @param callable $change The change.

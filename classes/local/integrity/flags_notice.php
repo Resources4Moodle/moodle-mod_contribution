@@ -24,11 +24,9 @@ use moodle_url;
 use stdClass;
 
 /**
- * The notice "flags_ready" (Section 15.4): after a run of the integrity checks raised new flags, each teacher who looks
- * at the flags (the feature "flags": mod/contribution:moderate, everyone's results, the activity reached) hears once how
- * many of them concern their teams, with a link to the round's open flags. A teacher limited to their own groups counts
- * the flags filed under those groups only, and hears nothing when none is. The notice names no person and no check
- * (M6-D3; the flags page is where a teacher reads them).
+ * The notice "flags_ready": after a run of the integrity checks raised new flags, each teacher who looks at the flags
+ * (the feature "flags": mod/contribution:moderate, everyone's results, the activity reached) hears once how many of
+ * them concern their teams, with a link to the round's open flags.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -61,7 +59,7 @@ class flags_notice {
             if (!$count) {
                 continue;
             }
-            // Written in the teacher's language (QA-03).
+            // Written in the teacher's language.
             $build = function () use ($contribution, $round, $context, $count, $url, $teacher): message {
                 $a = (object)['activity' => format_string($contribution->name, true, ['context' => $context]),
                     'round' => format_string($round->name, true, ['context' => $context]), 'count' => $count,
@@ -91,13 +89,15 @@ class flags_notice {
     }
 
     /**
-     * How many of the new flags a teacher sees: all of them, or those filed under the teacher's groups.
+     * How many of the new flags that ask for a decision a teacher sees: all of them, or those filed under the teacher's
+     * groups.
      *
      * @param stdClass[] $created The new flags.
      * @param int[]|null $allowed The teacher's groups when limited to them, or null.
      * @return int
      */
     public static function count_for(array $created, ?array $allowed): int {
+        $created = array_filter($created, [flag_store::class, 'asks']);
         if ($allowed === null) {
             return count($created);
         }

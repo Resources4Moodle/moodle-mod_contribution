@@ -22,17 +22,8 @@ use mod_contribution\local\participation\gates;
 use stdClass;
 
 /**
- * Which sections of a student's results page show (Section 12.4): each one only when its give-to-get gate is open
- * (Section 9.3) and the teacher turned it on (the activity's "Results page" settings).
- *
- * - The grade breakdown: the activity's result released (or adjudicated), its results gate and its grade gate both
- *   open (the breakdown ends with the grade, so a closed grade gate hides it too), and "Show the grade breakdown" on.
- * - The position in each round: the round's result released and its results gate open, and "Position in the team"
- *   set to the band or to the exact place.
- * - The 360 degree comparison: the rounds' results released and their results gates open, and "Show the 360°
- *   comparison" on (local\results\comparison says when there is something to compare).
- *
- * A setting missing from the record counts as its default: every section on, the position as a band.
+ * Which sections of a student's results page show: each one only when its give-to-get gate is open and the teacher
+ * turned it on (the activity's "Results page" settings).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -51,7 +42,7 @@ class sections {
      *
      * @param stdClass $contribution The activity (showbreakdown).
      * @param stdClass|null $final The student's result for the activity, or null when there is none.
-     * @param stdClass $closed The gates closed for the student (participation\gates::closed_for()).
+     * @param stdClass $closed The gates closed for the student (participation\gates:closed_for()).
      * @return bool
      */
     public static function breakdown_shown(stdClass $contribution, ?stdClass $final, stdClass $closed): bool {
@@ -65,8 +56,7 @@ class sections {
     }
 
     /**
-     * How the position shows: POSITION_BAND or POSITION_RANK, or null when the teacher turned it off. An unknown value
-     * counts as the default, the band (as activity_settings::normalise() stores it).
+     * How the position shows: POSITION_BAND or POSITION_RANK, or null when the teacher turned it off.
      *
      * @param stdClass $contribution The activity (positionshow).
      * @return string|null
@@ -93,9 +83,9 @@ class sections {
      * Whether one of a round's gates is open for the student: the results gate for the sections built here; the
      * comments of a round wait for its feedback gate.
      *
-     * @param stdClass $closed The gates closed for the student (participation\gates::closed_for()).
+     * @param stdClass $closed The gates closed for the student (participation\gates:closed_for()).
      * @param int $roundid The round.
-     * @param string $gate gates::RESULTS (the default), gates::FEEDBACK or gates::GRADE.
+     * @param string $gate gates:RESULTS (the default), gates:FEEDBACK or gates:GRADE.
      * @return bool
      */
     public static function round_open(stdClass $closed, int $roundid, string $gate = gates::RESULTS): bool {
@@ -104,11 +94,10 @@ class sections {
 
     /**
      * The student's released round results, in the order of the rounds: released (or adjudicated), of a round that
-     * still exists, whatever their gates. Each section filters them by its own gate: the sections built here by the
-     * results gate (visible_rounds()), the comments a round brought by its feedback gate.
+     * still exists, whatever their gates.
      *
      * @param stdClass[] $rows The student's results (any rounds, the activity's too).
-     * @param stdClass[] $rounds The activity's rounds by id, in order (round_manager::get_rounds()).
+     * @param stdClass[] $rounds The activity's rounds by id, in order (round_manager:get_rounds()).
      * @return stdClass[] roundid => result
      */
     public static function released_rounds(array $rows, array $rounds): array {
@@ -128,12 +117,12 @@ class sections {
     }
 
     /**
-     * The student's round results they may see, in the order of the rounds: released (or adjudicated), of a round
-     * that still exists, its results gate open.
+     * The student's round results they may see, in the order of the rounds: released (or adjudicated), of a round that
+     * still exists, its results gate open.
      *
      * @param stdClass[] $rows The student's results (any rounds, the activity's too).
-     * @param stdClass[] $rounds The activity's rounds by id, in order (round_manager::get_rounds()).
-     * @param stdClass $closed The gates closed for the student (participation\gates::closed_for()).
+     * @param stdClass[] $rounds The activity's rounds by id, in order (round_manager:get_rounds()).
+     * @param stdClass $closed The gates closed for the student (participation\gates:closed_for()).
      * @return stdClass[] roundid => result
      */
     public static function visible_rounds(array $rows, array $rounds, stdClass $closed): array {

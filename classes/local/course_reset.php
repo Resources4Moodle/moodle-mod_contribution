@@ -19,14 +19,12 @@ namespace mod_contribution\local;
 use mod_contribution\local\round\lifecycle;
 
 /**
- * Course reset (decision D10, finding C4), with choices as in mod_workshop: the allocations, ratings,
- * snapshots, results, the record of changes to results (with the proposals of M6), team grades, extensions and
- * excusals of every round (reminders to be sent again), the integrity flags, the moderation of the comments and
- * the appeals with their files (M6), with the rounds back before opening (ratings belong to their pairs, results
- * to the ratings, and flags, moderation and appeals to both, so they go together); the contribution statements
- * with their files; the team leads; the primary teams; the students' overrides of the rounds' dates and the teams'
- * (two choices, as quiz's; SPEC 22.8). Rounds, their rules and settings always stay; dates (the kept overrides' too)
- * move with the course's start date.
+ * Course reset, with choices as in mod_workshop: the allocations, ratings, snapshots, results, the record of changes to
+ * results, team grades, extensions and excusals of every round (reminders to be sent again), the integrity flags, the
+ * moderation of the comments and the appeals with their files, with the rounds back before opening (ratings belong to
+ * their pairs, results to the ratings, and flags, moderation and appeals to both, so they go together); the
+ * contribution statements with their files; the team leads; the primary teams; the students' overrides of the rounds'
+ * dates and the teams' (two choices, as quiz's).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -34,8 +32,7 @@ use mod_contribution\local\round\lifecycle;
  */
 class course_reset {
     /**
-     * @var string[] The reset form's choices, in order; the two of the overrides of the rounds' dates as quiz's
-     *     (SPEC 22.8, DECISIONS R103-13).
+     * @var string[] The reset form's choices, in order; the two of the overrides of the rounds' dates as quiz's.
      */
     const CHOICES = ['reset_contribution_allocations', 'reset_contribution_statements', 'reset_contribution_leads',
         'reset_contribution_primaryteams', 'reset_contribution_useroverrides', 'reset_contribution_groupoverrides'];
@@ -62,7 +59,7 @@ class course_reset {
         $rounds = "roundid IN (SELECT id FROM {contribution_round} WHERE contributionid $in)";
 
         if (!empty($data->reset_contribution_allocations)) {
-            // The record of ratings entered on a student's behalf goes with the ratings, with its files (SPEC 21.11).
+            // The record of ratings entered on a student's behalf goes with the ratings, with its files.
             foreach ($DB->get_records_list('contribution', 'id', array_keys($activities), '', 'id, course') as $activity) {
                 onbehalf\entries::delete(
                     $activity,
@@ -75,7 +72,7 @@ class course_reset {
                 "submissionid IN (SELECT id FROM {contribution_submission} WHERE $rounds)",
                 $params
             );
-            // The evidence answers and nominations go with the ratings (SPEC 23.13), and the decisions on the flags.
+            // The evidence answers and nominations go with the ratings, and the decisions on the flags.
             rating\evidence::delete_for_submissions($rounds, $params);
             $DB->delete_records_select('contribution_decision', "contributionid $in", $params);
             $DB->delete_records_select('contribution_submission', $rounds, $params);
@@ -84,16 +81,18 @@ class course_reset {
             // The stored preview names the course's people too; it is made again when next viewed.
             $DB->delete_records_select('contribution_preview', $rounds, $params);
             $DB->delete_records_select('contribution_preview_team', $rounds, $params);
-            // Results come from the ratings and team grades from the teams' work: they go with them (M4).
+            // Results come from the ratings and team grades from the teams' work: they go with them.
             $DB->delete_records_select('contribution_result', "contributionid $in", $params);
             $DB->delete_records_select('contribution_teamgrade', "contributionid $in", $params);
-            // The record of changes to the results goes with them (M4.1), and so do the integrity flags, the
-            // moderation of the comments and the appeals with their files (M6).
+            // The record of changes to the results goes with them, and so do the integrity flags, the moderation of the
+            // comments and the appeals with their files.
             $DB->delete_records_select('contribution_override', "contributionid $in", $params);
             $DB->delete_records_select('contribution_flag', $rounds, $params);
+            // The teams held back at a release go with the results.
+            $DB->delete_records_select('contribution_hold', $rounds, $params);
             $DB->delete_records_select('contribution_moderation', "contributionid $in", $params);
             $DB->delete_records_select('contribution_appeal', "contributionid $in", $params);
-            // The acknowledgements of the results go with the results (M7).
+            // The acknowledgements of the results go with the results.
             $DB->delete_records_select('contribution_ack', "contributionid $in", $params);
             foreach ($DB->get_records_list('contribution', 'id', array_keys($activities), '', 'id, course') as $activity) {
                 get_file_storage()->delete_area_files(
@@ -102,8 +101,8 @@ class course_reset {
                     appeals\appeals::FILEAREA
                 );
             }
-            // Extensions and excusals (with their files) belong to the people of the rounds; reminders are sent
-            // again in the new run of the course (M5).
+            // Extensions and excusals (with their files) belong to the people of the rounds; reminders are sent again
+            // in the new run of the course.
             foreach ($DB->get_records_list('contribution', 'id', array_keys($activities), '', 'id, course') as $activity) {
                 participation\excusals::delete_for_rounds(
                     round\round_manager::get_context($activity),
@@ -112,7 +111,7 @@ class course_reset {
             }
             $DB->set_field_select('contribution_reminder', 'sent', 0, $rounds, $params);
             $DB->set_field_select('contribution_reminder', 'timesent', 0, $rounds, $params);
-            // The notice of an own opening is a reminder too: an override kept tells its people again (G-4).
+            // The notice of an own opening is a reminder too: an override kept tells its people again.
             $DB->set_field_select('contribution_dateoverride', 'opennotified', 0, $rounds, $params);
             $DB->set_field_select('contribution_round', 'leadremindersent', 0, "contributionid $in", $params);
             $DB->set_field_select('contribution_round', 'releasedtime', 0, "contributionid $in", $params);
@@ -133,7 +132,7 @@ class course_reset {
         if (!empty($data->reset_contribution_statements)) {
             foreach ($DB->get_records_list('contribution', 'id', array_keys($activities), '', 'id, course') as $activity) {
                 rating\statement::delete($activity, round\round_manager::get_context($activity));
-                // The record of statements entered on a student's behalf goes with the statements (SPEC 21.11).
+                // The record of statements entered on a student's behalf goes with the statements.
                 onbehalf\entries::delete(
                     $activity,
                     round\round_manager::get_context($activity),
@@ -153,7 +152,7 @@ class course_reset {
             $status[] = ['component' => $component, 'item' => get_string('reset_primaryteams_done', 'mod_contribution'),
                 'error' => false];
         }
-        // The overrides of the rounds' dates (SPEC 22.8): the students' and the teams', each its own choice, as quiz's.
+        // The overrides of the rounds' dates: the students' and the teams', each its own choice, as quiz's.
         $roundids = array_keys($DB->get_records_select('contribution_round', "contributionid $in", $params, '', 'id'));
         foreach (['user' => 'reset_contribution_useroverrides', 'group' => 'reset_contribution_groupoverrides'] as $which => $key) {
             if (!empty($data->$key)) {
@@ -191,7 +190,7 @@ class course_reset {
             foreach ($DB->get_records_select('contribution_round', "contributionid $in", $params) as $round) {
                 lifecycle::refresh_planned_status($round);
             }
-            // The rounds' calendar events follow their new dates and states (Section 15.3, M7).
+            // The rounds' calendar events follow their new dates and states.
             foreach ($DB->get_records_list('contribution', 'id', array_keys($activities), '', 'id, course') as $activity) {
                 calendar::refresh($activity);
             }

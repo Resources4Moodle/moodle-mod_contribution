@@ -23,10 +23,9 @@ use mod_contribution\local\rules\membership;
 use mod_contribution\local\rules\warning;
 
 /**
- * Who rates whom, from the command line (cli/allocation.php): preview the allocation, list and
- * answer membership changes (re-allocate, keep, exclude), edit single pairs, choose a primary team,
- * and the searches of the page's type-to-search boxes. Each action calls the class that the
- * allocation page calls.
+ * Who rates whom, from the command line (cli/allocation.php): preview the allocation, list and answer membership
+ * changes (re-allocate, keep, exclude), edit single pairs, choose a primary team, and the searches of the page's
+ * type-to-search boxes.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -64,7 +63,7 @@ class allocation extends command {
     }
 
     /**
-     * The capabilities the operator must hold for an action (SPEC 21.3): those the action asks of --asuser.
+     * The capabilities the operator must hold for an action: those the action asks of --asuser.
      *
      * @param string $action The action.
      * @return string[]
@@ -87,7 +86,7 @@ class allocation extends command {
             ? ['mod/contribution:managerounds', 'mod/contribution:viewreports'] : ['mod/contribution:managerounds']);
         $round = $this->load_round($contribution, $options);
         $allowed = $this->allowed($cm);
-        // Notices of new people to rate (D23): --notify or --no-notify, else the round's setting.
+        // Notices of new people to rate: --notify or --no-notify, else the round's setting.
         $notify = !empty($options['notify']) ? true : (!empty($options['no-notify']) ? false : null);
         $notified = 0;
         switch ($action) {
@@ -149,7 +148,7 @@ class allocation extends command {
                 );
                 return ['primaryteam' => (int)$options['groupid']];
             case 'searchpeople':
-                // The type-to-search boxes' searches (D22), as the page's boxes ask them.
+                // The type-to-search boxes' searches, as the page's boxes ask them.
                 return search::people($round, (string)($options['query'] ?? ''), $allowed);
             case 'searchteams':
                 return search::teams(

@@ -20,9 +20,8 @@ use mod_contribution\local\refused;
 use mod_contribution\local\teams_creator;
 
 /**
- * "Create teams" from the command line (cli/teams.php): a new grouping with its groups, at random,
- * from a list file ("team name,username" per line) or empty, through local\teams_creator, as the
- * dialogue of the activity form does.
+ * "Create teams" from the command line (cli/teams.php): a new grouping with its groups, at random, from a list file
+ * ("team name,username" per line) or empty, through local\teams_creator, as the dialogue of the activity form does.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -52,7 +51,7 @@ class teams extends command {
     }
 
     /**
-     * The capabilities the operator must hold for an action (SPEC 21.3): those the action asks of --asuser.
+     * The capabilities the operator must hold for an action: those the action asks of --asuser.
      *
      * @param string $action The action.
      * @return string[]

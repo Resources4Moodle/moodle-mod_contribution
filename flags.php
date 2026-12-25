@@ -15,16 +15,10 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * The integrity flags (Section 11; the owner's M6-D3: "The teacher reviews the flags that he/she has access to and
- * clears them and proceeds."): the findings of the integrity checks about the teams the teacher sees, filtered by
- * state, round, check and team, a page at a time, and the teacher's actions on a flag: "Dismiss" with a note, "Leave a
- * rater out" (the review's override of each rating the rater gave the team, a proposal when the teacher must propose,
- * Section 13.3 and M6-D4) and "Write to the people" (message provider flagmessage). A flag never changes a grade and
- * never blocks a release. Part of the review queue: the review's tab is active.
- *
- * Needs mod/contribution:moderate and everyone's results once a round has finished (docs/FEATURES.md, feature flags);
- * leaving a rater out needs the feature override for each person whose rating is left out. Every action is a form sent
- * by POST with the session key; a GET only shows the list or the form.
+ * The integrity flags: the findings of the integrity checks about the teams the teacher sees, filtered by state, round,
+ * check and team, a page at a time, and the teacher's actions on a flag: "Dismiss" with a note, "Leave a rater out"
+ * (the review's override of each rating the rater gave the team, a proposal when the teacher must propose) and "Write
+ * to the people" (message provider flagmessage).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -38,7 +32,7 @@ use mod_contribution\local\refused;
 
 require(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
-// A refusal or an address that leads nowhere shows a plain page, not an error page (LK-01).
+// A refusal or an address that leads nowhere shows a plain page, not an error page.
 \mod_contribution\local\page_guard::start();
 
 $id = required_param('id', PARAM_INT);
@@ -49,7 +43,7 @@ require_login($course, false, $cm);
 $context = context_module::instance($cm->id);
 require_capability('mod/contribution:view', $context);
 $viewer = (int)$USER->id;
-// Who reaches what: local\features (docs/FEATURES.md).
+// Who reaches what: local\features.
 features::require_feature('flags', $contribution, $cm, $context, $viewer);
 $allowed = group_access::allowed_groups($cm, $viewer);
 
@@ -73,7 +67,7 @@ $PAGE->navbar->add(get_string('review', 'mod_contribution'), new moodle_url('/mo
 $PAGE->navbar->add(get_string('flags_title', 'mod_contribution'), $do !== '' ? $url : null);
 
 if ($do !== '') {
-    // The page's actions and their features: local\features::ACTIONS (asked before anything is shown).
+    // The page's actions and their features: local\features:ACTIONS (asked before anything is shown).
     $feature = features::action_feature('flags.php', $do);
     if ($feature === null) {
         throw new moodle_exception('invalidaction');
@@ -82,7 +76,7 @@ if ($do !== '') {
         features::require_feature($feature, $contribution, $cm, $context, $viewer);
     }
     if ($do === 'decide' || $do === 'undo') {
-        // One decision for a cluster or a selection, and its undoing (SPEC 23.8): local\integrity\decisions decides.
+        // One decision for a cluster or a selection, and its undoing: local\integrity\decisions decides.
         $back = new moodle_url($url, array_filter($filters));
         $result = $do === 'decide'
             ? \mod_contribution\local\integrity\decision_request::decide(
@@ -110,7 +104,12 @@ if ($do !== '') {
         redirect($url, get_string('err_flag_notopen', 'mod_contribution'), null, \core\output\notification::NOTIFY_ERROR);
     }
     $round = $DB->get_record('contribution_round', ['id' => $flag->roundid], '*', MUST_EXIST);
-    $summary = flag_store::describe($flag, $round);
+    // What the flag says, and what the raters of its list wrote when asked why.
+    $lines = new \mod_contribution\local\review\lines($round, [flag_store::card($flag, $round)]);
+    $summary = implode(' ', array_merge(
+        [flag_store::describe($flag, $round)],
+        $lines->of_flag($flag, flag_store::user_names(\mod_contribution\local\review\lines::people_of($flag)))
+    ));
     $actionurl = new moodle_url($url, ['do' => $do, 'flagid' => $flagid]);
     if ($do === 'dismiss') {
         $form = new \mod_contribution\form\flag_dismiss_form(
@@ -167,9 +166,14 @@ if ($do !== '') {
         }
     } else if ($do === 'message') {
         $recipients = flag_store::recipients($cm, $flag, $round, $allowed);
-        $to = $round->anonymity === 'anon_all'
-            ? get_string('flags_message_count', 'mod_contribution', count($recipients))
-            : implode(', ', array_map(fn($userid) => fullname(core_user::get_user($userid)), $recipients));
+        if (\mod_contribution\local\review\itemised::guards($round)) {
+            $to = get_string('flags_message_team', 'mod_contribution', (object)['count' => count($recipients),
+                'team' => format_string((string)groups_get_group_name((int)$flag->groupid), true, ['context' => $context])]);
+        } else if ($round->anonymity === 'anon_all') {
+            $to = get_string('flags_message_count', 'mod_contribution', count($recipients));
+        } else {
+            $to = implode(', ', array_map(fn($userid) => fullname(core_user::get_user($userid)), $recipients));
+        }
         $form = new \mod_contribution\local\integrity\action_form($actionurl, ['cmid' => $cm->id, 'flagid' => $flagid,
             'do' => 'message', 'summary' => $summary, 'recipients' => $recipients ? $to
                 : get_string('err_flag_message_nobody', 'mod_contribution')]);

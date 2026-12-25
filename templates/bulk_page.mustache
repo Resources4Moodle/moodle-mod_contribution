@@ -19,22 +19,8 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    The bulk actions of a page (SPEC 23.11): the filters, the items with their check boxes, every item that matches
-    the filters, and one action with its note and value, confirmed on the next page.
-
-    Context variables required for this template:
-    * filteraction - the page's address without its query
-    * hidden - [{name, value}] the parameters the filters keep
-    * filters, hasfilters - [{name, id, label, options: [{value, label, selected}]}]
-    * found - how many items match, in words
-    * items, hasitems - [{id, label, inputid}]
-    * paging - the paging bar (HTML) or empty
-    * postaction, sesskey - where the action goes
-    * actions, hasactions - [{value, label}]
-    * hasvalue - whether an action takes a value (a factor or a grade)
-    * back - the page's address
-    * page - the page's key
-    * selectclass - the theme's class of a select
+    The bulk actions of a page: the filters, the items with their check boxes, every item that matches the filters, and
+    one action with its note and value, confirmed on the next page.
 
     Example context (json):
     {

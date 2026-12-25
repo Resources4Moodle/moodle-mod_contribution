@@ -19,24 +19,11 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    Who rates whom as a matrix: raters as rows, people rated as columns (Section 7.4). The header (with the
-    legend of the marks once the round is open) stays in view while the matrix scrolls down, and the raters'
-    column while it scrolls sideways, by CSS alone (position: sticky in styles.css; the owner's look of 29 Nov
-    2026). Once the round is open, each pair shows its rater's status as a mark with its own shape and colour
-    (local\participation\progress, M5.2); the label names the pair and the status for screen readers.
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * none
-
-    Context variables required for this template:
-    * columns - name, team, alias (or null before the round opens).
-    * rows - name, team, count, cells (required, optional, label, status: null before the round opens or
-      without a pair, else key, glyph, class, name).
-    * colspan - The number of columns, raters' column included.
-    * haslegend, legend - Whether the legend shows, and its marks (mod_contribution/mark_legend), once open.
+    Who rates whom as a matrix: raters as rows, people rated as columns. The header (with the legend of the marks once
+    the round is open) stays in view while the matrix scrolls down, and the raters' column while it scrolls sideways, by
+    CSS alone (position: sticky in styles.css). Once the round is open, each pair shows its rater's status as a mark
+    with its own shape and colour (local\participation\progress); the label names the pair and the status for screen
+    readers.
 
     Example context (json):
     {

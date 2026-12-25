@@ -20,29 +20,15 @@ use mod_contribution\local\calculation\engine;
 use mod_contribution\local\participation\status;
 use mod_contribution\local\rating\anonymity;
 use mod_contribution\local\review\details;
+use mod_contribution\local\review\itemised;
 use mod_contribution\local\review\moderation;
 use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * The comments of the finished rounds as the moderation reads them (Section 12.2; the owner's M6-D1 to M6-D3): each
- * submitted rating's justification and prompt answers about another person, with the marked words, the history of the
- * teachers' steps, and whether the rater submitted again after the latest step.
- *
- * One query reads only the ratings that hold text, narrowed in the database to the rounds, the teams the teacher sees
- * and, for one comment, the person rated or the rating. A second query reads their history through the same
- * conditions, so no list of rating ids is ever bound as parameters: a large course has hundreds of thousands of pairs,
- * more than a database takes in one statement.
- *
- * Pages and links name a comment by its key, never by its rating id: the round, the person rated and the rater's
- * handle (local\review\details::handle(), a keyed hash with the site's secret, the same the review page uses). In a
- * round anonymous to everyone each person's comments come in the order of those handles, which is the order of
- * "Rater 1" to "Rater n" (DECISIONS M5.1-05), so neither an id nor the order of submission tells who wrote what.
- *
- * A step covers the text it saw. A rater can still submit again after it: when the round is opened again, or with an
- * extension after the round finished, where the round allows changes after submitting. The comment is then "changed":
- * an approval no longer covers it, so it waits for a look again; a withholding still holds, so a changed text is never
- * shown before a teacher shows it again. The history keeps every step.
+ * The comments of the finished rounds as the moderation reads them: each submitted rating's justification and prompt
+ * answers about another person, with the marked words, the history of the teachers' steps, and whether the rater
+ * submitted again after the latest step.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -60,11 +46,12 @@ class comments {
      * @param int[]|null $roundids Only these rounds (the finished ones among them), or null for every finished round.
      * @param int[] $only Narrower, each when not 0: groupid (the team of the person rated), rateeid, raterid, ratingid.
      * @param word_filter|null $words The word filter, or null for the site's.
-     * @return stdClass[] ratingid => {ratingid, roundid, groupid, rateeid, raterid, justification, answers: [{prompt, label,
-     *     text}], words: string[], action (the latest step's: null, approve or withhold), note (the latest step's),
-     *     history: [{id, ratingid, action, note, usermodified, timecreated}] oldest first, timechanged (when the rater
-     *     last submitted), changed (bool: submitted again after the latest step)}; by round, team and person rated, and
-     *     each person's comments by their raters' handles in a round anonymous to everyone.
+     * @return stdClass[] The comments teachers may read now: ratingid => {ratingid, roundid, groupid, rateeid, raterid,
+     *     apart (bool: no page may show it beside its writer's rating), justification, answers: [{prompt, label, text}],
+     *     words: string[], action (the latest step's: null, approve or withhold), note (the latest step's), history: [{id,
+     *     ratingid, action, note, usermodified, timecreated}] oldest first, timechanged (when the rater last submitted),
+     *     changed (bool: submitted again after the latest step)}; by round, team and person rated, and each person's
+     *     comments by their keys in a round anonymous to everyone.
      */
     public static function read(
         stdClass $contribution,
@@ -86,6 +73,17 @@ class comments {
         }
         [$where, $params] = self::where($rounds, $allowed, $only);
         [$sin, $sparams] = $DB->get_in_or_equal([status::SUBMITTED, status::LATE], SQL_PARAMS_NAMED, 'mst');
+        // Where the review page lists the comment of a submission that failed the quality check, this list has it too.
+        $failed = array_keys(array_filter(
+            $rounds,
+            fn($round) => in_array(status::LOWQUALITY, itemised::comment_statuses($round), true)
+        ));
+        $status = "s.status $sin";
+        if ($failed) {
+            [$fin, $fparams] = $DB->get_in_or_equal($failed, SQL_PARAMS_NAMED, 'mfr');
+            $status = "($status OR (s.status = :mfailed AND a.roundid $fin))";
+            $sparams += $fparams + ['mfailed' => status::LOWQUALITY];
+        }
         $hastext = $DB->sql_isnotempty('contribution_rating', 'rt.justification', true, true);
         $rows = $DB->get_records_sql(
             "SELECT rt.id, a.roundid, a.rateegroupid AS groupid, a.rateeid, a.raterid, rt.justification, rt.feedback,
@@ -93,7 +91,7 @@ class comments {
                FROM {contribution_rating} rt
                JOIN {contribution_allocation} a ON a.id = rt.allocationid
                JOIN {contribution_submission} s ON s.id = rt.submissionid
-              WHERE $where AND s.status $sin AND ($hastext OR rt.feedback IS NOT NULL)
+              WHERE $where AND $status AND ($hastext OR rt.feedback IS NOT NULL)
            ORDER BY a.roundid, a.rateegroupid, a.rateeid, rt.id",
             $params + $sparams
         );
@@ -102,8 +100,15 @@ class comments {
         }
         $history = self::history($contribution, $where, $params, $rows);
         $words = $words ?? new word_filter();
+        // In a round hidden from the teachers too, the comments about a person wait until the round has closed for
+        // everyone and two of their raters have submitted: the writer would be known to whoever sees who has submitted.
+        $waits = itemised::reader($rounds);
+        $guarded = array_filter($rounds, [itemised::class, 'guards']);
         $out = [];
         foreach ($rows as $row) {
+            if ($waits((int)$row->roundid, (int)$row->rateeid) !== null) {
+                continue;
+            }
             $answers = moderation::answers((string)$row->feedback);
             if (trim((string)$row->justification) === '' && !$answers) {
                 continue;
@@ -117,6 +122,7 @@ class comments {
                 'groupid' => (int)$row->groupid,
                 'rateeid' => (int)$row->rateeid,
                 'raterid' => (int)$row->raterid,
+                'apart' => isset($guarded[(int)$row->roundid]),
                 'justification' => (string)$row->justification,
                 'answers' => $answers,
                 'words' => $words->is_empty() ? [] : $words->matches($text),
@@ -136,8 +142,8 @@ class comments {
      * @param stdClass $contribution The activity.
      * @param int[]|null $allowed The viewer's groups when limited to them, or null for every team.
      * @param int $ratingid The rating.
-     * @return stdClass|null The comment (read()), or null when it is not one of a finished round about a team the viewer
-     *     sees.
+     * @return stdClass|null The comment (read()), or null when it is not one of a finished round about a team the
+     *     viewer sees.
      */
     public static function one(stdClass $contribution, ?array $allowed, int $ratingid): ?stdClass {
         if ($ratingid <= 0) {
@@ -167,16 +173,17 @@ class comments {
     }
 
     /**
-     * A comment's key, as pages, forms and links name it: the round, the person rated and the rater's handle. It never
-     * holds the rating id or the rater's id, and nobody can work the rater out of it without the site's secret.
+     * A comment's key, as pages, forms and links name it: the round, the person rated and the rater's handle, or in a
+     * round that hides its raters from the teachers too the comment's own.
      *
      * @param stdClass $comment The comment (read()).
      * @return string
      */
     public static function key(stdClass $comment): string {
         if (!isset($comment->key)) {
+            $handle = empty($comment->apart) ? 'handle' : 'comment_handle';
             $comment->key = (int)$comment->roundid . '-' . (int)$comment->rateeid . '-'
-                . details::handle((int)$comment->roundid, (int)$comment->rateeid, (int)$comment->raterid);
+                . details::$handle((int)$comment->roundid, (int)$comment->rateeid, (int)$comment->raterid);
         }
         return $comment->key;
     }
@@ -242,7 +249,7 @@ class comments {
 
     /**
      * The comments by round, team and person rated (as read), each person's comments in a round anonymous to everyone
-     * by their raters' handles, the order of "Rater n".
+     * by their keys, an order that tells nothing.
      *
      * @param stdClass[] $comments ratingid => comment, as read.
      * @param stdClass[] $rounds The rounds read, id => round.

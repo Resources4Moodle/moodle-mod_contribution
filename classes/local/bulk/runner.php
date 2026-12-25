@@ -20,9 +20,8 @@ use mod_contribution\local\refused;
 use stdClass;
 
 /**
- * One action over a selection (SPEC 23.11): each item checked on its own and acted on through the page's single action,
- * so it logs its own event; the result lists what was done and what was refused, with each reason. An item that changed
- * meanwhile (another teacher, the activity's lock taken) is refused with the single action's own words.
+ * One action over a selection: each item checked on its own and acted on through the page's single action, so it logs
+ * its own event; the result lists what was done and what was refused, with each reason.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

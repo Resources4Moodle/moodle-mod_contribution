@@ -15,9 +15,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Site settings of mod_contribution: round defaults with "locked" and "advanced" flags (Section 17.3,
- * brought forward to M2 at the owner's request), rule presets (Section 7.3) and the allocation limit
- * (Section 7.4).
+ * Site settings of mod_contribution: round defaults with "locked" and "advanced" flags, rule presets and the allocation
+ * limit.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -46,16 +45,16 @@ if ($ADMIN->fulltree) {
         return $out;
     };
     $defaults = round_settings::SITE_DEFAULTS;
-    // A number setting within the limits a round can be saved with (round_settings::LIMITS; audit items #46, #47).
+    // A number setting within the limits a round can be saved with (round_settings:LIMITS).
     $number = function (string $name, $label, $help, $default, string $type, array $limits) {
         $setting = new \mod_contribution\admin\setting_rankvalue($name, $label, $help, $default, $type, 6);
         $setting->set_limits($limits[0], $limits[1]);
         return $setting;
     };
 
-    // Defaults for new activities (QA-01): the activity form's fields, each with "Locked" and "Advanced" as the
-    // rounds' have them; the participation policy "Advanced" only (a round's own fields can make it "custom"); the
-    // days to the final release date of a new activity, which is no field of its own, no flag.
+    // Defaults for new activities: the activity form's fields, each with "Locked" and "Advanced" as the rounds' have
+    // them; the participation policy "Advanced" only (a round's own fields can make it "custom"); the days to the final
+    // release date of a new activity, which is no field of its own, no flag.
     $activity = \mod_contribution\local\activity_settings::class;
     $adefaults = $activity::SITE_DEFAULTS;
     $aname = fn(string $field): string => 'mod_contribution/' . $activity::setting_name($field);
@@ -123,6 +122,12 @@ if ($ADMIN->fulltree) {
         $adefaults['releasemode'],
         $options('releasemode', [$activity::RELEASE_PERROUND, $activity::RELEASE_FINAL])
     ));
+    $flag(new admin_setting_configcheckbox(
+        $aname('holdflagged'),
+        new lang_string('holdflagged', $component),
+        new lang_string('holdflagged_help', $component),
+        $adefaults['holdflagged']
+    ));
     $flag($number(
         $aname('appealdays'),
         new lang_string('appealdays', $component),
@@ -175,8 +180,8 @@ if ($ADMIN->fulltree) {
         PARAM_FLOAT,
         round_settings::LIMITS['weight']
     ));
-    // Ranking methods are subplugins (contributionrank); each one's settings have their site defaults in
-    // its own configuration, with the method's limits (docs/DECISIONS.md, R1-18).
+    // Ranking methods are subplugins (contributionrank); each one's settings have their site defaults in its own
+    // configuration, with the method's limits.
     $methodnames = [];
     foreach (\mod_contribution\rank\registry::get_methods() as $type => $method) {
         $methodnames[$type] = $method->get_name();
@@ -221,7 +226,7 @@ if ($ADMIN->fulltree) {
         $defaults['anonymity'],
         $options('anonymity', round_settings::ANONYMITY)
     ));
-    // Never "with the rater's name" as the site default (the owner's M6-D1); a round may still choose it.
+    // Never "with the rater's name" as the site default; a round may still choose it.
     $flag(new admin_setting_configselect(
         'mod_contribution/commentvisibility',
         new lang_string('commentvisibility', $component),
@@ -272,8 +277,8 @@ if ($ADMIN->fulltree) {
         PARAM_INT,
         round_settings::LIMITS['welldonemin']
     ));
-    // Release 1.0.3, part B (SPEC 23.1, 23.4): justifications private to teachers, the privacy minimum of the
-    // consolidated feedback, the nominations of within-team rounds; each for new rounds only.
+    // Release 1.0.3, part B: justifications private to teachers, the privacy minimum of the consolidated feedback, the
+    // nominations of within-team rounds; each for new rounds only.
     $flag(new admin_setting_configcheckbox(
         'mod_contribution/justifyprivate',
         new lang_string('justifyprivate', $component),
@@ -306,8 +311,8 @@ if ($ADMIN->fulltree) {
         new lang_string('notifynewpairs_help', $component),
         $defaults['notifynewpairs']
     ));
-    // The lead policy's penalty multipliers (Section 9.6): from 0 to 10, a penalty remaining the teacher's decision,
-    // with the flags of the round's own fields (the owner's answer, DECISIONS M5.1-10).
+    // The lead policy's penalty multipliers: from 0 to 10, a penalty remaining the teacher's decision, with the flags
+    // of the round's own fields.
     foreach (\mod_contribution\local\participation\policy::LEAD_SITE_DEFAULTS as $key) {
         $flag($number(
             'mod_contribution/lead_' . $key,
@@ -318,8 +323,8 @@ if ($ADMIN->fulltree) {
             \mod_contribution\local\participation\policy::LEAD_LIMITS[$key]
         ));
     }
-    // The delays place a new round's dates; they have no field of their own in the round dialogue, so they carry
-    // no "Locked" or "Advanced" flag (audit item #50).
+    // The delays place a new round's dates; they have no field of their own in the round dialogue, so they carry no
+    // "Locked" or "Advanced" flag.
     $settings->add(new admin_setting_configduration(
         'mod_contribution/duedelay',
         new lang_string('settings_duedelay', $component),
@@ -360,8 +365,7 @@ if ($ADMIN->fulltree) {
         60,
         8
     ));
-    // At least one rating per rater, and a statement of at least one character, 0 giving the shipped length
-    // (audit item #31).
+    // At least one rating per rater, and a statement of at least one character, 0 giving the shipped length.
     $settings->add($number(
         'mod_contribution/maxratingsperrater',
         new lang_string('settings_maxratingsperrater', $component),
@@ -378,8 +382,7 @@ if ($ADMIN->fulltree) {
         PARAM_INT,
         [0, 100000]
     ));
-    // The largest file a request for an extension or excusal may carry (audit item #13). Its choices always hold the
-    // default and the stored value, also on the command line, so installing and upgrading store it (R102-01).
+    // The largest file a request for an extension or excusal may carry.
     $settings->add(new \mod_contribution\admin\setting_maxbytes(
         'mod_contribution/excusalmaxbytes',
         new lang_string('settings_excusalmaxbytes', $component),
@@ -387,7 +390,7 @@ if ($ADMIN->fulltree) {
         \mod_contribution\local\participation\excusals::MAXBYTES
     ));
     // Ratings saved as drafts and never submitted count for nothing; the daily task deletes them this many days after
-    // their round's release (Section 15.5, cleanup_drafts); 0 keeps them.
+    // their round's release (cleanup_drafts); 0 keeps them.
     $settings->add($number(
         'mod_contribution/cleanupdraftsdays',
         new lang_string('settings_cleanupdraftsdays', $component),
@@ -397,8 +400,7 @@ if ($ADMIN->fulltree) {
         [0, 3650]
     ));
 
-    // Participation policies (Section 9.2): the values each preset copies into a round. The shipped values are
-    // the defaults; changing them here changes what choosing the preset fills in from now on, not rounds made.
+    // Participation policies: the values each preset copies into a round.
     $settings->add(new admin_setting_heading(
         'mod_contribution/policiesheading',
         new lang_string('settings_policies', $component),
@@ -433,15 +435,16 @@ if ($ADMIN->fulltree) {
             } else if ($field === 'capfactorlate') {
                 $settings->add(new admin_setting_configcheckbox($name, $label, $help, $shipped));
             } else {
-                // Within the round's limits, so a preset never fills a round with a value it cannot hold (#46).
+                // Within the round's limits, so a preset never fills a round with a value it cannot hold.
                 $type = in_array($field, ['minraters', 'minraterspct'], true) ? PARAM_INT : PARAM_FLOAT;
+
                 $settings->add($number($name, $label, $help, $shipped, $type, round_settings::LIMITS[$field]));
             }
         }
     }
 
-    // Give to get (Section 9.3): at the final release date every grade gate opens (D11); the feedback and
-    // results gates open then too unless the site keeps them closed.
+    // Give to get: at the final release date every grade gate opens; the feedback and results gates open then too
+    // unless the site keeps them closed.
     $settings->add(new admin_setting_heading(
         'mod_contribution/gatesheading',
         new lang_string('settings_gates', $component),
@@ -454,7 +457,7 @@ if ($ADMIN->fulltree) {
         0
     ));
 
-    // The quality check (Section 9.7): each rule on or off, and its threshold.
+    // The quality check: each rule on or off, and its threshold.
     $settings->add(new admin_setting_heading(
         'mod_contribution/qualityheading',
         new lang_string('settings_quality', $component),
@@ -467,7 +470,7 @@ if ($ADMIN->fulltree) {
         if (in_array($key, ['quality_unchanged', 'quality_toofast', 'quality_copypaste', 'quality_repeatpattern'], true)) {
             $settings->add(new admin_setting_configcheckbox($name, $label, $help, $default));
         } else {
-            // Similarity from 0 to 1, counts and seconds at least 0 (audit item #48).
+            // Similarity from 0 to 1, counts and seconds at least 0.
             $similarity = $key === 'quality_similarity';
             $settings->add($number(
                 $name,
@@ -480,7 +483,7 @@ if ($ADMIN->fulltree) {
         }
     }
 
-    // Changes of results (Section 13.3): the four-eyes rule, off by default as changes worked from M4.1 (M6-D4).
+    // Changes of results: the four-eyes rule, off by default.
     $settings->add(new admin_setting_heading(
         'mod_contribution/reviewheading',
         new lang_string('settings_review', $component),
@@ -493,8 +496,8 @@ if ($ADMIN->fulltree) {
         0
     ));
 
-    // Entries on a student's behalf from the command line (SPEC 21.2, 21.5, 21.8): off by default; the evidence file
-    // required by default; the operator's name shown to the student and to staff by default.
+    // Entries on a student's behalf from the command line: off by default; the evidence file required by default; the
+    // operator's name shown to the student and to staff by default.
     $settings->add(new admin_setting_heading(
         'mod_contribution/onbehalfheading',
         new lang_string('settings_onbehalf', $component),
@@ -528,9 +531,9 @@ if ($ADMIN->fulltree) {
         ]
     ));
 
-    // Evidence first (SPEC 23.3): the weight of each of the six questions a new within-team round starts with (0 leaves
-    // it out; the words are language strings), the tolerance of the proposed split, and the class size below which
-    // students do not see the distribution (SPEC 23.10).
+    // Evidence first: the weight of each of the six questions a new within-team round starts with (0 leaves it out; the
+    // words are language strings), the tolerance of the proposed split, and the class size below which students do not
+    // see the distribution.
     $settings->add(new admin_setting_heading(
         'mod_contribution/evidenceheading',
         new lang_string('settings_evidence', $component),
@@ -563,7 +566,7 @@ if ($ADMIN->fulltree) {
         [2, 1000]
     ));
 
-    // The integrity and collusion checks (Section 11): each on or off, and its thresholds. Flags only (D12).
+    // The integrity and collusion checks: each on or off, and its thresholds.
     $settings->add(new admin_setting_heading(
         'mod_contribution/integrityheading',
         new lang_string('settings_integrity', $component),
@@ -581,7 +584,7 @@ if ($ADMIN->fulltree) {
         }
     }
 
-    // Moderation (Section 12.2): the words that mark a comment for a teacher's look.
+    // Moderation: the words that mark a comment for a teacher's look.
     $settings->add(new admin_setting_heading(
         'mod_contribution/moderationheading',
         new lang_string('settings_moderation', $component),
@@ -601,8 +604,8 @@ if ($ADMIN->fulltree) {
         1
     ));
 
-    // Moodle 5.0+ core grade penalties (Section 9.4): where the site has them on for this activity, the late part
-    // goes to core and the rounds' own late penalty is not used.
+    // Moodle 5.0+ core grade penalties: where the site has them on for this activity, the late part goes to core and
+    // the rounds' own late penalty is not used.
     if (\mod_contribution\local\participation\core_penalty::supported()) {
         $settings->add(new admin_setting_heading(
             'mod_contribution/corepenaltyheading',

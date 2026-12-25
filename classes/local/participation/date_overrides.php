@@ -23,18 +23,8 @@ use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * Overrides of a round's dates (SPEC 22.1, order R103): other dates for one student or for one team, as mod_quiz's
- * overrides, made by teachers on the Overrides page or the command line (DECISIONS R103-01). The approved extensions and
- * requests for more time stay rows of contribution_excusal, read on top of the overrides (participation\dates, R103-22).
- *
- * An override sets any of the opening, the due date and the cut-off, earlier or later than the round's ("Full overrides,
- * any date"); a date left empty (null) follows the round. One override per student and round, one per team and round:
- * saving one for a student or team that has one replaces it. Precedence, date by date, as quiz's
- * get_effective_times(): the student's own override wins; for a date it leaves empty, the most lenient of the overrides
- * of their teams (the earliest opening, the latest due date, the latest cut-off); otherwise the round's (effective()).
- *
- * The checks are made on the effective dates of the student or team an override is for (validate(), DECISIONS R103-10):
- * the opening before the due date, the cut-off not before the due date, not after the final release date.
+ * Overrides of a round's dates: other dates for one student or for one team, as mod_quiz's overrides, made by teachers
+ * on the Overrides page or the command line.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -147,9 +137,9 @@ class date_overrides {
      * @param stdClass[] $overrides The round's overrides (for_round()).
      * @param int $userid The person (0 for a team's dates).
      * @param int[] $groupids The person's teams in the round.
-     * @return stdClass {timeopen, timedue, timecutoff (int|null each), own (field => true for each date their own override
-     *     sets), userid (their own override's id or 0), groupid (the id of the team override that gave a date, or 0),
-     *     mine (their own override or null), teams (the overrides of their teams), for the network address (network)}
+     * @return stdClass {timeopen, timedue, timecutoff (int|null each), own (field => true for each date their own
+     *     override sets), userid (their own override's id or 0), groupid (the id of the team override that gave a date, or
+     *     0), mine (their own override or null), teams (the overrides of their teams), for the network address (network)}
      */
     public static function effective(array $overrides, int $userid, array $groupids): stdClass {
         $groupids = array_map('intval', $groupids);
@@ -191,7 +181,7 @@ class date_overrides {
 
     /**
      * The earliest opening an override of a round sets, or 0: a round that opens on a date opens as a whole at the
-     * earliest of its own opening and this (SPEC 22.3 (a)).
+     * earliest of its own opening and this.
      *
      * @param stdClass $round The round.
      * @return int
@@ -206,7 +196,8 @@ class date_overrides {
      * round), the network address's choice (follow the round when unknown) with its list (normalised, kept only for
      * "own"), the note trimmed.
      *
-     * @param array $data userid, groupid, timeopen, timedue, timecutoff, subnetmode, subnet, reason (any may be missing).
+     * @param array $data userid, groupid, timeopen, timedue, timecutoff, subnetmode, subnet, reason (any may be
+     *     missing).
      * @return array
      */
     public static function normalise(array $data): array {
@@ -223,11 +214,10 @@ class date_overrides {
     }
 
     /**
-     * Checks an override (SPEC 22.1): one student or one team of the round, in the viewer's groups when limited; at
-     * least one date; a note of at most 2000 characters; and the effective dates of that student or team (their other
-     * overrides and the round filling the dates it leaves empty): the opening before the due date, the cut-off not
-     * before the due date and not after the final release date (DECISIONS R103-10). An edited override keeps its
-     * student or team.
+     * Checks an override: one student or one team of the round, in the viewer's groups when limited; at least one date;
+     * a note of at most 2000 characters; and the effective dates of that student or team (their other overrides and the
+     * round filling the dates it leaves empty): the opening before the due date, the cut-off not before the due date
+     * and not after the final release date.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.
@@ -324,9 +314,7 @@ class date_overrides {
 
     /**
      * Saves an override: a new one, or the one the student or team has (replaced, as quiz does), or the one named by
-     * id. Checked first (validate()); the event user_override_created/updated or group_override_created/updated; then
-     * the calendar, the statuses, the rounds that depend on this one, the results of a finished round and the
-     * completion follow (after_change()).
+     * id.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.
@@ -365,7 +353,7 @@ class date_overrides {
         if ($existing) {
             $row->id = (int)$existing->id;
             if ((int)($existing->timeopen ?? 0) !== (int)($row->timeopen ?? 0)) {
-                // A new own opening may need its notice again (SPEC 22.3, R103-07).
+                // A new own opening may need its notice again.
                 $row->opennotified = 0;
             }
             $DB->update_record(self::TABLE, $row);
@@ -407,8 +395,8 @@ class date_overrides {
     }
 
     /**
-     * Deletes the overrides of some rounds (the deletion of a round), or of their students or teams only (course reset),
-     * without events, as the other tables of a round go.
+     * Deletes the overrides of some rounds (the deletion of a round), or of their students or teams only (course
+     * reset), without events, as the other tables of a round go.
      *
      * @param int[] $roundids The rounds.
      * @param string|null $which 'user' for the student overrides, 'group' for the team overrides, null for both.
@@ -430,7 +418,7 @@ class date_overrides {
     }
 
     /**
-     * Refuses when validate() found problems, naming them all ("field: message; ...").
+     * Refuses when validate() found problems, naming them all ("field: message...").
      *
      * @param array $errors field => message
      * @return void
@@ -566,9 +554,9 @@ class date_overrides {
     }
 
     /**
-     * After an override changed: its people's calendar, their stored statuses and the rounds that depend on this one,
-     * a finished round worked out again for them (task recalculate_user), and the completion states (as an extension
-     * did, M5-08).
+     * After an override changed: its people's calendar, their stored statuses and the rounds that depend on this one, a
+     * finished round worked out again for them (task recalculate_user), and the completion states (as an extension
+     * did).
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.

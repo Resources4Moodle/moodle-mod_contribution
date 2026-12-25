@@ -27,11 +27,9 @@ use mod_contribution\local\round\round_manager;
 use mod_contribution\local\search;
 
 /**
- * Finds teams by name, for the type-to-search boxes (owner's decision D22): the teams of a round (the
- * one-team matrix, the pair form's new team; mod/contribution:viewreports or managerounds), the
- * activity's teams (the Team leads page's "Find a team", M4.1; manageleads), or every group of the course
- * (the rules editor's group pickers; managerounds). A teacher limited to their own groups finds only
- * those groups.
+ * Finds teams by name, for the type-to-search boxes: the teams of a round (the one-team matrix, the pair form's new
+ * team; mod/contribution:viewreports or managerounds), the activity's teams (the Team leads page's "Find a team",
+ * manageleads), or every group of the course (the rules editor's group pickers; managerounds).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

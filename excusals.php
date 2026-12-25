@@ -15,11 +15,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Extensions and excusals (Section 9.8): teachers grant them per person or team, several at once, and decide
- * on students' requests; students ask for one with a reason and an optional file.
- *
- * Needs mod/contribution:manageexcusals or mod/contribution:requestexcusal (docs/FEATURES.md). Every change
- * is a form sent by POST with the session key; the work is done by local\participation\excusals.
+ * Extensions and excusals: teachers grant them per person or team, several at once, and decide on students' requests;
+ * students ask for one with a reason and an optional file.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -34,7 +31,7 @@ use mod_contribution\local\round\round_manager;
 
 require(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
-// A refusal or an address that leads nowhere shows a plain page, not an error page (LK-01).
+// A refusal or an address that leads nowhere shows a plain page, not an error page.
 \mod_contribution\local\page_guard::start();
 
 $id = required_param('id', PARAM_INT);
@@ -54,7 +51,7 @@ $PAGE->activityheader->disable();
 $allowed = group_access::allowed_groups($cm, (int)$USER->id);
 
 if ($do === 'bulk') {
-    // Several requests or excusals at once (SPEC 23.11): each decided as on its own, with its checks.
+    // Several requests or excusals at once: each decided as on its own, with its checks.
     features::require_feature(features::action_feature('excusals.php', $do), $contribution, $cm, $context, (int)$USER->id);
     \mod_contribution\local\bulk\request::output(
         \mod_contribution\local\bulk\excusals::from_request($contribution, $cm, $context, (int)$USER->id, $allowed),
@@ -70,7 +67,7 @@ try {
     if ($do === 'grant') {
         $round = round_manager::get_round((int)$contribution->id, required_param('roundid', PARAM_INT));
         features::require_feature('excusal_grant', $contribution, $cm, $context, (int)$USER->id, $round);
-        // Other dates are overrides (SPEC 22.2): the form points to the Overrides page for those who reach it.
+        // Other dates are overrides: the form points to the Overrides page for those who reach it.
         $overridesurl = features::can('dateoverrides', $contribution, $cm, $context, (int)$USER->id)
             ? (new moodle_url('/mod/contribution/overrides.php', ['id' => $cm->id, 'roundid' => $round->id]))->out(false)
             : null;
@@ -79,7 +76,7 @@ try {
             'opened' => \mod_contribution\local\round\lifecycle::is_locked($round)]);
         $heading = get_string('excusal_granthead', 'mod_contribution', format_string($round->name));
         $help = 'excusalgrant';
-        // From a person's review page, for a round they missed (M51-D15): the person is chosen already.
+        // From a person's review page, for a round they missed: the person is chosen already.
         $person = optional_param('userid', 0, PARAM_INT);
         if ($person && \mod_contribution\local\round\lifecycle::is_locked($round) && !data_submitted()) {
             $form->set_data(['userids' => [$person]]);
@@ -114,7 +111,7 @@ try {
             throw new refused('err_excusal_decision');
         }
         [$row, $round] = excusals::load($contribution, required_param('excusalid', PARAM_INT));
-        // A teacher limited to their groups decides only for their own people and teams (audit item #37).
+        // A teacher limited to their groups decides only for their own people and teams.
         if (!excusals::visible_to($contribution, $row, $allowed)) {
             throw new refused('err_groupslimited');
         }
@@ -162,7 +159,7 @@ try {
             'rounds' => $rounds, 'defaultdue' => $latest + DAYSECS]);
         $draft = file_get_submitted_draft_itemid('attachment');
         file_prepare_draft_area($draft, $context->id, 'mod_contribution', excusals::FILEAREA, null, excusals::file_options());
-        // A link from the rating page or a reminder names its round (audit item #59).
+        // A link from the rating page or a reminder names its round.
         $chosen = optional_param('roundid', 0, PARAM_INT);
         $form->set_data(['attachment' => $draft] + (isset($rounds[$chosen]) ? ['roundid' => $chosen] : []));
         $heading = get_string('excusal_requesthead', 'mod_contribution');
@@ -198,7 +195,7 @@ if ($form) {
     $form->display();
 } else {
     if (features::can('excusal_decide', $contribution, $cm, $context, (int)$USER->id)) {
-        // Several at once (SPEC 23.11).
+        // Several at once.
         echo \mod_contribution\output\bulk_page::link(new moodle_url($url, ['do' => 'bulk']));
     }
     echo $OUTPUT->render(new \mod_contribution\output\excusals_page($contribution, $cm, $context));

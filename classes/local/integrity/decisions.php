@@ -20,27 +20,18 @@ use context_module;
 use mod_contribution\local\calculation\engine;
 use mod_contribution\local\features;
 use mod_contribution\local\refused;
+use mod_contribution\local\review\details;
+use mod_contribution\local\review\itemised;
 use mod_contribution\local\review\overrides;
 use mod_contribution\local\round\activity_lock;
+use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * One decision for a cluster or a selection of flags (SPEC 23.8, the owner's "we should be able to give the decisions in
- * one shot"), and for a team (23.9): applied in one step under the activity's lock, every item checked on its own (the
- * teacher's groups, the flag's state, the person's result not adjudicated), recorded as one row of
- * contribution_decision, on every flag it decided (with the note and the decider) and on every override it wrote
- * (decisionid), and undone as one step.
- *
- * The kinds:
- * - DISMISS: the open flags dismissed with the note;
- * - EXCLUDEMUTUAL: the members' ratings of each other in the flags' rounds left out (the review's override, a proposal
- *   when the teacher must propose or asks to);
- * - EXCLUDEALL: every rating the members gave in the flags' rounds left out;
- * - LESSWEIGHT: every rating the members gave in the flags' rounds given less weight (0.1 to 0.9);
- * - REVIEWFACTOR: the members' factors taken from the other teams' reviews;
- * - MESSAGE: the teacher's words to each member, through the provider flagmessage.
- * Each change of a result goes through local\review\overrides, with the note as its reason (at least 20 characters), so
- * it is shown to the student as a single decision is and is open to appeal. Results are worked out once at the end.
+ * One decision for a cluster or a selection of flags, and for a team (23.9): applied in one step under the activity's
+ * lock, every item checked on its own (the teacher's groups, the flag's state, the person's result not adjudicated),
+ * recorded as one row of contribution_decision, on every flag it decided (with the note and the decider) and on every
+ * override it wrote (decisionid), and undone as one step.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -95,11 +86,45 @@ class decisions {
                 : $flag->status !== runner::OPEN
             ) {
                 $refused[$flagid] = 'err_flag_notopen';
+            } else if (
+                in_array($kind, self::CHANGES, true)
+                    && itemised::guards(round_manager::get_round((int)$contribution->id, (int)$flag->roundid))
+            ) {
+                // What it changes, and for whom, would tell whom the flag is about and what they gave.
+                $refused[$flagid] = 'err_decision_hidden';
             } else {
                 $flags[$flagid] = $flag;
             }
         }
         return [$flags, $refused];
+    }
+
+    /**
+     * Whom a decision on some flags is for, as the teacher may know it: the students the flags link; of a round that
+     * hides its raters from the teachers too only the people a flag names, never how many raters it is about, and for a
+     * message every rater of the team it is filed under.
+     *
+     * @param stdClass $contribution The activity.
+     * @param \cm_info|stdClass $cm The course module.
+     * @param array $flags The flags.
+     * @param string $kind The decision.
+     * @param int[]|null $allowed The teacher's groups when limited to them, or null.
+     * @return int[]
+     */
+    public static function members(stdClass $contribution, $cm, array $flags, string $kind, ?array $allowed): array {
+        $rounds = round_manager::get_rounds((int)$contribution->id);
+        $out = [];
+        foreach ($flags as $flag) {
+            $round = $rounds[(int)$flag->roundid];
+            $people = clusters::members([$flag]);
+            if (itemised::guards($round)) {
+                $people = $kind === self::MESSAGE ? flag_store::recipients($cm, $flag, $round, $allowed)
+                    : card_findings::people(json_decode((string)$flag->details, true) ?: []);
+            }
+            $out += array_combine($people, $people);
+        }
+        sort($out);
+        return array_values($out);
     }
 
     /**
@@ -201,9 +226,10 @@ class decisions {
             global $DB;
             [$flags, $refusedflags] = self::select($contribution, $flagids, $allowed, $kind);
             if (!$flags) {
-                throw new refused('err_decision_none');
+                $hidden = in_array('err_decision_hidden', $refusedflags, true);
+                throw new refused($hidden ? 'err_decision_hidden' : 'err_decision_none');
             }
-            // One transaction (G2-20): an unexpected failure midway leaves nothing of the decision behind.
+            // One transaction: an unexpected failure midway leaves nothing of the decision behind.
             $transaction = $DB->start_delegated_transaction();
             try {
                 $out = self::apply_locked(
@@ -257,7 +283,7 @@ class decisions {
         bool $propose
     ): stdClass {
         global $DB;
-        $members = clusters::members($flags);
+        $members = self::members($contribution, $cm, $flags, $kind, $allowed);
         $now = time();
         $decision = (object)['contributionid' => $contribution->id, 'kind' => $kind, 'groupid' => 0,
             'members' => json_encode($members), 'flags' => json_encode(array_keys($flags)), 'params' => null,
@@ -305,15 +331,15 @@ class decisions {
         $decision->params = json_encode(['done' => $out->done, 'proposed' => $out->proposed,
             'refused' => count($out->refused), 'weight' => $kind === self::LESSWEIGHT ? $weight : null, 'propose' => $propose]);
         $DB->set_field('contribution_decision', 'params', $decision->params, ['id' => $decision->id]);
-        // Dismissed flags no longer link students (G2-22).
+        // Dismissed flags no longer link students.
         clusters::rebuild($contribution);
         self::logged($decision, $context, $out);
         return $out;
     }
 
     /**
-     * The clusters of a selection of flags (G2-7): the selected flags joined where they share a student, so that a
-     * decision on several clusters acts on each one's ratings of each other, never across them.
+     * The clusters of a selection of flags: the selected flags joined where they share a student, so that a decision on
+     * several clusters acts on each one's ratings of each other, never across them.
      *
      * @param array $flags The flags, by id.
      * @return array[] Lists of flags (by id), one per cluster.
@@ -363,8 +389,8 @@ class decisions {
     }
 
     /**
-     * The changes of results of a decision, each through the review's overrides and checked on its own; the teams worked
-     * out again once at the end.
+     * The changes of results of a decision, each through the review's overrides and checked on its own; the teams
+     * worked out again once at the end.
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.
@@ -395,14 +421,18 @@ class decisions {
         stdClass $out
     ): void {
         $names = flag_store::user_names($members);
+        // What the page may name: in a round hidden from the teachers too no rater, here neither.
+        $rounds = round_manager::get_rounds((int)$contribution->id);
+        $readable = array_flip(flag_store::named($flags, $rounds));
         $items = [];
         if ($kind === self::REVIEWFACTOR) {
             foreach ($members as $userid) {
-                $items[] = (object)['userid' => $userid, 'label' => $names[$userid] ?? '-'];
+                $items[] = (object)['userid' => $userid, 'label' => isset($readable[$userid]) ? ($names[$userid] ?? '-')
+                    : get_string('decision_item_unnamed', 'mod_contribution')];
             }
         } else {
-            // Each cluster of the selection on its own (G2-7): its members' ratings (of each other, or all of them) in its
-            // own flags' rounds; a rating two clusters reach is acted on once.
+            // Each cluster of the selection on its own: its members' ratings (of each other, or all of them) in its own
+            // flags' rounds; a rating two clusters reach is acted on once.
             $ratings = [];
             foreach (self::components($flags) as $cluster) {
                 foreach (self::ratings($cluster, clusters::members($cluster), $kind === self::EXCLUDEMUTUAL) as $rating) {
@@ -412,8 +442,11 @@ class decisions {
             $names += flag_store::user_names(array_column($ratings, 'rateeid'));
             foreach ($ratings as $rating) {
                 $items[] = (object)['userid' => $rating->rateeid, 'roundid' => $rating->roundid, 'raterid' => $rating->raterid,
-                    'label' => get_string('decision_item_rating', 'mod_contribution', (object)['rater' => $names[$rating->raterid]
-                        ?? '-', 'person' => $names[$rating->rateeid] ?? '-'])];
+                    'label' => get_string('decision_item_rating', 'mod_contribution', (object)[
+                        'rater' => itemised::hidden($rounds[$rating->roundid])
+                            ? details::rater_label($rounds[$rating->roundid], $rating->rateeid, $rating->raterid)
+                            : ($names[$rating->raterid] ?? '-'),
+                        'person' => $names[$rating->rateeid] ?? '-'])];
             }
         }
         overrides::$decisionid = (int)$out->decisionid;
@@ -425,8 +458,8 @@ class decisions {
                     $out->refused[] = (object)['item' => $item->label, 'reason' => get_string($reason, 'mod_contribution')];
                     continue;
                 }
-                // The note is the reason of the changes to the members' results only; a member's rating of someone outside
-                // the cluster changes that person's result with a neutral reason, which names nobody (B-1).
+                // The note is the reason of the changes to the members' results only; a member's rating of someone
+                // outside the cluster changes that person's result with a neutral reason, which names nobody.
                 $why = in_array((int)$item->userid, $members, true) ? $note
                     : get_string('decision_reason_others', 'mod_contribution');
                 try {
@@ -506,28 +539,28 @@ class decisions {
         }
         $from = \core_user::get_user($actorid, '*', MUST_EXIST);
         $names = flag_store::user_names($members);
+        // By name unless only a hidden rater could be meant: in such a round the whole team is written to.
+        $rounds = round_manager::get_rounds((int)$contribution->id);
+        $readable = array_flip(flag_store::named($flags, $rounds));
+        foreach (array_filter($flags, fn($flag) => itemised::guards($rounds[(int)$flag->roundid])) as $flag) {
+            $readable += array_flip(flag_store::recipients($cm, $flag, $rounds[(int)$flag->roundid], $allowed));
+        }
         foreach ($members as $userid) {
             $user = isset($reachable[$userid]) ? \core_user::get_user($userid) : null;
             if ($user && flag_store::send_message($contribution, $cm, $from, $user, $note)) {
                 $out->done++;
             } else {
-                $out->refused[] = (object)['item' => $names[$userid] ?? '-',
+                $out->refused[] = (object)['item' => isset($readable[$userid]) ? ($names[$userid] ?? '-')
+                    : get_string('decision_item_unnamed', 'mod_contribution'),
                     'reason' => get_string('err_flag_message_nobody', 'mod_contribution')];
             }
         }
     }
 
     /**
-     * Undoes a decision as one step (SPEC 23.8, R103-B-11, R103-B-32): every change it made that is still in effect is
-     * taken away by a new row ("Undone: " and the note), its proposals still waiting are withdrawn by whoever undoes it,
-     * its flags go back to open (those it decided and nobody changed since), and the decision is marked undone. Appeals
-     * made meanwhile stay.
-     *
-     * Undoing changes results, so it asks what making them asks (G2-3): the override feature for every person, a teacher
-     * who sees every group's results and may make changes directly (can_change(), and not must_propose(): under the
-     * four-eyes rule, or for a teacher who may only propose, each change is proposed back on the review page instead),
-     * and the teacher's groups for every flag, team and person of the decision. It is all or nothing, in one transaction:
-     * when any part is refused, nothing changes and the refusal lists why.
+     * Undoes a decision as one step: every change it made that is still in effect is taken away by a new row ("Undone:
+     * " and the note), its proposals still waiting are withdrawn by whoever undoes it, its flags go back to open (those
+     * it decided and nobody changed since), and the decision is marked undone.
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.
@@ -584,8 +617,8 @@ class decisions {
     }
 
     /**
-     * Whether a teacher may undo a decision as a whole (R103-B-32), checked before anything changes: the rights to make
-     * its changes directly, and every flag, team and person of it within the teacher's groups and open to a change.
+     * Whether a teacher may undo a decision as a whole, checked before anything changes: the rights to make its changes
+     * directly, and every flag, team and person of it within the teacher's groups and open to a change.
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.
@@ -618,8 +651,8 @@ class decisions {
             $rows && !$applied && (int)$decision->userid !== $actorid
                 && !has_capability('mod/contribution:approveoverride', $context, $actorid)
         ) {
-            // A decision that only proposed: undone by withdrawing its proposals, by the teacher who proposed them or one
-            // who may approve them (A-7), under the four-eyes rule too.
+            // A decision that only proposed: undone by withdrawing its proposals, by the teacher who proposed them or
+            // one who may approve them, under the four-eyes rule too.
             throw new refused('err_decision_undo_notproposer');
         }
         $team = (int)$decision->groupid;
@@ -629,7 +662,7 @@ class decisions {
         $refusals = [];
         $flags = [];
         foreach (json_decode((string)$decision->flags, true) ?: [] as $flagid) {
-            // The decision's own flags, whatever their round's state now (opened again, disabled: A-4).
+            // The decision's own flags, whatever their round's state now (opened again).
             $flag = $DB->get_record_sql(
                 "SELECT f.*
                    FROM {contribution_flag} f
@@ -641,7 +674,7 @@ class decisions {
                 continue;
             }
             if ($allowed !== null && !in_array((int)$flag->groupid, array_map('intval', $allowed), true)) {
-                // A flag of another group stays as it is: the whole decision then stays (G2-3).
+                // A flag of another group stays as it is: the whole decision then stays.
                 $refusals[] = get_string('decision_item_flag', 'mod_contribution', (int)$flagid) . ': '
                     . get_string('err_groupslimited', 'mod_contribution');
                 continue;
@@ -651,7 +684,15 @@ class decisions {
         $names = flag_store::user_names(array_map(fn($r) => (int)$r->userid, $rows));
         foreach ($rows as $row) {
             if (self::rater_gone($row)) {
-                // The rater's ratings went at a data request: nothing of this change is left to take back (B-6).
+                // The rater's ratings went at a data request: nothing of this change is left to take back.
+                continue;
+            }
+            if (
+                $row->status === overrides::APPLIED
+                    && overrides::tells_a_rating($contribution, (string)$row->target, (int)$row->roundid)
+            ) {
+                // Made before release 1.0.5 in a round hidden from the teachers too: it stays in force.
+                $refusals[] = ($names[(int)$row->userid] ?? '-') . ': ' . get_string('err_review_onerater', 'mod_contribution');
                 continue;
             }
             $final = overrides::final_result($contribution, (int)$row->userid);
@@ -707,15 +748,17 @@ class decisions {
             foreach ($rows as $row) {
                 if (self::rater_gone($row)) {
                     // The rater's data were deleted at a data request: their ratings are gone, so is this change's
-                    // effect; it is said in the result, not taken back (B-6).
+                    // effect; it is said in the result, not taken back, and its row ends with the decision, so it marks
+                    // nobody as overridden and waits for nobody's approval.
+                    overrides::retire($contribution, $row);
                     $out->skipped++;
                     continue;
                 }
-                // The undoing's note only on the members' rows, as the decision's (B-1).
+                // The undoing's note only on the members' rows, as the decision's.
                 $reason = in_array((int)$row->userid, $members, true)
                     ? get_string('decision_undone_reason', 'mod_contribution', $note) : $neutral;
                 if ($row->status === overrides::PROPOSED) {
-                    // Withdrawn by whoever undoes the decision, with their note (R1-2).
+                    // Withdrawn by whoever undoes the decision, with their note.
                     overrides::withdraw_for_decision($contribution, (int)$row->id, $actorid, $reason, $allowed);
                     $out->withdrawn++;
                 } else {
@@ -800,7 +843,7 @@ class decisions {
         }
     }
 
-    /** @var string A team's factors from the other teams' reviews (SPEC 23.9). */
+    /** @var string A team's factors from the other teams' reviews. */
     const TEAM_REVIEWS = 'teamreviews';
     /** @var string Less weight for a team's flat raters. */
     const TEAM_WEIGHT = 'teamweight';
@@ -823,8 +866,8 @@ class decisions {
     }
 
     /**
-     * Whether a group is one of the activity's teams (R1-4): a group of the activity's course in its team grouping (or
-     * any group of the course when the activity names no grouping), as the review page's team chooser lists them.
+     * Whether a group is one of the activity's teams: a group of the activity's course in its team grouping (or any
+     * group of the course when the activity names no grouping), as the review page's team chooser lists them.
      *
      * @param stdClass $contribution The activity.
      * @param int $groupid The group.
@@ -839,8 +882,7 @@ class decisions {
     }
 
     /**
-     * The people of a team: those whose activity result names the team, else its members now. The caller checked that
-     * the group is one of the activity's teams (is_team()).
+     * The people of a team: those whose activity result names the team, else its members now.
      *
      * @param stdClass $contribution The activity.
      * @param int $groupid The team.
@@ -863,18 +905,19 @@ class decisions {
     }
 
     /**
-     * The flat raters of a team (SPEC 23.7, E1): those an "equal shares" flag names in the team's finished rounds, a flag
-     * a teacher dismissed left out (B-5: the teacher found nothing in it, as the clusters, R103-B-41).
+     * The flat raters of a team: those an "equal shares" flag names in the team's finished rounds, a flag a teacher
+     * dismissed left out (as the clusters), and one of a round that hides its raters from the teachers too.
      *
      * @param stdClass $contribution The activity.
      * @param int $groupid The team.
+     * @param bool $named Only the raters a page may name: none from a round hidden from the teachers too.
      * @return int[]
      */
-    public static function flat_raters(stdClass $contribution, int $groupid): array {
+    public static function flat_raters(stdClass $contribution, int $groupid, bool $named = false): array {
         global $DB;
         $out = [];
         $rows = $DB->get_records_sql(
-            "SELECT f.id, f.details
+            "SELECT f.id, f.details, r.anonymity, r.roundtype
                FROM {contribution_flag} f
                JOIN {contribution_round} r ON r.id = f.roundid
               WHERE r.contributionid = :c AND f.groupid = :g AND f.checktype = 'flatshares' AND f.status <> :dismissed",
@@ -882,7 +925,7 @@ class decisions {
         );
         foreach ($rows as $row) {
             $details = json_decode((string)$row->details, true) ?: [];
-            if (isset($details['rater'])) {
+            if (isset($details['rater']) && !itemised::guards($row) && !($named && itemised::hidden($row))) {
                 $out[(int)$details['rater']] = (int)$details['rater'];
             }
         }
@@ -891,9 +934,9 @@ class decisions {
     }
 
     /**
-     * A decision for one team (SPEC 23.9, the owner's F): its factors from the other teams' reviews, less weight for its
-     * flat raters, or a teacher mark for each member; each change through the review's overrides with the note as its
-     * reason, recorded as one decision with the team, undone as one.
+     * A decision for one team: its factors from the other teams' reviews, less weight for its flat raters, or a teacher
+     * mark for each member; each change through the review's overrides with the note as its reason, recorded as one
+     * decision with the team, undone as one.
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.
@@ -937,6 +980,12 @@ class decisions {
             throw new refused('err_review_weight', (object)['min' => format_float(overrides::WEIGHT_MIN, 1),
                 'max' => format_float(overrides::WEIGHT_MAX, 1)]);
         }
+        if (
+            $kind === self::TEAM_WEIGHT && !self::team_rounds($contribution, $groupid)
+                && self::team_rounds($contribution, $groupid, true)
+        ) {
+            throw new refused('err_review_onerater');
+        }
         $propose = !empty($params['propose']) || overrides::must_propose($context, $actorid);
         return activity_lock::run($contribution, function () use (
             $contribution,
@@ -952,7 +1001,7 @@ class decisions {
             $propose
 ): stdClass {
             global $DB;
-            // One transaction (G2-20), as a decision on flags.
+            // One transaction, as a decision on flags.
             $transaction = $DB->start_delegated_transaction();
             try {
                 $out = self::apply_team_locked(
@@ -1096,22 +1145,24 @@ class decisions {
     }
 
     /**
-     * The finished within-team rounds that rated a team, as flag-like items {roundid} for ratings().
+     * The finished within-team rounds that rated a team, as flag-like items {roundid} for ratings(): those in which one
+     * rater's ratings may be weighed, or those that hide their raters from the teachers too, in which none may.
      *
      * @param stdClass $contribution The activity.
      * @param int $groupid The team.
-     * @return stdClass[]
+     * @param bool $hidden Whether to give the rounds that hide their raters from the teachers too.
+     * @return stdClass[] Items {roundid, name}.
      */
-    protected static function team_rounds(stdClass $contribution, int $groupid): array {
+    public static function team_rounds(stdClass $contribution, int $groupid, bool $hidden = false): array {
         global $DB;
         $out = [];
-        foreach (\mod_contribution\local\round\round_manager::get_rounds((int)$contribution->id) as $round) {
+        foreach (round_manager::get_rounds((int)$contribution->id) as $round) {
             if (
-                engine::finished($round) && \mod_contribution\local\round\round_manager::get_type($round->roundtype)
-                    ->rates_own_team() && $DB->record_exists('contribution_allocation', ['roundid' => $round->id,
-                    'rateegroupid' => $groupid])
+                engine::finished($round) && round_manager::get_type($round->roundtype)->rates_own_team()
+                    && itemised::guards($round) === $hidden && $DB->record_exists('contribution_allocation', [
+                    'roundid' => $round->id, 'rateegroupid' => $groupid])
             ) {
-                $out[] = (object)['roundid' => (int)$round->id];
+                $out[] = (object)['roundid' => (int)$round->id, 'name' => (string)$round->name];
             }
         }
         return $out;

@@ -25,7 +25,7 @@ use core_external\external_value;
 use mod_contribution\local\round\round_manager;
 
 /**
- * Puts the rounds of an activity in a new order (dragging rows on the rounds page, Section 5.2).
+ * Puts the rounds of an activity in a new order (dragging rows on the rounds page).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -65,7 +65,7 @@ class reorder_rounds extends external_api {
         self::validate_context($context);
         require_capability('mod/contribution:managerounds', $context);
         $contribution = $DB->get_record('contribution', ['id' => $cm->instance], '*', MUST_EXIST);
-        // The same condition as the rounds menu's "Move up" and "Move down" (local\features, audit item #33).
+        // The same condition as the rounds menu's "Move up" and "Move down" (local\features).
         $rounds = round_manager::get_rounds((int)$contribution->id);
         $first = $rounds[(int)reset($roundids)] ?? reset($rounds);
         if ($first) {

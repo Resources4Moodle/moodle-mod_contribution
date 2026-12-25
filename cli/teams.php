@@ -15,10 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Command line: create teams (a grouping and its groups) at random, from a list or empty. Run with
- * --help for the actions and options.
- *
- * The work is done by \mod_contribution\cli\teams; this script only reads the arguments.
+ * Command line: create teams (a grouping and its groups) at random, from a list or empty.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

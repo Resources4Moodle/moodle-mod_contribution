@@ -17,6 +17,7 @@
 namespace mod_contribution\reportbuilder\local\systemreports;
 
 use core_reportbuilder\local\entities\user;
+use core_reportbuilder\local\helpers\database;
 use core_reportbuilder\system_report;
 use lang_string;
 use mod_contribution\local\features;
@@ -24,13 +25,8 @@ use mod_contribution\local\group_access;
 use mod_contribution\reportbuilder\local\entities\result;
 
 /**
- * The review list (M4.1, Section 13): the activity's results with the flags that ask a teacher to look at
- * them, the overrides in effect and the state in the life of each mark, one row per person, with a
- * "Review" action to the person's page. With the parameter "flagged" (the default tab) only results with a
- * flag or an override are listed. Filters, sorting and paging are report builder's; a viewer limited to
- * their own groups sees the people of their teams only.
- *
- * Parameters: flagged (1 or 0). Context: the activity's.
+ * The review list: the activity's results with the flags that ask a teacher to look at them, the overrides in effect
+ * and the state in the life of each mark, one row per person, with a "Review" action to the person's page.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -59,15 +55,21 @@ class review extends system_report {
                                            AND status = 'applied' AND target IN ('factor', 'grade', 'excluderating')
                                   GROUP BY userid) mcrevo ON mcrevo.ouserid = {$r}.userid");
         if ($this->get_parameter('flagged', 1, PARAM_INT)) {
-            // A review flag (local\review\flags::REVIEW) or an override in effect.
+            // A review flag (local\review\flags:REVIEW) or an override in effect.
             $likes = [];
             $params = [];
             foreach (\mod_contribution\local\review\flags::REVIEW as $flag) {
-                $param = \core_reportbuilder\local\helpers\database::generate_param_name();
+                $param = database::generate_param_name();
                 $likes[] = $DB->sql_like("{$r}.flags", ':' . $param);
                 $params[$param] = '%' . $DB->sql_like_escape($flag) . '%';
             }
-            $this->add_base_condition_sql('(' . implode(' OR ', $likes) . ' OR mcrevo.ocount > 0)', $params);
+            // And whoever the team marks: held back at release, or a lead who gave everyone the same.
+            $marked = $contribution ? array_keys(\mod_contribution\local\review\team_marks::for_activity($contribution)) : [];
+            [$in, $inparams] = $DB->get_in_or_equal($marked, SQL_PARAMS_NAMED, database::generate_param_name('_'), true, 0);
+            $this->add_base_condition_sql(
+                '(' . implode(' OR ', $likes) . " OR mcrevo.ocount > 0 OR {$r}.userid $in)",
+                $params + $inparams
+            );
         }
         $allowed = $cm ? group_access::allowed_groups($cm, (int)$USER->id) : null;
         if ($allowed !== null) {

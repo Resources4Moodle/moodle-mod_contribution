@@ -21,9 +21,6 @@ use moodle_exception;
 /**
  * An operation the plugin refused, with a translated reason (a string of mod_contribution).
  *
- * Pages and command-line commands catch this exception, and only this one, to show the reason; any
- * other exception is a fault and reaches Moodle's error handling (finding C8).
- *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -34,8 +31,8 @@ class refused extends moodle_exception {
      *
      * @param string $errorcode A string identifier of mod_contribution.
      * @param mixed $a Values for the string.
-     * @param \moodle_url|string $link Where the error page's Continue leads: the activity, for a page refused (audit
-     *     item #61); empty for Moodle's default.
+     * @param \moodle_url|string $link Where the error page's Continue leads: the activity, for a page refused; empty
+     *     for Moodle's default.
      */
     public function __construct(string $errorcode, $a = null, $link = '') {
         parent::__construct($errorcode, 'mod_contribution', $link instanceof \moodle_url ? $link->out(false) : (string)$link, $a);

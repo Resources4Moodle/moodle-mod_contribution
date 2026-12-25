@@ -17,21 +17,17 @@
 namespace mod_contribution\local\integrity;
 
 /**
- * One team's rating matrix in a round, in memory (Section 11: no check queries per pair): the relative score each
- * rater who submitted gave each person of the team (1 is an average contribution, as the calculation scores it), the
- * round's normalised score of each person (0 to 1), when each rater submitted, the justifications they wrote and, in a
- * round rated across teams, each rater's own team.
- *
- * In a round rated within teams the raters are the team's members; in a round rated across teams, the people who
- * rated the team (the team's "card"). The runner fills only the raters whose ratings count, as the calculation scores
- * them: people withdrawn from the round or excluded from it are left out (DECISIONS M4-31).
+ * One team's rating matrix in a round, in memory: the relative score each rater who submitted gave each person of the
+ * team (1 is an average contribution, as the calculation scores it), the round's normalised score of each person (0 to
+ * 1), when each rater submitted, the justifications they wrote and, in a round rated across teams, each rater's own
+ * team.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class team_matrix {
-    /** @var int Above this many raters the shared view is worked out from the card's totals (Section 18.6). */
+    /** @var int Above this many raters the shared view is worked out from the card's totals. */
     const SMALL = 30;
 
     /** @var int The team (group) rated. */
@@ -48,12 +44,16 @@ class team_matrix {
     public $ratergroups = [];
     /**
      * @var array[] rater => [person rated => the method's own score, from 0 to 1] (a share of the total for points, a
-     *     step of the scale over its steps): how level a list is (SPEC 23.6) and at what level.
+     *     step of the scale over its steps): how level a list is and at what level.
      */
     public $levels = [];
+    /** @var array[] required rater who did not submit => [person they were to rate => true]. */
+    public $silent = [];
+    /** @var float[] person rated => the mean of what they received, 1 for an equal share, before any limit. */
+    public $factors = [];
     /** @var array|null [sums, counts] of every rater's scores, once worked out (large cards only). */
     protected $totals = null;
-    /** @var array The card's analysis (agreement::card()), by unit, once worked out: the checks share it. */
+    /** @var array The card's analysis (agreement:card()), by unit, once worked out: the checks share it. */
     public $analysis = [];
 
     /**
@@ -63,6 +63,27 @@ class team_matrix {
      */
     public function __construct(int $groupid) {
         $this->groupid = $groupid;
+    }
+
+    /**
+     * Puts the raters and the people of every list in the order of their ids, and the numbers to nine decimals: the
+     * rows come in the round's own order, and a mean differs in its last digits with the order it is taken in.
+     *
+     * @return void
+     */
+    public function in_order(): void {
+        $round = fn(array $numbers) => array_map(fn($number) => is_float($number) ? round($number, 9) : $number, $numbers);
+        foreach (['scores', 'levels', 'silent'] as $name) {
+            ksort($this->$name);
+            foreach (array_keys($this->$name) as $raterid) {
+                ksort($this->$name[$raterid]);
+                $this->$name[$raterid] = $round($this->$name[$raterid]);
+            }
+        }
+        foreach (['norms', 'factors'] as $name) {
+            ksort($this->$name);
+            $this->$name = $round($this->$name);
+        }
     }
 
     /**
@@ -110,9 +131,8 @@ class team_matrix {
     }
 
     /**
-     * The spread of a rater's list in points per 100 as the ranking method measures it (method_base::spread(), SPEC 23.6:
-     * the highest of the method's scores less the lowest), their own score left out; from the relative scores when the
-     * method's scores are not known (check_base::spread_of()). Null for a list of fewer than two people.
+     * The spread of a rater's list in points per 100 as the ranking method measures it (method_base:spread()), their
+     * own score left out; from the relative scores when the method's scores are not known (check_base:spread_of()).
      *
      * @param int $raterid The rater.
      * @return float|null
@@ -127,7 +147,7 @@ class team_matrix {
 
     /**
      * Whether a rater's list puts everyone level at a level of its own: the method's score shared by the people of the
-     * list, rounded, or null when the list is not level or the scores are not known (the identical check, G2-14).
+     * list, rounded, or null when the list is not level or the scores are not known (the identical check).
      *
      * @param int $raterid The rater.
      * @param int[] $people The people compared.
@@ -144,9 +164,6 @@ class team_matrix {
 
     /**
      * The team's shared view: each person's mean relative score over the raters who rated them, own scores left out.
-     *
-     * A card of more than SMALL raters (a round rated across teams in a large course) works the totals out once and
-     * takes the rater's own scores away, so each rater costs one pass over their own list, not over every rater's.
      *
      * @param int $without A rater whose scores are left out (to compare that rater with the others), or 0.
      * @return array person => mean relative score.

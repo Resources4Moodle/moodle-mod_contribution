@@ -15,12 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Message providers of mod_contribution (Section 15.4). M3.1 adds "new people to rate" (owner's decision
- * D23), M4 "results released", M5 and M6 theirs, M7 "round open" and "flags ready". Section 15.4's "overdue" is the
- * reminders after the due date (DECISIONS M5-13); its "override_proposed" and "override_decided" are "review" (M6-05).
- * Each user's notification preferences decide how a notice reaches them; popup and email are on by default, and the
- * mobile app's push notifications (airnotifier) for the notices students receive, as core's assignment and quiz have
- * them (QA-04).
+ * Message providers of mod_contribution.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -30,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $messageproviders = [
-    // Results of a round, or of the activity, were released (Section 12.3, 15.4).
+    // Results of a round, or of the activity, were released.
     'released' => [
         'capability' => 'mod/contribution:viewownresults',
         'defaults' => [
@@ -39,7 +34,7 @@ $messageproviders = [
             'airnotifier' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
         ],
     ],
-    // A teacher changed a released result, or reopened an adjudicated one (M4.1).
+    // A teacher changed a released result, or reopened an adjudicated one.
     'resultchanged' => [
         'capability' => 'mod/contribution:viewownresults',
         'defaults' => [
@@ -57,7 +52,7 @@ $messageproviders = [
             'airnotifier' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
         ],
     ],
-    // A reminder to rate, with the person's due date, the penalty and what stays hidden (Section 9.9, M5).
+    // A reminder to rate, with the person's due date, the penalty and what stays hidden.
     'reminder' => [
         'capability' => 'mod/contribution:rate',
         'defaults' => [
@@ -66,7 +61,7 @@ $messageproviders = [
             'airnotifier' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
         ],
     ],
-    // A team lead missed a round (Section 9.6, M5): to the teachers of the lead's team.
+    // A team lead missed a round: to the teachers of the lead's team.
     'lead_missed' => [
         'capability' => 'mod/contribution:viewreports',
         'defaults' => [
@@ -74,7 +69,7 @@ $messageproviders = [
             'email' => MESSAGE_PERMITTED,
         ],
     ],
-    // Extensions and excusals (Section 9.8, M5): a new request to the teachers, a decision to the student.
+    // Extensions and excusals: a new request to the teachers, a decision to the student.
     'excusal' => [
         'defaults' => [
             'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
@@ -82,8 +77,7 @@ $messageproviders = [
             'airnotifier' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
         ],
     ],
-    // The final release date passed but the results could not be released (DECISIONS M5.1-01): to the teachers
-    // who release.
+    // The final release date passed but the results could not be released: to the teachers who release.
     'releasewaiting' => [
         'capability' => 'mod/contribution:release',
         'defaults' => [
@@ -91,8 +85,8 @@ $messageproviders = [
             'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
         ],
     ],
-    // The final release date released results that were flagged and not reviewed (DECISIONS M5.1-23): to the
-    // teachers who release, naming the people.
+    // The final release date released results that were flagged and not reviewed: to the teachers who release, naming
+    // the people.
     'finalreleased' => [
         'capability' => 'mod/contribution:release',
         'defaults' => [
@@ -100,15 +94,14 @@ $messageproviders = [
             'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
         ],
     ],
-    // The review (Section 13.3, M6): a change of a result proposed (to the teachers who approve), a proposal decided
-    // (to its proposer).
+    // The review: a change of a result proposed (to the teachers who approve), a proposal decided (to its proposer).
     'review' => [
         'defaults' => [
             'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
             'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
         ],
     ],
-    // Appeals (Section 13.4, M6): a new appeal to the teachers who decide it, a decision with its response to the student.
+    // Appeals: a new appeal to the teachers who decide it, a decision with its response to the student.
     'appeal' => [
         'defaults' => [
             'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
@@ -116,7 +109,7 @@ $messageproviders = [
             'airnotifier' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
         ],
     ],
-    // A teacher writes, from an integrity flag, to the people it concerns (Section 11): the teacher's own words only.
+    // A teacher writes, from an integrity flag, to the people it concerns: the teacher's own words only.
     'flagmessage' => [
         'defaults' => [
             'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
@@ -124,7 +117,7 @@ $messageproviders = [
             'airnotifier' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
         ],
     ],
-    // A round opened: to its raters, with their due date (Section 15.4, M7).
+    // A round opened: to its raters, with their due date.
     'roundopen' => [
         'capability' => 'mod/contribution:rate',
         'defaults' => [
@@ -133,8 +126,8 @@ $messageproviders = [
             'airnotifier' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
         ],
     ],
-    // A rating or a statement was entered on the student's behalf from the command line (SPEC 21.9): to the student, at
-    // once, with who entered it, why and how to dispute it.
+    // A rating or a statement was entered on the student's behalf from the command line: to the student, at once, with
+    // who entered it, why and how to dispute it.
     'onbehalfentry' => [
         'defaults' => [
             'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
@@ -142,7 +135,7 @@ $messageproviders = [
             'airnotifier' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
         ],
     ],
-    // The integrity checks raised new flags: to the teachers who look at them, counted in their groups (15.4, M7).
+    // The integrity checks raised new flags: to the teachers who look at them, counted in their groups.
     'flags_ready' => [
         'capability' => 'mod/contribution:moderate',
         'defaults' => [

@@ -23,11 +23,8 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * A teacher's decision on an extension or excusal (Section 9.8): approve a request (an extension's dates may
- * be changed), reject it, or revoke one approved, with a note to the student (required to reject or revoke).
- *
- * Custom data: cmid, excusal (the row), decision (approve, reject or revoke), summary (lines {label, html} of what is
- * decided, shown first; the html is escaped by the caller).
+ * A teacher's decision on an extension or excusal: approve a request (an extension's dates may be changed), reject it,
+ * or revoke one approved, with a note to the student (required to reject or revoke).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -54,8 +51,7 @@ class excusal_decision_form extends \moodleform {
         $mform->setType('excusalid', PARAM_INT);
         $mform->addElement('hidden', 'decision', $decision);
         $mform->setType('decision', PARAM_ALPHA);
-        // What is being decided (audit item #37): who or which team, the round, the kind, the dates asked for,
-        // the reason and the file.
+        // What is being decided: who or which team, the round, the kind, the dates asked for, the reason and the file.
         foreach ((array)($this->_customdata['summary'] ?? []) as $i => $line) {
             $mform->addElement('static', 'summary' . $i, s((string)$line['label']), (string)$line['html']);
         }

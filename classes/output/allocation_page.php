@@ -40,28 +40,14 @@ use single_button;
 use stdClass;
 
 /**
- * The allocation page of a round (allocation.php, Section 7.4, owner's decision D21).
- *
- * Before the round opens it shows the stored preview of the allocation against the course's groups
- * now (local\round\preview_store); once open, the frozen pairs with aliases and the membership changes
- * since opening (Section 6.3). At the top: the rules in words, the checks and the summary. Then a
- * matrix of who rates whom: every person for up to MATRIX_MAX people, otherwise the matrix of one team
- * chosen with a type-to-search box (and the one team's matrix whenever a team is asked for, as an integrity flag's
- * link does). Then the Pairs and Teams tables, built on Moodle's report builder
- * (filters, sorting, paging, download), and for managers the forms to change single pairs.
- *
- * Once the round has opened, the page is also the round's progress page ("See progress and remind", M5.1-25):
- * each pair of the matrix shows its rater's status as a mark, by colour and by shape, with a legend above the
- * matrix, and the progress summary at the top counts the raters by mark and the teams whose grades have come
- * from a linked activity (local\participation\progress; the owner's look OL-3, DECISIONS M5.2-01 to M5.2-04).
- * A viewer limited to their own groups sees and counts only those groups.
+ * The allocation page of a round (allocation.php).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class allocation_page implements renderable, templatable {
-    /** @var int Up to this many people the matrix shows everyone (Section 7.4); above it, one team at a time. */
+    /** @var int Up to this many people the matrix shows everyone; above it, one team at a time. */
     const MATRIX_MAX = 60;
 
     /** @var int How many people or teams a check names before "and N more". */
@@ -116,8 +102,8 @@ class allocation_page implements renderable, templatable {
     }
 
     /**
-     * The allocation as it stands: the stored preview before opening (made again when out of date),
-     * the snapshot and the frozen pairs after.
+     * The allocation as it stands: the stored preview before opening (made again when out of date), the snapshot and
+     * the frozen pairs after.
      *
      * @return stdClass {locked, membership, summary, warnings (warning[], before opening only)}
      */
@@ -149,9 +135,8 @@ class allocation_page implements renderable, templatable {
     }
 
     /**
-     * The pairs the viewer may see, of some raters or of everyone: for a viewer limited to their own
-     * groups, only the pairs in which the rater or the person rated is in one of those groups (finding
-     * C6, review pass 2 W1).
+     * The pairs the viewer may see, of some raters or of everyone: for a viewer limited to their own groups, only the
+     * pairs in which the rater or the person rated is in one of those groups.
      *
      * @param int[]|null $raterids The raters, or null for every pair.
      * @return allocation
@@ -173,8 +158,8 @@ class allocation_page implements renderable, templatable {
     }
 
     /**
-     * The participation buttons of an open round: Remind pending now and Add backup raters (M5), each shown
-     * exactly when its action is allowed for the viewer (local\features).
+     * The participation buttons of an open round: Remind pending now and Add backup raters, each shown exactly when its
+     * action is allowed for the viewer (local\features).
      *
      * @param int $cmid The course module.
      * @return array {buttons: [{label, url}], hasbuttons}
@@ -223,7 +208,7 @@ class allocation_page implements renderable, templatable {
     public function export_for_template(renderer_base $output): array {
         global $USER;
         $cmid = (int)$this->context->instanceid;
-        // The forms show exactly when their action is allowed (local\features, audit item #21).
+        // The forms show exactly when their action is allowed (local\features).
         $canmanage = \mod_contribution\local\features::can(
             'allocation_edit',
             $this->contribution,
@@ -258,7 +243,7 @@ class allocation_page implements renderable, templatable {
             'locked' => $state->locked,
             'canmanage' => $canmanage,
             'backurl' => (new moodle_url('/mod/contribution/view.php', ['id' => $cmid, 'action' => 'rounds']))->out(false),
-            // Remind pending now (Section 9.9) and Add backup raters (Section 9.5), M5: each when its action is allowed.
+            // Remind pending now and Add backup raters: each when its action is allowed.
             'participation' => $this->participation_buttons($cmid),
             'rules' => $rules,
             'hasrules' => !empty($rules),
@@ -281,8 +266,8 @@ class allocation_page implements renderable, templatable {
         ];
         $data['changes'] = $state->locked ? $this->export_changes($membership, $output) : null;
 
-        // A team asked for (an integrity flag's "See the allocation of the team", Section 11) shows that team's matrix
-        // even when the whole matrix would fit.
+        // A team asked for (an integrity flag's "See the allocation of the team") shows that team's matrix even when
+        // the whole matrix would fit.
         if (!$this->teamid && $this->shows_whole_matrix($membership)) {
             $allocation = $this->get_allocation();
             $people = $this->allowed === null ? array_keys($membership->get_participants())
@@ -293,7 +278,7 @@ class allocation_page implements renderable, templatable {
             $data['teammatrix'] = $this->export_team_matrix($membership);
         }
         // After the matrix, whose marks the legend lists; the legend sits in the matrix's header, which stays in view
-        // while the matrix scrolls (the owner's look of 29 Nov 2026).
+        // while the matrix scrolls.
         $data['progress'] = $this->export_progress();
         if ($data['progress']) {
             $legend = ['haslegend' => true, 'legend' => $data['progress']['legend']];
@@ -333,8 +318,8 @@ class allocation_page implements renderable, templatable {
     }
 
     /**
-     * The people shown in the whole matrix for a limited viewer: the members of their groups and the
-     * people of the pairs they may see.
+     * The people shown in the whole matrix for a limited viewer: the members of their groups and the people of the
+     * pairs they may see.
      *
      * @param allocation $allocation The pairs shown.
      * @param membership $membership The membership.
@@ -349,10 +334,9 @@ class allocation_page implements renderable, templatable {
     }
 
     /**
-     * The round's progress at a glance, once it has opened (M5.2): the raters counted by mark, each with the share of
-     * a bar, the teams whose grades have come from a linked activity, and the legend of the matrix's marks (the
-     * marks always shown, and "not required" when the matrix has it). A viewer limited to their own groups counts
-     * only those groups. Null before the round opens.
+     * The round's progress at a glance, once it has opened: the raters counted by mark, each with the share of a bar,
+     * the teams whose grades have come from a linked activity, and the legend of the matrix's marks (the marks always
+     * shown, and "not required" when the matrix has it).
      *
      * @return array|null {raterstext, lines: [{key, glyph, class, name, label, count, counttext, percent}], teamgrades:
      *     null or {label, counttext, percent, problem}, legend: [{key, glyph, class, name}]}
@@ -441,8 +425,7 @@ class allocation_page implements renderable, templatable {
     }
 
     /**
-     * A matrix: raters as rows, people rated as columns (Section 7.4). Once the round has opened, each pair carries
-     * its rater's status as a mark (local\participation\progress), and its label names the status too.
+     * A matrix: raters as rows, people rated as columns.
      *
      * @param allocation $allocation The pairs.
      * @param membership $membership The membership.
@@ -454,7 +437,7 @@ class allocation_page implements renderable, templatable {
         $usernames = $membership->get_names(array_values(array_unique(array_merge($raters, $ratees))));
         $locked = $this->round && lifecycle::is_locked($this->round);
         $aliases = $locked ? allocation_store::aliases($this->round, $ratees) : [];
-        // The raters' statuses: one set of queries for the whole matrix (M5.2).
+        // The raters' statuses: one set of queries for the whole matrix.
         $statuses = $locked ? progress::raters($this->round, $raters) : null;
         $columns = [];
         foreach ($ratees as $rateeid) {
@@ -503,8 +486,8 @@ class allocation_page implements renderable, templatable {
     }
 
     /**
-     * The matrix of one team, for rounds too large for the whole matrix: the team's members as rows and
-     * the people they rate as columns, ordered by team and name. The team must be one the viewer sees.
+     * The matrix of one team, for rounds too large for the whole matrix: the team's members as rows and the people they
+     * rate as columns, ordered by team and name.
      *
      * @param membership $membership The membership.
      * @return array {picker (HTML), team (name or null), matrix (or null), notfound (bool), empty (bool)}
@@ -514,7 +497,7 @@ class allocation_page implements renderable, templatable {
         $team = $membership->get_teams()[$this->teamid] ?? null;
         $visible = $this->allowed === null || in_array($this->teamid, $this->allowed, true);
         $shown = $team && $visible;
-        // The picker searches the round's teams on the server (D22); it starts with the team shown.
+        // The picker searches the round's teams on the server; it starts with the team shown.
         $picker = new team_picker_form(
             new moodle_url('/mod/contribution/allocation.php', ['id' => $cmid, 'roundid' => $this->round->id]),
             ['cmid' => $cmid, 'roundid' => (int)$this->round->id, 'teamid' => $shown ? $this->teamid : 0,
@@ -555,10 +538,8 @@ class allocation_page implements renderable, templatable {
     }
 
     /**
-     * Membership changes since the round opened, with the teacher's three answers as buttons: keep
-     * is sent by POST at once; re-allocating and excluding lead to a confirmation first (C7). A viewer
-     * limited to their own groups sees the changes of their groups and can exclude only there; keep and
-     * re-allocate act on every team and are not offered to them.
+     * Membership changes since the round opened, with the teacher's three answers as buttons: keep is sent by POST at
+     * once; re-allocating and excluding lead to a confirmation first.
      *
      * @param membership $membership The snapshot membership.
      * @param renderer_base $output The renderer.
@@ -622,12 +603,12 @@ class allocation_page implements renderable, templatable {
     }
 
     /**
-     * Names of the course's groups, groupings and roles, for rule sentences: of every group and grouping,
-     * or only of those some rules name (a course with a thousand teams need not format them all).
+     * Names of the course's groups, groupings and roles, for rule sentences: of every group and grouping, or only of
+     * those some rules name (a course with a thousand teams need not format them all).
      *
      * @param int $courseid The course.
      * @param \mod_contribution\local\rules\rule[]|null $rules The rules, or null for every group and grouping.
-     * @return array ['group' => [id => name], 'grouping' => ..., 'role' => ...]
+     * @return array ['group' => [id => name], 'grouping' =>..., 'role' =>...]
      */
     public static function rule_names(int $courseid, ?array $rules = null): array {
         global $DB;

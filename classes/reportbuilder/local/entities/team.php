@@ -27,13 +27,9 @@ use lang_string;
 use stdClass;
 
 /**
- * A team of a round, for the Teams table of the allocation page (owner's decision D21): its members,
- * the pairs its members give and receive, the fewest and most raters of a member, the teams it rates
- * and is rated by, the teams it rates both ways (D24), and its checks before opening or its rating
- * progress once open.
- *
- * The report joins one derived table per figure, worked out from the stored preview before the round
- * opens and from the snapshot and the frozen pairs after, under the aliases it gives to configure().
+ * A team of a round, for the Teams table of the allocation page: its members, the pairs its members give and receive,
+ * the fewest and most raters of a member, the teams it rates and is rated by, the teams it rates both ways, and its
+ * checks before opening or its rating progress once open.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

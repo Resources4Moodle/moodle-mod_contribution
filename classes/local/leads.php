@@ -21,24 +21,19 @@ use mod_contribution\event\lead_updated;
 use stdClass;
 
 /**
- * Team leads of an activity (D10, Section 9.6): the activity's own lead flags, or the holders of a
- * course role.
- *
- * With "Set by hand" the flags are kept in contribution_leads and edited on the leads page. With
- * "Copy from a course role" the leads are the team members who hold the role when a round opens;
- * the page shows them and nothing is stored. A round's snapshot freezes who was a lead when it opened.
+ * Team leads of an activity: the activity's own lead flags, or the holders of a course role.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class leads {
-    /** @var int Teams a page of the Team leads page shows (owner's answer to M3.1-OI-4). */
+    /** @var int Teams a page of the Team leads page shows. */
     const PERPAGE = 25;
 
     /**
-     * The teams whose leads matter: the participation groups of the activity's team grouping and of
-     * every round's own grouping, in natural order by name.
+     * The teams whose leads matter: the participation groups of the activity's team grouping and of every round's own
+     * grouping, in natural order by name.
      *
      * @param stdClass $contribution The activity.
      * @param int[]|null $allowed Only these groups (a teacher limited to their own groups), or null for all.
@@ -68,8 +63,8 @@ class leads {
         return $teams;
     }
     /**
-     * One page of the teams for the leads page (owner's answer to M3.1-OI-4, "Search box and paging"): PERPAGE
-     * teams in the order of get_teams(), or the one team chosen in the search box.
+     * One page of the teams for the leads page ("Search box and paging"): PERPAGE teams in the order of get_teams(), or
+     * the one team chosen in the search box.
      *
      * @param stdClass $contribution The activity.
      * @param int[]|null $allowed The caller's groups when limited to them, or null.
@@ -117,7 +112,8 @@ class leads {
      * @param bool $lead True to set the flag, false to remove it.
      * @param int[]|null $allowed The caller's groups when limited to them, or null.
      * @return int[] The team's leads afterwards.
-     * @throws refused When the leads come from a role, the group is not a team or not the caller's, or the user is not in it.
+     * @throws refused When the leads come from a role, the group is not a team or not the caller's, or the user is not
+     *     in it.
      */
     public static function set_lead(stdClass $contribution, int $groupid, int $userid, bool $lead, ?array $allowed = null): array {
         if ($contribution->leadsource === activity_settings::LEADS_ROLE) {
@@ -177,8 +173,7 @@ class leads {
     }
 
     /**
-     * Sets the leads of one team by hand. Only members of the team can be leads. Each flag set stores
-     * who set it and when, and each flag set or removed fires lead_updated (finding C16).
+     * Sets the leads of one team by hand.
      *
      * @param stdClass $contribution The activity.
      * @param int $groupid The team.
@@ -232,7 +227,7 @@ class leads {
         $teams = self::get_teams($contribution);
         foreach (array_keys($leads) as $groupid) {
             if (isset($teams[(int)$groupid])) {
-                // A team outside the caller's groups is refused, before anything is stored (review pass 2, W1).
+                // A team outside the caller's groups is refused, before anything is stored.
                 group_access::require_groups($allowed, (int)$groupid);
             }
         }

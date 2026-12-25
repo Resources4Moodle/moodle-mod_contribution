@@ -15,14 +15,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Entries on a student's behalf (SPEC 21.8, 21.10): the ratings and statements entered for students from the command
- * line, each with who entered it, when, why and the evidence. A student reads their own and disputes one while it may
- * be disputed; staff who see everyone's results read those of their groups' students; the teachers who decide appeals
- * keep a disputed entry or void it, and approve, reject or withdraw a void proposed under the four-eyes rule.
- *
- * Needs local\features (docs/FEATURES.md: onbehalf, onbehalf_dispute, onbehalf_decide). Every change is a form sent by
- * POST with the session key; a GET only shows a form or asks. The work is done by local\onbehalf\entries and the
- * review's overrides.
+ * Entries on a student's behalf: the ratings and statements entered for students from the command line, each with who
+ * entered it, when, why and the evidence.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -39,7 +33,7 @@ use mod_contribution\local\review\overrides;
 
 require(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
-// A refusal or an address that leads nowhere shows a plain page, not an error page (LK-01).
+// A refusal or an address that leads nowhere shows a plain page, not an error page.
 \mod_contribution\local\page_guard::start();
 
 $id = required_param('id', PARAM_INT);
@@ -50,7 +44,7 @@ $contribution = $DB->get_record('contribution', ['id' => $cm->instance], '*', MU
 require_login($course, false, $cm);
 $context = context_module::instance($cm->id);
 $viewer = (int)$USER->id;
-// Who reaches what: local\features (docs/FEATURES.md).
+// Who reaches what: local\features.
 features::require_feature('onbehalf', $contribution, $cm, $context, $viewer);
 
 $url = new moodle_url('/mod/contribution/onbehalf.php', ['id' => $cm->id]);

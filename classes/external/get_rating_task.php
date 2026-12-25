@@ -27,9 +27,8 @@ use mod_contribution\local\rating\task;
 use mod_contribution\local\round\round_manager;
 
 /**
- * The current user's rating task in a round (Section 18.3, mod_contribution_get_rating_task): what
- * they rate, as names within their own team and aliases across teams (D11), the method and its
- * settings, their policy, and what they have saved.
+ * The current user's rating task in a round (mod_contribution_get_rating_task): what they rate, as names within their
+ * own team and aliases across teams, the method and its settings, their policy, and what they have saved.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -67,7 +66,7 @@ class get_rating_task extends external_api {
         require_capability('mod/contribution:rate', $context);
         $contribution = $DB->get_record('contribution', ['id' => $cm->instance], '*', MUST_EXIST);
         $round = round_manager::get_round((int)$contribution->id, $roundid);
-        // As the rating page: the round open, the person with people to rate (docs/FEATURES.md).
+        // As the rating page: the round open, the person with people to rate.
         \mod_contribution\local\features::require_feature('rate', $contribution, $cm, $context, (int)$USER->id, $round);
         $task = task::for_rater($contribution, $round, $context, (int)$USER->id);
         return $task->export(submission::view($task));
@@ -90,7 +89,9 @@ class get_rating_task extends external_api {
             'settings' => new external_multiple_structure(new external_single_structure([
                 'name' => new external_value(PARAM_ALPHANUMEXT, 'Setting'),
                 'value' => new external_value(PARAM_RAW, 'Value'),
-            ]), 'The method\'s settings raters need (total, gap, steps)'),
+            ]), 'The method\'s settings raters need (total, steps, the rules on equal and level ratings, the spread)'),
+            'nearequal' => new external_value(PARAM_FLOAT, 'The highest less the lowest score of a card, in points per 100, at '
+                . 'or below which a rater is asked to confirm it, when the method\'s settings ask for that'),
             'anonymity' => new external_value(PARAM_TEXT, 'Who will see the ratings, in one sentence'),
             'justify' => new external_value(PARAM_ALPHA, 'Justification rule: none, extremes or all'),
             'justifymin' => new external_value(PARAM_INT, 'Shortest justification, in characters'),
@@ -108,6 +109,12 @@ class get_rating_task extends external_api {
                 'label' => new external_value(PARAM_TEXT, 'The team\'s name (own team) or alias'),
                 'own' => new external_value(PARAM_BOOL, 'Whether it is the rater\'s own team'),
                 'selfplacement' => new external_value(PARAM_BOOL, 'Whether the rater places themselves among their team'),
+                'leastapart' => new external_value(PARAM_INT, 'How many points apart the highest and lowest must be; 0: no rule'),
+                'gaps' => new external_multiple_structure(new external_single_structure([
+                    'people' => new external_value(PARAM_INT, 'People observed on the list'),
+                    'gap' => new external_value(PARAM_INT, 'How far apart any two must be; 0: not everyone the same'),
+                    'text' => new external_value(PARAM_TEXT, 'The rule in words'),
+                ]), 'Under "no ties": the gap that applies, by how many people are observed'),
                 'rows' => new external_multiple_structure(new external_single_structure([
                     'key' => new external_value(PARAM_ALPHANUMEXT, 'Row key'),
                     'allocationid' => new external_value(PARAM_INT, 'The pair, 0 for a team-mate shown for placement'),
@@ -122,7 +129,7 @@ class get_rating_task extends external_api {
             'reason' => new external_value(PARAM_TEXT, 'Why not, when they cannot'),
             'ratings' => new external_multiple_structure(save_ratings::rating_structure(), 'What is stored'),
             'comments' => new external_multiple_structure(save_ratings::comment_structure(), 'Texts stored'),
-            // Release 1.0.3, part B (SPEC 23.1, 23.3 to 23.6).
+            // Release 1.0.3, part B.
             'whoseeswhat' => new external_multiple_structure(
                 new external_value(PARAM_TEXT, 'One line'),
                 'Who sees what, from the round\'s settings'

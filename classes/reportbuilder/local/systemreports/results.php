@@ -24,12 +24,8 @@ use mod_contribution\local\group_access;
 use mod_contribution\reportbuilder\local\entities\result;
 
 /**
- * The Results table (Section 12.4, basic; owner's decision D21 for tables): one row per person, for the
- * activity (roundid 0) or one round, with filters, sorting, paging and, for holders of
- * mod/contribution:exportresults, download in Moodle's formats. A viewer limited to their own groups
- * sees the people of their teams only.
- *
- * Parameters: roundid (0 for the activity). Context: the activity's.
+ * The Results table (basic): one row per person, for the activity (roundid 0) or one round, with filters, sorting,
+ * paging and, for holders of mod/contribution:exportresults, download in Moodle's formats.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -77,7 +73,7 @@ class results extends system_report {
             'result:state']);
         $roundid = $this->get_parameter('roundid', 0, PARAM_INT);
         if (!$roundid && $cm) {
-            // The person's result on the review page (M4.1): the ratings received, the flags, the changes.
+            // The person's result on the review page: the ratings received, the flags, the changes.
             $this->add_base_fields("{$r}.userid");
             $this->add_action(new \core_reportbuilder\local\report\action(
                 new \moodle_url('/mod/contribution/review.php', ['id' => $cm->id, 'userid' => ':userid']),

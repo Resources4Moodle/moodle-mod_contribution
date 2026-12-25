@@ -23,9 +23,9 @@ use renderer_base;
 use templatable;
 
 /**
- * The list of a page's bulk actions (SPEC 23.11, template mod_contribution/bulk_page): the filters, the items that match
- * them with a check box each (a page of PERPAGE), "every item that matches the filters", the action with its note and
- * value, and the button that leads to the confirmation.
+ * The list of a page's bulk actions (template mod_contribution/bulk_page): the filters, the items that match them with
+ * a check box each (a page of PERPAGE), "every item that matches the filters", the action with its note and value, and
+ * the button that leads to the confirmation.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

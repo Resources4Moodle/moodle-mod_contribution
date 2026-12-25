@@ -17,7 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * A student appealed against their released result (Section 13.4).
+ * A student appealed against their released result.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

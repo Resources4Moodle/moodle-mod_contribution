@@ -16,17 +16,17 @@
 
 namespace mod_contribution\output;
 
+use mod_contribution\calc\registry as calculators;
 use mod_contribution\local\calculation\review_mark;
+use mod_contribution\local\gradebook;
+use mod_contribution\local\rating\explainer;
 use renderable;
 use renderer_base;
 use stdClass;
 use templatable;
 
 /**
- * The page "How the marks are calculated" (SPEC 23.9, RB-11b, the owner's request for faculty): the activity's settings
- * of the cross-team review mark, the six steps in plain words with why each is there, and the complete worked example
- * (review_mark::EXAMPLE) worked out by the same code that works out the grades, in a team pool and a class pool side by
- * side, with the floor off and on.
+ * The page "How the marks are calculated", the only place with formulas.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -35,14 +35,46 @@ use templatable;
 class howmarks_page implements renderable, templatable {
     /** @var stdClass The activity. */
     protected $contribution;
+    /** @var bool Whether a teacher reads it. */
+    protected $staff;
 
     /**
      * The page of an activity.
      *
      * @param stdClass $contribution The activity.
+     * @param bool $staff Whether a teacher reads it: the review mark is explained to them whatever its weight.
      */
-    public function __construct(stdClass $contribution) {
+    public function __construct(stdClass $contribution, bool $staff = false) {
         $this->contribution = $contribution;
+        $this->staff = $staff;
+    }
+
+    /**
+     * The steps from the ratings to the grade, with the activity's own limits.
+     *
+     * @return array [{number, title, text, why}]
+     */
+    protected function factor_steps(): array {
+        $c = $this->contribution;
+        $calculator = calculators::for_activity($c);
+        $formula = $calculator->get_type() === 'formula';
+        $values = [
+            4 => ['min' => format_float((float)$c->factorcapmin, 2), 'max' => format_float((float)$c->factorcapmax, 2)],
+            5 => ['share' => format_float((float)($calculator->decode($c->calcconfig ?? null)['share'] ?? 100), -1),
+                'max' => format_float(gradebook::internal_max($c), -1)],
+            6 => ['cap' => format_float((float)$c->totalpenaltycap, -1)],
+        ];
+        $steps = [];
+        for ($i = 1; $i <= 6; $i++) {
+            $steps[] = ['number' => $i, 'title' => get_string('howmarks_factor' . $i . '_title', 'mod_contribution'),
+                'text' => get_string(
+                    'howmarks_factor' . $i . ($i === 5 && $formula ? '_formula' : ''),
+                    'mod_contribution',
+                    (object)($values[$i] ?? [])
+                ),
+                'why' => get_string('howmarks_factor' . $i . '_why', 'mod_contribution')];
+        }
+        return $steps;
     }
 
     /**
@@ -52,6 +84,17 @@ class howmarks_page implements renderable, templatable {
      * @return array
      */
     public function export_for_template(renderer_base $output): array {
+        $review = $this->staff || (float)$this->contribution->reviewweight > 0;
+        return ['intro' => get_string('howmarks_start', 'mod_contribution'), 'factorsteps' => $this->factor_steps(),
+            'example4' => explainer::example($this->contribution), 'review' => $review ? $this->review_part() : null];
+    }
+
+    /**
+     * The part about the review mark.
+     *
+     * @return array {intro, settings, steps, example, people, reviewers, pools, reading}
+     */
+    protected function review_part(): array {
         $c = $this->contribution;
         $e = review_mark::EXAMPLE;
         $settings = [
@@ -102,7 +145,7 @@ class howmarks_page implements renderable, templatable {
             $pools[] = ['title' => get_string('howmarks_pool_' . $pool, 'mod_contribution'), 'rows' => $rows];
         }
         return [
-            'intro' => get_string('howmarks_intro', 'mod_contribution'),
+            'intro' => get_string('howmarks_reviewintro', 'mod_contribution'),
             'settings' => $settings,
             'steps' => $steps,
             'example' => get_string('howmarks_example', 'mod_contribution', (object)['weight' => format_float($e['weight'], -1),

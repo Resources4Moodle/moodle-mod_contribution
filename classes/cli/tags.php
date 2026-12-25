@@ -23,12 +23,9 @@ use mod_contribution\outcome_evidence;
 use stdClass;
 
 /**
- * Outcome tags from the command line (cli/tags.php, M4.1; owner's decisions CS1 to CS7): a round's tags with
- * the curriculum the course follows, the entries it offers, setting one item's tags (the round's, or a
- * criterion's) with their shares, showing the outcomes to students, moving outdated tags to the current
- * curriculum, and the activity's evidence as reporting plugins read it. The user named by --asuser needs
- * what the page tags.php needs (local\features: the permission to manage rounds); the evidence needs the
- * permission to export the results, and a teacher limited to their own groups gets their teams' people only.
+ * Outcome tags from the command line (cli/tags.php): a round's tags with the curriculum the course follows, the entries
+ * it offers, setting one item's tags (the round's, or a criterion's) with their shares, showing the outcomes to
+ * students, moving outdated tags to the current curriculum, and the activity's evidence as reporting plugins read it.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -61,7 +58,7 @@ class tags extends command {
     }
 
     /**
-     * The capabilities the operator must hold for an action (SPEC 21.3): those the action asks of --asuser.
+     * The capabilities the operator must hold for an action: those the action asks of --asuser.
      *
      * @param string $action The action.
      * @return string[]
@@ -117,8 +114,8 @@ class tags extends command {
     }
 
     /**
-     * Reads --tags: entry keys separated by commas, each followed by "=" and its share in percent, or alone
-     * for an equal split of what is left (CS4). Empty: no tags.
+     * Reads --tags: entry keys separated by commas, each followed by "=" and its share in percent, or alone for an
+     * equal split of what is left.
      *
      * @param string $value The option.
      * @return array entrykey => share or null
@@ -139,8 +136,8 @@ class tags extends command {
     }
 
     /**
-     * A round's tags: the curriculum the course follows, whether the tags are locked and shown to students,
-     * and per item (the round, and each criterion of a round ranked per criterion) its tags, own or inherited.
+     * A round's tags: the curriculum the course follows, whether the tags are locked and shown to students, and per
+     * item (the round, and each criterion of a round ranked per criterion) its tags, own or inherited.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.
@@ -177,7 +174,7 @@ class tags extends command {
     }
 
     /**
-     * The entries the course's curriculum offers, by level, course outcomes first (CS2).
+     * The entries the course's curriculum offers, by level, course outcomes first.
      *
      * @param stdClass $contribution The activity.
      * @return array
@@ -202,7 +199,7 @@ class tags extends command {
     }
 
     /**
-     * The activity's evidence (outcome_evidence::for_activity()), limited to the people of some groups.
+     * The activity's evidence (outcome_evidence:for_activity()), limited to the people of some groups.
      *
      * @param int $cmid The course module.
      * @param int[]|null $allowed The caller's groups when limited to them, or null.

@@ -23,11 +23,8 @@ use moodle_url;
 use stdClass;
 
 /**
- * The notices of appeals (message provider "appeal", Section 15.4): a new appeal to the teachers who decide it (in the
- * student's groups), and the decision with its response to the student. Each links to the appeals page and goes only
- * to people whose link opens (DECISIONS M5.1-18): the teachers who may decide the appeal (class access), the student
- * while they reach their appeals. A notice to the teachers names the student and the activity, never the appeal's
- * text or file, which stay on the page.
+ * The notices of appeals (message provider "appeal"): a new appeal to the teachers who decide it (in the student's
+ * groups), and the decision with its response to the student.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -38,8 +35,8 @@ class notices {
     const PROVIDER = 'appeal';
 
     /**
-     * Tells the teachers who decide a new appeal: enrolled (active) holders of mod/contribution:approveoverride who
-     * may decide it now (in the student's groups when limited to theirs).
+     * Tells the teachers who decide a new appeal: enrolled (active) holders of mod/contribution:approveoverride who may
+     * decide it now (in the student's groups when limited to theirs).
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $appeal The appeal.
@@ -81,7 +78,7 @@ class notices {
             return false;
         }
         [$context, $cm] = self::where($contribution);
-        // Only someone whose link opens: their appeals on the appeals page (audit item #42).
+        // Only someone whose link opens: their appeals on the appeals page.
         if (access::page_refusal($contribution, $cm, $context, (int)$user->id) !== null) {
             return false;
         }
@@ -93,8 +90,7 @@ class notices {
 
     /**
      * Tells the student that the change their upheld appeal started was not made: the proposal was rejected or
-     * withdrawn (Section 13.3; the review's finding 2), so their result stays as it was. Nothing when the proposal is
-     * not an appeal's, or the student no longer reaches their appeals.
+     * withdrawn (the review's finding 2), so their result stays as it was.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $proposal The proposal, rejected or withdrawn.
@@ -141,7 +137,7 @@ class notices {
 
     /**
      * Sends one "appeal" notification, from the site's no-reply address, its text escaped in the HTML version, written
-     * in the recipient's language (QA-03); the teacher's response is sent as written.
+     * in the recipient's language; the teacher's response is sent as written.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $user The recipient.

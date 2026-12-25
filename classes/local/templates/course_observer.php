@@ -17,9 +17,8 @@
 namespace mod_contribution\local\templates;
 
 /**
- * A deleted course's templates go with it (QA-16): a course's templates live in the course's context, which nothing
- * lists once the course is deleted, and whose author the privacy provider can no longer find. The site's templates
- * (the system context) are never touched.
+ * A deleted course's templates go with it: a course's templates live in the course's context, which nothing lists once
+ * the course is deleted, and whose author the privacy provider can no longer find.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

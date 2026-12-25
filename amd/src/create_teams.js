@@ -14,8 +14,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * The "Create teams..." button of the activity form: makes groups and a grouping in a dialogue and
- * selects the new grouping as the team grouping.
+ * The "Create teams..." button of the activity form: makes groups and a grouping in a dialogue and selects the new
+ * grouping as the team grouping.
  *
  * @module     mod_contribution/create_teams
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -28,8 +28,7 @@ import {add as addToast} from 'core/toast';
 import {getString} from 'core/str';
 
 /**
- * Adds the new grouping to the team grouping menu and selects it. When lines of a list were skipped,
- * the message lists every one with its reason and stays on the page; otherwise a toast says what was made.
+ * Adds the new grouping to the team grouping menu and selects it.
  *
  * @param {Object} result The dialogue's result: groupingid, groupingname, message, skipped.
  */

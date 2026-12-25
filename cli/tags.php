@@ -15,11 +15,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Command line: the outcome tags of a round (show them, the entries offered, set an item's tags, show the
- * outcomes to students, move outdated tags) and the activity's evidence. Run with --help for the actions and
- * options.
- *
- * The work is done by \mod_contribution\cli\tags; this script only reads the arguments.
+ * Command line: the outcome tags of a round (show them, the entries offered, set an item's tags, show the outcomes to
+ * students, move outdated tags) and the activity's evidence.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

@@ -23,16 +23,17 @@ use core\output\templatable;
 use mod_contribution\local\integrity\decisions;
 use mod_contribution\local\integrity\flag_store;
 use mod_contribution\local\rating\evidence;
+use mod_contribution\local\review\itemised;
 use mod_contribution\local\review\overrides;
 use mod_contribution\local\round\round_manager;
 use moodle_url;
 use stdClass;
 
 /**
- * The decisions for one team (SPEC 23.9, the owner's F), rendered with mod_contribution/team_decision_page: the team's
- * members with their factors, grades, how often each was named in the nominations and whether they gave flat shares,
- * then one form: the factors from the other teams' reviews, less weight for the flat raters, or a teacher mark for each
- * member, with a note; and the team chooser that leads to it.
+ * The decisions for one team, rendered with mod_contribution/team_decision_page: the team's members with their factors,
+ * grades, how often each was named in the nominations and whether they gave flat shares, then one form: the factors
+ * from the other teams' reviews, less weight for the flat raters, or a teacher mark for each member, with a note; and
+ * the team chooser that leads to it.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -72,14 +73,19 @@ class team_decision_page implements renderable, templatable {
      *
      * @param renderer_base $output The renderer.
      * @return array {cmid, groupid, sesskey, actionurl, team, members: [{userid, name, factor, grade, most, next, flat,
-     *     markid}], rathernot: {most, next}, kinds: [{value, label, id, checked}], canchange, maxgrade}
+     *     markid}], rathernot: {most, next}, kinds: [{value, label, id, checked}], weighs, hidden: [{text}], canchange,
+     *     maxgrade}
      */
     public function export_for_template(renderer_base $output): array {
         global $USER;
         $members = decisions::team_members($this->contribution, $this->groupid);
         $names = flag_store::user_names($members);
-        $flat = array_flip(decisions::flat_raters($this->contribution, $this->groupid));
-        $rounds = array_keys(round_manager::get_rounds((int)$this->contribution->id));
+        $flat = array_flip(decisions::flat_raters($this->contribution, $this->groupid, true));
+        // Not the nominations of a round hidden from the teachers too: in a small team the counts tell who named whom.
+        $rounds = array_keys(array_filter(
+            round_manager::get_rounds((int)$this->contribution->id),
+            fn($round) => !itemised::guards($round)
+        ));
         $counts = evidence::counts($rounds, $members);
         $rows = [];
         foreach ($members as $userid) {
@@ -90,8 +96,15 @@ class team_decision_page implements renderable, templatable {
                 'most' => (int)($counts[$userid]->most ?? 0), 'next' => (int)($counts[$userid]->next ?? 0),
                 'flat' => isset($flat[$userid]), 'markid' => 'mod_contribution-teammark-' . $userid];
         }
+        // The ratings of a round hidden from the teachers too are not weighed: said by name, and not offered when the
+        // team has no other round.
+        $hidden = decisions::team_rounds($this->contribution, $this->groupid, true);
+        $weighs = !$hidden || decisions::team_rounds($this->contribution, $this->groupid);
         $kinds = [];
         foreach (decisions::TEAM_KINDS as $i => $kind) {
+            if ($kind === decisions::TEAM_WEIGHT && !$weighs) {
+                continue;
+            }
             $kinds[] = ['value' => $kind, 'label' => get_string('decision_kind_' . $kind, 'mod_contribution'),
                 'id' => 'mod_contribution-teamkind-' . $kind, 'checked' => $i === 0];
         }
@@ -102,9 +115,15 @@ class team_decision_page implements renderable, templatable {
             'actionurl' => (new moodle_url('/mod/contribution/review.php'))->out(false),
             'team' => format_string((string)groups_get_group_name($this->groupid), true, ['context' => $this->context]),
             'members' => $rows,
-            // The answers "I would rather not say", counted (SPEC 23.4, G2-17).
+            // The answers "I would rather not say", counted.
             'rathernot' => (array)evidence::abstentions($rounds, $this->groupid),
             'kinds' => $kinds,
+            'weighs' => (bool)$weighs,
+            'hidden' => array_map(fn($round) => ['text' => get_string('teamdecision_hidden', 'mod_contribution', format_string(
+                $round->name,
+                true,
+                ['context' => $this->context, 'escape' => false]
+            ))], $hidden),
             'canchange' => decisions::can_change($this->context, (int)$USER->id),
             'maxgrade' => format_float(\mod_contribution\local\gradebook::internal_max($this->contribution), -1, false),
         ];

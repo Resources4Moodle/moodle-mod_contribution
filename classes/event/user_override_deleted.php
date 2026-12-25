@@ -17,7 +17,7 @@
 namespace mod_contribution\event;
 
 /**
- * A teacher deleted a student override of a round's dates (SPEC 22.8), as quiz's user_override_deleted.
+ * A teacher deleted a student override of a round's dates, as quiz's user_override_deleted.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

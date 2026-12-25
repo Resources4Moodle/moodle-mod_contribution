@@ -19,8 +19,7 @@ namespace mod_contribution\local\curriculum;
 use stdClass;
 
 /**
- * No curriculum plugin: no terms. The activity works exactly as without tags; tags made before keep their
- * stored labels and their evidence (docs/ARCHITECTURE-curriculumstore.md, principle 1).
+ * No curriculum plugin: no terms.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

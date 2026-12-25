@@ -19,23 +19,9 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    The Appeals tab of the review queue (Sections 13.4 and 13.5): the appeals waiting, the oldest first, with the
-    teacher's actions (take into review, uphold, reject) where they may decide; then the decided appeals with the
-    response and the change an upheld appeal made. Statuses are badges with their words.
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * none
-
-    Context variables required for this template:
-    * waiting, haswaiting - id, name, reviewurl (or null), team, sent, status, statuskey, badgeclass, texthtml,
-      file ({name, url} or null), responsehtml, hasresponse, decidedon, by, change, takeurl, upholdurl, rejecturl
-      (each a URL or null), hasactions: the appeals waiting (the html escaped).
-    * decided, hasdecided - the same, for the decided appeals (no actions).
-    * count, countlabel - How many appeals wait, as a number and in words.
-    * sesskey - The session key, for the form that takes an appeal into review.
+    The Appeals tab of the review queue: the appeals waiting, the oldest first, with the teacher's actions (take into
+    review, uphold, reject) where they may decide; then the decided appeals with the response and the change an upheld
+    appeal made. Statuses are badges with their words.
 
     Example context (json):
     {

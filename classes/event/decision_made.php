@@ -20,9 +20,8 @@ use context_module;
 use stdClass;
 
 /**
- * A teacher made a decision on a cluster of flags, a selection or a team, or undid one (SPEC 23.8, 23.9): one event for
- * the decision, besides the events of each change it made. "other" holds its kind, its team, how many members and flags
- * it named, how many changes it made, proposed or had refused, and whether it was undone.
+ * A teacher made a decision on a cluster of flags, a selection or a team, or undid one: one event for the decision,
+ * besides the events of each change it made.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

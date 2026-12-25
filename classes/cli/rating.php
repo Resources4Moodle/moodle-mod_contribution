@@ -23,17 +23,10 @@ use mod_contribution\local\rating\task;
 use mod_contribution\local\refused;
 
 /**
- * Rating on a student's behalf from the command line (cli/rating.php, SPEC 21): the operator (--operator, who holds
+ * Rating on a student's behalf from the command line (cli/rating.php): the operator (--operator, who holds
  * mod/contribution:enteronbehalf) shows the task of the student named by --asuser, or submits ratings for them, through
  * the same classes and checks as the rating page, while the site allows entries on a student's behalf (setting
- * onbehalfenabled). A submission needs --reason and, unless the site makes it optional, --evidence (a file on the
- * server); it is recorded with who, why and the evidence (local\onbehalf\entries), counts at once and the student is
- * told. A draft is refused: an entry made for a student is submitted, and a draft is the student's own. A student's own
- * draft or submission is never overwritten.
- *
- * Values come as --order (the people's labels, most first, for the ordered methods) or as --ratings, a
- * JSON list of {allocationid, criterionid, value, notobserved} as the web service takes them; texts as
- * --comments, a JSON list of {allocationid, justification, feedback: {prompt: text}}.
+ * onbehalfenabled).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -63,7 +56,7 @@ class rating extends command {
     }
 
     /**
-     * Every action acts as the student named by --asuser: an entry on their behalf (SPEC 21.1).
+     * Every action acts as the student named by --asuser: an entry on their behalf.
      *
      * @return bool
      */
@@ -72,7 +65,7 @@ class rating extends command {
     }
 
     /**
-     * The operator holds mod/contribution:enteronbehalf (SPEC 21.2).
+     * The operator holds mod/contribution:enteronbehalf.
      *
      * @param string $action The action.
      * @return string[]
@@ -100,12 +93,19 @@ class rating extends command {
         if ($action === 'task') {
             // Showing writes nothing: not even the first view the rating page records.
             $stored = submission::get((int)$round->id, $studentid);
-            $out = $task->export($stored);
             $row = $stored ? entries::for_entry(entries::RATING, (int)$stored->id) : null;
+            // What the student themselves gave is not shown to staff where raters are hidden from the teachers too.
+            $own = $stored && (!$row || entries::changed($row))
+                && \mod_contribution\local\review\itemised::guards($round);
+            $out = $task->export($stored);
+            if ($own) {
+                $out = array_intersect_key($out, array_flip(['status', 'timesubmitted', 'canedit', 'reason']))
+                    + $task->export(null);
+            }
             $out['onbehalf'] = $row ? entries::mark_text($row, false) : '';
             return $out;
         }
-        // Everything the entry needs, before anything is written (SPEC 21.5).
+        // Everything the entry needs, before anything is written.
         $reason = entries::check_reason((string)$options['reason']);
         $this->runreason = $reason;
         $evidence = entries::check_evidence($options['evidence'] ?? null, $context);
@@ -126,7 +126,7 @@ class rating extends command {
         }
         [, , $comments] = form_data::from_rows($task, [], self::json_option($options, 'comments'));
         $texts = $comments + $texts;
-        // The evidence answers, nominations, reasons and confirmations (SPEC 23.3 to 23.5), as the web service takes them:
+        // The evidence answers, nominations, reasons and confirmations, as the web service takes them:
         // --extras='{"answers": [...], "nominations": [...], "reasons": [...], "flatreasons": [...]}'.
         $extras = null;
         if (($options['extras'] ?? null) !== null) {

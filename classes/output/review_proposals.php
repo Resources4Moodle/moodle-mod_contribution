@@ -27,12 +27,10 @@ use moodle_url;
 use stdClass;
 
 /**
- * The changes proposed and waiting (Sections 13.3 and 13.5: the review queue's Overrides tab with its count), rendered
- * with the mod_contribution/review_proposals template: the oldest first, among the people whose results the teacher
- * sees, each with the person (linked to their review page, where it is approved, rejected or withdrawn), their team,
- * the change with its before and after, the result now, the reason, who proposed it and when, and a note when the result
- * has changed since, so it can no longer be approved as it stands. At most LIMIT are listed (SPEC 18.6), with the number
- * left out.
+ * The changes proposed and waiting, rendered with the mod_contribution/review_proposals template: the oldest first,
+ * among the people whose results the teacher sees, each with the person (linked to their review page, where it is
+ * approved, rejected or withdrawn), their team, the change with its before and after, the result now, the reason, who
+ * proposed it and when, and a note when the result has changed since, so it can no longer be approved as it stands.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -96,7 +94,9 @@ class review_proposals implements renderable, templatable {
                     'userid' => $row->userid]))->out(false),
                 'team' => $group ? format_string($group->name, true, ['context' => $this->context])
                     : get_string('noteam', 'mod_contribution'),
-                'what' => overrides::describe($row, $this->contribution, $this->context, true),
+                'what' => overrides::describe($row, $this->contribution, $this->context, true)
+                    . (overrides::tells_a_rating($this->contribution, (string)$row->target, (int)$row->roundid)
+                        ? '. ' . get_string('review_proposal_onerater', 'mod_contribution') : ''),
                 'now' => get_string('review_proposal_now', 'mod_contribution', (object)[
                     'factor' => result::number($row->nowfactor), 'grade' => $entity->grade($row->nowgrade)]),
                 'reason' => (string)$row->reason,

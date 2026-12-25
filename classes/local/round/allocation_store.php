@@ -24,17 +24,12 @@ use mod_contribution\local\rating\alias_manager;
 use mod_contribution\local\rules\allocation;
 use mod_contribution\local\rules\allocator;
 use mod_contribution\local\rules\membership;
-use mod_contribution\local\rules\seeded_random;
 use moodle_exception;
 use stdClass;
 
 /**
- * The stored allocation of an open round: saving it with aliases and display order, reading it back,
- * and the teacher's single-pair edits (Sections 7.2 and 7.4).
- *
- * Edits are possible once the round is open: add a pair, remove a pair that has no rating yet, or
- * move a rater to another team (their pairs are made again from the rules). Every edit marks the
- * pairs it adds as manual and is logged (event allocation_edited).
+ * The stored allocation of an open round: saving it with aliases and display order, reading it back, and the teacher's
+ * single-pair edits.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -45,7 +40,7 @@ class allocation_store {
     const SOURCE_GENERATED = 'generated';
     /** @var string Pair added or changed by a teacher. */
     const SOURCE_MANUAL = 'manual';
-    /** @var string Pair added by "Add backup raters" (Section 9.5). */
+    /** @var string Pair added by "Add backup raters". */
     const SOURCE_BACKUP = 'backup';
 
     /** @var string|null The failure a unit test asks the next change of pairs to raise, or null. */
@@ -83,9 +78,8 @@ class allocation_store {
     }
 
     /**
-     * Adds the pairs of backup raters to an open round (Section 9.5, participation\backup_raters): each pair
-     * gets the person's alias in the round and goes last in its rater's order; the raters take part as
-     * raters in the snapshot. The caller checks the pairs (teams, mutual grading) and holds the activity's lock.
+     * Adds the pairs of backup raters to an open round (participation\backup_raters): each pair gets the person's alias
+     * in the round and goes last in its rater's order; the raters take part as raters in the snapshot.
      *
      * @param stdClass $round The round (open).
      * @param array $pairs Items [raterid, rateeid, groupid (of the person rated)].
@@ -126,8 +120,8 @@ class allocation_store {
     }
 
     /**
-     * Saves an allocation for a round that is opening: aliases per person rated, team aliases, and a
-     * display order shuffled per rater (Section 7.2, steps 5 to 7).
+     * Saves an allocation for a round that is opening: aliases per person rated, team aliases, and a display order
+     * shuffled per rater (steps 5 to 7).
      *
      * @param stdClass $round The round.
      * @param allocation $allocation The pairs.
@@ -146,12 +140,15 @@ class allocation_store {
                 $teamids[$pair->groupid] = $pair->groupid;
             }
         }
-        $aliases = alias_manager::assign((int)$round->id, (string)$round->aliasstyle, $rateeids, self::previous_aliases($round));
-        $teamaliases = alias_manager::assign_teams((int)$round->id, array_filter($teamids));
+        $salt = salt::of($round);
+        $previous = self::previous_aliases($round);
+        $aliases = alias_manager::assign((int)$round->id, (string)$round->aliasstyle, $rateeids, $previous, $salt);
+        $teamaliases = alias_manager::assign_teams((int)$round->id, array_filter($teamids), $salt);
 
         $records = [];
         foreach ($pairs as $raterid => $ratees) {
-            $order = (new seeded_random((int)$round->id * 31 + $raterid))->shuffle(array_keys($ratees));
+            $random = salt::random($round, 'order:' . $raterid, (int)$round->id * 31 + $raterid);
+            $order = $random->shuffle(array_keys($ratees));
             foreach ($order as $position => $rateeid) {
                 $pair = $ratees[$rateeid];
                 $records[] = [
@@ -222,8 +219,7 @@ class allocation_store {
     }
 
     /**
-     * Some of an open round's stored pairs as an allocation: those of some raters, or all of them, with
-     * one query (Section 18.6).
+     * Some of an open round's stored pairs as an allocation: those of some raters, or all of them, with one query.
      *
      * @param stdClass $round The round.
      * @param membership $membership The snapshot's membership.
@@ -276,12 +272,12 @@ class allocation_store {
     }
 
     /**
-     * The summary of an open round's pairs (Section 7.4) worked out with three queries, so a round of
-     * thousands of people does not load every pair: totals, people rated per rater, raters per person.
+     * The summary of an open round's pairs worked out with three queries, so a round of thousands of people does not
+     * load every pair: totals, people rated per rater, raters per person.
      *
      * @param stdClass $round The round.
      * @param membership $membership The snapshot's membership (people with no rater count as 0).
-     * @return stdClass As allocation::summary().
+     * @return stdClass As allocation:summary().
      */
     public static function summary(stdClass $round, membership $membership): stdClass {
         global $DB;
@@ -309,8 +305,8 @@ class allocation_store {
     }
 
     /**
-     * The allocation of a round as it stands: a preview against the course's groups before it opens,
-     * the stored pairs with the snapshot's membership after.
+     * The allocation of a round as it stands: a preview against the course's groups before it opens, the stored pairs
+     * with the snapshot's membership after.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.
@@ -331,8 +327,8 @@ class allocation_store {
     }
 
     /**
-     * The people and teams a caller may choose from when editing single pairs: the people taking part
-     * in the round (as frozen) and the round's teams, limited to the caller's groups when they are.
+     * The people and teams a caller may choose from when editing single pairs: the people taking part in the round (as
+     * frozen) and the round's teams, limited to the caller's groups when they are.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round (open or closed).
@@ -378,8 +374,7 @@ class allocation_store {
     }
 
     /**
-     * Adds one pair to an open round. When asked (the teacher's choice, or else the round's setting), the
-     * rater is told they have a new person to rate, once the pair is saved (D23).
+     * Adds one pair to an open round.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.
@@ -416,7 +411,7 @@ class allocation_store {
         if ($DB->record_exists('contribution_allocation', $key)) {
             throw new refused('err_pair_exists');
         }
-        // Without mutual grading (D24), a pair may not make two teams rate each other both ways.
+        // Without mutual grading, a pair may not make two teams rate each other both ways.
         $from = (int)$rater->groupid;
         $to = (int)$ratee->groupid;
         if (!(int)($round->allowmutual ?? 1) && $from && $to && $from !== $to) {
@@ -477,7 +472,7 @@ class allocation_store {
         if ($DB->record_exists('contribution_rating', ['allocationid' => $pair->id])) {
             throw new refused('err_pair_rated');
         }
-        // Evidence answers a draft gave about the person before any points (SPEC 23.3) go with the pair.
+        // Evidence answers a draft gave about the person before any points go with the pair.
         $DB->delete_records('contribution_answer', ['allocationid' => $pair->id]);
         $DB->delete_records('contribution_allocation', ['id' => $pair->id]);
         allocation_edited::create_from_round($round, $context, [
@@ -486,10 +481,8 @@ class allocation_store {
     }
 
     /**
-     * Moves a person to another team of an open round: the snapshot changes, their pairs without a
-     * rating are removed, and their pairs are made again from the rules. When asked (the teacher's
-     * choice, or else the round's setting), every rater who gains people to rate is told, once the
-     * change is saved (D23).
+     * Moves a person to another team of an open round: the snapshot changes, their pairs without a rating are removed,
+     * and their pairs are made again from the rules.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.
@@ -541,7 +534,7 @@ class allocation_store {
                 $DB->update_record('contribution_snapshot', (object)['id' => $row->id, 'groupid' => $groupid, 'islead' => 0,
                     'teamorder' => snapshot::team_position($round, $groupid), 'source' => snapshot::SOURCE_MANUAL]);
                 $added = self::regenerate_for($contribution, $round, $context, [$userid], self::SOURCE_MANUAL, $gains);
-                // Without mutual grading (D24), the move may not make two teams rate each other both ways.
+                // Without mutual grading, the move may not make two teams rate each other both ways.
                 $new = $guard ? array_diff_key(self::mutual_team_pairs($round), $before) : [];
                 if ($new) {
                     [$a, $b] = reset($new);
@@ -561,8 +554,8 @@ class allocation_store {
     }
 
     /**
-     * The pairs of teams that rate each other both ways in an open round's stored pairs (D24): the
-     * rater's team in the snapshot, the team stored with the person rated.
+     * The pairs of teams that rate each other both ways in an open round's stored pairs: the rater's team in the
+     * snapshot, the team stored with the person rated.
      *
      * @param stdClass $round The round.
      * @return array "a:b" (a < b) => [a, b]
@@ -607,15 +600,15 @@ class allocation_store {
     }
 
     /**
-     * Makes the pairs of some people again from the rules, against the snapshot: their pairs without
-     * a rating are removed first. Late joiners are rated but do not rate (Section 6.3).
+     * Makes the pairs of some people again from the rules, against the snapshot: their pairs without a rating are
+     * removed first.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.
      * @param context_module $context The activity's context.
      * @param int[] $userids The people.
      * @param string $source How to mark the new pairs.
-     * @param array|null $gains Set to raterid => how many people they rate now and did not before (D23).
+     * @param array|null $gains Set to raterid => how many people they rate now and did not before.
      * @return int The number of pairs added.
      */
     public static function regenerate_for(
@@ -698,7 +691,7 @@ class allocation_store {
         }
         [$in1, $p1] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'ra');
         [$in2, $p2] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 're');
-        // Evidence answers about the pairs that go (a draft's, before any points; SPEC 23.3) go with them.
+        // Evidence answers about the pairs that go (a draft's, before any points) go with them.
         $DB->delete_records_select(
             'contribution_answer',
             "allocationid IN (SELECT a.id FROM {contribution_allocation} a
@@ -715,8 +708,8 @@ class allocation_store {
     }
 
     /**
-     * Inserts pairs into a round's stored allocation, reusing each person's alias in the round or
-     * giving the next free one, and placing each pair last in its rater's order.
+     * Inserts pairs into a round's stored allocation, reusing each person's alias in the round or giving the next free
+     * one, and placing each pair last in its rater's order.
      *
      * @param stdClass $round The round.
      * @param array $pairs Items [raterid, rateeid, groupid, optional].
@@ -744,7 +737,8 @@ class allocation_store {
         $used = array_flip($aliases);
         $pool = alias_manager::generate((string)$round->aliasstyle, count($aliases) + count($pairs) + 1);
         $usedteams = array_flip($teamaliases);
-        $teampool = array_values(alias_manager::assign_teams((int)$round->id, range(1, count($teamaliases) + count($pairs) + 1)));
+        $spare = range(1, count($teamaliases) + count($pairs) + 1);
+        $teampool = array_values(alias_manager::assign_teams((int)$round->id, $spare, salt::of($round)));
         foreach ($pairs as [$raterid, $rateeid, $groupid, $optional]) {
             if (!isset($aliases[$rateeid])) {
                 foreach ($pool as $candidate) {

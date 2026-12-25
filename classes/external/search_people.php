@@ -27,9 +27,7 @@ use mod_contribution\local\round\round_manager;
 use mod_contribution\local\search;
 
 /**
- * Finds people of an open or closed round by full name, for the type-to-search boxes of the pair form
- * (owner's decision D22). Needs mod/contribution:managerounds; a teacher limited to their own groups
- * finds only the people of those groups.
+ * Finds people of an open or closed round by full name, for the type-to-search boxes of the pair form.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -68,7 +66,7 @@ class search_people extends external_api {
         self::validate_context($context);
         $contribution = $DB->get_record('contribution', ['id' => $cm->instance], '*', MUST_EXIST);
         $round = round_manager::get_round((int)$contribution->id, $roundid);
-        // The pair form (managerounds) and the excusals page's grant form (M5) search the round's people.
+        // The pair form (managerounds) and the excusals page's grant form search the round's people.
         if (!has_capability('mod/contribution:managerounds', $context)) {
             if (!has_capability('mod/contribution:manageexcusals', $context)) {
                 require_capability('mod/contribution:managerounds', $context);

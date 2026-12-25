@@ -23,11 +23,8 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * A student appeals against their released result (Section 13.4): what they ask the teachers to look at again, and
- * why, with one optional file that supports it. The appeal goes to the teachers who decide it.
- *
- * Custom data: cmid, summary (lines {label, html} shown first: the result as it stands and until when the student may
- * appeal; the html escaped by the caller).
+ * A student appeals against their released result: what they ask the teachers to look at again, and why, with one
+ * optional file that supports it.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

@@ -25,13 +25,8 @@ use mod_contribution\local\rules\membership;
 use stdClass;
 
 /**
- * The membership snapshot of a round (Section 6.3): taken when the round opens, compared with the
- * course's groups afterwards, and the teacher's three answers to changes.
- *
- * - Re-allocate affected users: newcomers join as late joiners (rated, not raters), people who left
- *   are withdrawn, people who moved change team; their pairs are made again from the rules.
- * - Keep snapshot: the changes are acknowledged and the banner goes until something else changes.
- * - Exclude user from round: the person neither rates nor is rated in this round.
+ * The membership snapshot of a round: taken when the round opens, compared with the course's groups afterwards, and the
+ * teacher's three answers to changes.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -56,13 +51,12 @@ class snapshot {
 
     /** @var string The person's team comes from the course's groups. */
     const SOURCE_GROUPS = 'groups';
-    /** @var string A teacher moved the person to this team by hand (finding C14). */
+    /** @var string A teacher moved the person to this team by hand. */
     const SOURCE_MANUAL = 'manual';
 
     /**
-     * Whether a person belongs to a round, so that a page about the round may name them (audit A1-03): they have a row in
-     * its snapshot in any state (taking part, withdrawn, late joiner or excluded), or are a participant of its teams now.
-     * A user id from a link that names nobody of the round is refused before the person's name is shown.
+     * Whether a person belongs to a round, so that a page about the round may name them: they have a row in its
+     * snapshot in any state (taking part, withdrawn, late joiner or excluded), or are a participant of its teams now.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.
@@ -94,7 +88,7 @@ class snapshot {
         global $DB;
         $DB->delete_records('contribution_snapshot', ['roundid' => $round->id]);
         $raters = array_flip($allocation->get_raters());
-        // The team order is frozen with the snapshot, so renaming a team later changes no pair (C9).
+        // The team order is frozen with the snapshot, so renaming a team later changes no pair.
         $teamorder = array_flip(array_keys($membership->get_teams()));
         $records = [];
         foreach ($membership->get_participants() as $userid => $participant) {
@@ -127,10 +121,6 @@ class snapshot {
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round (open or later).
      * @param context_module $context The activity's context.
-     * Only an open round has changes to answer (review pass 2, W6). Without teams (no team grouping, or
-     * one that was deleted or emptied) there is nothing to compare with: no change is reported, so
-     * nobody is withdrawn by mistake (W3).
-     *
      * @return stdClass[] Items {userid, kind (joined, left, moved), fromgroup, togroup}, by user id.
      */
     public static function changes(stdClass $contribution, stdClass $round, context_module $context): array {
@@ -159,7 +149,7 @@ class snapshot {
                 self::is_in_round($row) && (int)$row->groupid !== $participant->groupid
                 && $row->source !== self::SOURCE_MANUAL
             ) {
-                // A person a teacher moved by hand keeps that team: not a change to answer (finding C14).
+                // A person a teacher moved by hand keeps that team: not a change to answer.
                 $changes[$userid] = (object)['userid' => $userid, 'kind' => self::MOVED, 'fromgroup' => (int)$row->groupid,
                     'togroup' => $participant->groupid];
             }
@@ -215,8 +205,7 @@ class snapshot {
     }
 
     /**
-     * Keeps the snapshot as it is: the current changes are acknowledged. It acts on every team, so a
-     * caller limited to some groups is refused.
+     * Keeps the snapshot as it is: the current changes are acknowledged.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round; snapshotack is updated in place too.
@@ -237,8 +226,7 @@ class snapshot {
     }
 
     /**
-     * The teacher's three answers to membership changes are possible only while a round is open
-     * (SPEC Section 6.3: changes "during an open round"; docs/DECISIONS.md, R1-11).
+     * The teacher's three answers to membership changes are possible only while a round is open.
      *
      * @param stdClass $round The round.
      * @return void
@@ -251,8 +239,8 @@ class snapshot {
     }
 
     /**
-     * The position of a team in a round's frozen team order: the one already stored for it, or after
-     * the last team for a team new to the round.
+     * The position of a team in a round's frozen team order: the one already stored for it, or after the last team for
+     * a team new to the round.
      *
      * @param stdClass $round The round.
      * @param int $groupid The team.
@@ -276,14 +264,8 @@ class snapshot {
     }
 
     /**
-     * Applies the membership changes to the snapshot and makes the affected people's pairs again,
-     * under the activity's lock (finding C8). The round and its changes are read again inside the
-     * lock, so a second request answers what is left, not what it saw. It acts on every team, so a
-     * caller limited to some groups is refused; a round without teams is refused too, so nobody is
-     * withdrawn because the grouping went away (review pass 2, W3).
-     *
-     * When asked (the teacher's choice, or else the round's setting), every rater who gains people to
-     * rate is told, once the change is saved (D23).
+     * Applies the membership changes to the snapshot and makes the affected people's pairs again, under the activity's
+     * lock.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.
@@ -292,7 +274,8 @@ class snapshot {
      * @param bool|null $notify Whether to tell the raters who gain pairs; null for the round's setting.
      * @param int|null $notified Set to how many raters were told.
      * @return int The number of pairs added.
-     * @throws refused When the round is not open or has no teams, the caller is limited, or another change holds the lock.
+     * @throws refused When the round is not open or has no teams, the caller is limited, or another change holds the
+     *     lock.
      */
     public static function reallocate(
         stdClass $contribution,
@@ -383,11 +366,8 @@ class snapshot {
     }
 
     /**
-     * Excludes a person from an open round: they neither rate nor are rated, and their pairs without
-     * a rating are removed. Only someone in the round can be excluded: a person in its snapshot
-     * (taking part or a late joiner) or a participant who joined a team since it opened (finding C7).
-     * A caller limited to some groups may exclude only people of those groups. Runs under the
-     * activity's lock, reading the round again.
+     * Excludes a person from an open round: they neither rate nor are rated, and their pairs without a rating are
+     * removed.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.

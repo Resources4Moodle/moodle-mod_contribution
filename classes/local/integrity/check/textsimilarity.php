@@ -22,15 +22,8 @@ use mod_contribution\local\integrity\stats;
 use stdClass;
 
 /**
- * Shared or copied justifications (Section 11, "text_similarity"): two raters' justifications about the same person
- * whose character trigrams have a Jaccard similarity of the site's threshold or more (default 0.8), as the quality
- * check measures it. Justifications shorter than MINLENGTH characters are not compared: short words of praise are
- * alike by nature. A warning for each such pair.
- *
- * Each text is split into trigrams once, and the pairs are found by prefix filtering (stats::similar_pairs()), so a
- * person rated by hundreds in a round rated across teams does not cost every pair (integrity-flags-5). The flag is
- * filed under the raters' own team, whose teachers look after them (integrity-flags-2): within a team that is the team;
- * across teams, raters of two different teams give one flag in each team.
+ * Shared or copied justifications ("text_similarity"): two raters' justifications about the same person whose character
+ * trigrams have a Jaccard similarity of the site's threshold or more (default 0.8), as the quality check measures it.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

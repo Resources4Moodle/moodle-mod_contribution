@@ -19,24 +19,9 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    The page of extensions and excusals (Section 9.8): for a teacher, a button per round to grant one, the
-    requests waiting for a decision and every extension and excusal in their groups; for a student, their own
-    requests with the decisions, and the button to ask.
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * none
-
-    Context variables required for this template:
-    * manage - Whether the user manages excusals.
-    * grantrounds, hasgrantrounds - name, url: the rounds a teacher may grant in.
-    * requests, hasrequests - round, who, kind, dates, reason, file ({name, url} or null), status, asked, decided, note,
-      approveurl, rejecturl, revokeurl: the requests waiting.
-    * excusals, hasexcusals - the same, for the others (approved, rejected, revoked).
-    * own, hasown - the same, the student's own (no actions).
-    * requesturl - The student's request form, or null when there is no round to ask in.
+    The page of extensions and excusals: for a teacher, a button per round to grant one, the requests waiting for a
+    decision and every extension and excusal in their groups; for a student, their own requests with the decisions, and
+    the button to ask.
 
     Example context (json):
     {

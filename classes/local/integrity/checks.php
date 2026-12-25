@@ -17,22 +17,18 @@
 namespace mod_contribution\local\integrity;
 
 /**
- * The integrity and collusion checks of Section 11: which there are, whether each is used, and their thresholds.
- *
- * Each check is a class in this namespace extending check_base. Whether a check runs and its thresholds are site
- * settings (Site administration > Plugins > Activity modules > Contribution 360 > Integrity checks); every check is on
- * by default with the SPEC's thresholds. A check only writes flags for a teacher: it never changes a grade (D12).
+ * The integrity and collusion checks: which there are, whether each is used, and their thresholds.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class checks {
-    /** @var string[] The checks, in the order of Section 11: the switch's key is "integrity_" and the name. */
+    /** @var string[] The checks, in order: the switch's key is "integrity_" and the name. */
     const NAMES = ['reciprocity', 'identical', 'consensus', 'insideoutside', 'timing', 'textsimilarity', 'flatshares',
-        'favour', 'blocs', 'scapegoat', 'evidence', 'patterns'];
+        'turns', 'favour', 'blocs', 'scapegoat', 'evidence', 'patterns'];
 
-    /** @var array The shipped site defaults: each check's switch, then its thresholds (Section 11, SPEC 23.7). */
+    /** @var array The shipped site defaults: each check's switch, then its thresholds. */
     const DEFAULTS = [
         'integrity_reciprocity' => 1,
         'integrity_reciprocity_rounds' => 2,
@@ -49,10 +45,14 @@ class checks {
         'integrity_timing_members' => 3,
         'integrity_textsimilarity' => 1,
         'integrity_textsimilarity_min' => 0.8,
-        // Release 1.0.3, part B (SPEC 23.7, the owner's E1 to E5).
+        // Release 1.0.3, part B.
         'integrity_flatshares' => 1,
         'integrity_flatshares_spread' => 5.0,
         'integrity_flatshares_team' => 60,
+        // Release 1.0.5.
+        'integrity_turns' => 1,
+        'integrity_turns_distance' => 0.05,
+        'integrity_turns_usual' => 1.0,
         'integrity_favour' => 1,
         'integrity_favour_residual' => 0.4,
         'integrity_blocs' => 1,
@@ -78,6 +78,8 @@ class checks {
         'integrity_textsimilarity_min' => [0, 1, PARAM_FLOAT],
         'integrity_flatshares_spread' => [0, 100, PARAM_FLOAT],
         'integrity_flatshares_team' => [1, 100, PARAM_INT],
+        'integrity_turns_distance' => [0, 1, PARAM_FLOAT],
+        'integrity_turns_usual' => [0, 10, PARAM_FLOAT],
         'integrity_favour_residual' => [0, 5, PARAM_FLOAT],
         'integrity_blocs_tolerance' => [0, 1, PARAM_FLOAT],
         'integrity_blocs_share' => [1, 100, PARAM_INT],

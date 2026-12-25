@@ -19,8 +19,8 @@ namespace mod_contribution\event;
 use stdClass;
 
 /**
- * The final release date of an activity came and its grade gates opened (Section 9.3, decision D11): grades
- * hidden by the grade gate are shown in the gradebook. "other" holds how many.
+ * The final release date of an activity came and its grade gates opened: grades hidden by the grade gate are shown in
+ * the gradebook.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

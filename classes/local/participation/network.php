@@ -19,14 +19,9 @@ namespace mod_contribution\local\participation;
 use stdClass;
 
 /**
- * A round's required network address (SPEC 22.9, DT-11), as quiz's "Require network address": a comma-separated list
- * of addresses and ranges in the forms core's address_in_subnet() reads, checked against core's getremoteaddr() (which
- * honours the site's getremoteaddrconf; the plugin never reads a forwarding header itself, DECISIONS R103-15).
- *
- * The list of a person comes from participation\dates (the round's, or their overrides': a student's own override wins,
- * among their teams' overrides no restriction beats a list and two lists are joined). An empty list is no restriction.
- * Teachers are never restricted (they do not rate), nor is the command line outside PHPUnit (there is no web address;
- * cli/rating.php and cli/statement.php act on a student's behalf under SPEC 21). The addresses are never shown to students.
+ * A round's required network address, as quiz's "Require network address": a comma-separated list of addresses and
+ * ranges in the forms core's address_in_subnet() reads, checked against core's getremoteaddr() (which honours the
+ * site's getremoteaddrconf, the plugin never reads a forwarding header itself).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -68,7 +63,7 @@ class network {
     /**
      * Why a list cannot be used, or null: every item must be one of the forms address_in_subnet() reads (a full
      * address, an IPv4 prefix of one to three parts, a range of the last part, or a block with its mask), and the list
-     * must fit its column (DECISIONS R103-17).
+     * must fit its column.
      *
      * @param string|null $list The list.
      * @return string|null An error string identifier of mod_contribution.
@@ -143,7 +138,8 @@ class network {
     public static function address(): ?string {
         if (CLI_SCRIPT && !(defined('PHPUNIT_TEST') && PHPUNIT_TEST)) {
             // @codeCoverageIgnoreStart
-            // The command line outside unit tests is never restricted; PHPUnit runs as a unit test, so it cannot reach it.
+            // The command line outside unit tests is never restricted; PHPUnit runs as a unit test, so it cannot reach
+            // it.
             return null;
             // @codeCoverageIgnoreEnd
         }
@@ -176,7 +172,7 @@ class network {
      * Whether a person may rate in a round from where they are: their own list (participation\dates gives it as
      * "subnet") allows the address of the person asking.
      *
-     * @param stdClass $dates The person's dates (dates::for_user(), with subnet).
+     * @param stdClass $dates The person's dates (dates:for_user(), with subnet).
      * @param string|null $address The address (the person asking when not given).
      * @return bool
      */
@@ -185,10 +181,9 @@ class network {
     }
 
     /**
-     * Whether a person may write their contribution statement from where they are (DECISIONS R103-16, F-8): it is read
-     * in the cross-team rounds, so every cross-team round the person can rate in now (open for them: rating_open()) must
-     * allow their address (its own list, or their overrides'). A round still draft or planned, or finished for them,
-     * restricts nothing.
+     * Whether a person may write their contribution statement from where they are: it is read in the cross-team rounds,
+     * so every cross-team round the person can rate in now (open for them: rating_open()) must allow their address (its
+     * own list, or their overrides').
      *
      * @param stdClass $contribution The activity.
      * @param int $userid The person.
@@ -209,9 +204,9 @@ class network {
     }
 
     /**
-     * The list a person has in a round from the round's list and their overrides (SPEC 22.9 (b)): their own override,
-     * when it does not follow the round (none: no restriction; own: its list); else among their teams' overrides that do
-     * not follow the round, no restriction beats a list and two lists are joined; else the round's.
+     * The list a person has in a round from the round's list and their overrides: their own override, when it does not
+     * follow the round (none: no restriction; own: its list); else among their teams' overrides that do not follow the
+     * round, no restriction beats a list and two lists are joined; else the round's.
      *
      * @param string $roundlist The round's list.
      * @param stdClass|null $own The person's own override, or null.

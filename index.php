@@ -24,7 +24,7 @@
 
 require(__DIR__ . '/../../config.php');
 require_once($CFG->dirroot . '/course/lib.php');
-// A refusal or an address that leads nowhere shows a plain page, not an error page (LK-01).
+// A refusal or an address that leads nowhere shows a plain page, not an error page.
 \mod_contribution\local\page_guard::start();
 
 $id = required_param('id', PARAM_INT);

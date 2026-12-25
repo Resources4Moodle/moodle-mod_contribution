@@ -17,23 +17,19 @@
 namespace contributioncalc_formula;
 
 /**
- * The formula engine (Section 10.4): a teacher's formula with variables written as [[name]], worked out
- * with core's calc_formula (lib/mathslib.php) and its functions (min, max, average, sum, round, floor,
- * ceil and others).
- *
- * calc_formula takes parameters named with lowercase letters only, so each [[name]] is replaced by a
- * letters-only name before the formula is parsed. A formula is checked on save: every variable must be
- * one the activity defines (the error names the first unknown one), and the formula must give a number
- * for sample values. When a person's values make it fail (a division by zero, say) that person gets no
- * grade and a flag for review; a result below 0 is 0 and above the maximum is the maximum (finish()).
+ * The formula engine: a teacher's formula with variables written as [[name]], worked out with core's calc_formula
+ * (lib/mathslib.php) and its functions (min, max, average, sum, round, floor, ceil and others).
  *
  * @package    contributioncalc_formula
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class formula {
-    /** @var string[] Variables of the activity: team grade, maximum, combined factor, total penalty, teacher mark. */
-    const GENERAL = ['team', 'max', 'factor', 'penalty', 'teacher'];
+    /** @var string[] Variables of the activity: team grade, maximum, combined factor, total penalty. */
+    const GENERAL = ['team', 'max', 'factor', 'penalty'];
+
+    /** @var string[] Names the releases before 1.0.5 took though no value was ever behind them: a formula stored with one keeps its 0. */
+    const STOREDONLY = ['teacher'];
 
     /** @var string[] Variables of each round, written <prefix>_<round variable name>. */
     const PERROUND = ['f', 'n', 'norm', 'self', 'done', 'late', 'pen'];
@@ -42,7 +38,7 @@ class formula {
     const HUGE = 1e12;
 
     /**
-     * Every variable a formula may use in an activity whose rounds have these variable names.
+     * Every variable a formula written now may use in an activity whose rounds have these variable names.
      *
      * @param string[] $varnames The rounds' variable names.
      * @return string[]
@@ -69,8 +65,8 @@ class formula {
     }
 
     /**
-     * Sample values for checking a formula on save: a team grade of 80% of the maximum, factors of 1,
-     * three raters, a middle normalised score, every round submitted on time, no penalty.
+     * Sample values for checking a formula on save: a team grade of 80% of the maximum, factors of 1, three raters, a
+     * middle normalised score, every round submitted on time, no penalty.
      *
      * @param string[] $varnames The rounds' variable names.
      * @param float $max The maximum grade.
@@ -93,13 +89,14 @@ class formula {
      * @param string $formula The formula, without or with a leading "=".
      * @param string[] $varnames The rounds' variable names.
      * @param float $max The maximum grade.
+     * @param string $stored The formula the activity has now, '' for a new one.
      * @return string|null The error, or null when the formula is right.
      */
-    public static function check(string $formula, array $varnames, float $max): ?string {
+    public static function check(string $formula, array $varnames, float $max, string $stored = ''): ?string {
         if (trim($formula) === '') {
             return get_string('err_formula_empty', 'contributioncalc_formula');
         }
-        $known = self::variables($varnames);
+        $known = array_merge(self::variables($varnames), trim($formula) === trim($stored) ? self::STOREDONLY : []);
         foreach (self::named($formula) as $name) {
             if (!in_array($name, $known, true)) {
                 return get_string('err_formula_unknownvar', 'contributioncalc_formula', s($name));
@@ -148,7 +145,7 @@ class formula {
     }
 
     /**
-     * A parameter name made of lowercase letters only, as calc_formula needs: qa, qb ... qz, qba ...
+     * A parameter name made of lowercase letters only, as calc_formula needs: qa, qb... qz, qba...
      *
      * @param int $index The parameter's number, from 0.
      * @return string

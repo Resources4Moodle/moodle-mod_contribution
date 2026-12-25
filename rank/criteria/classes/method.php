@@ -20,9 +20,7 @@ use mod_contribution\rank\method_base;
 use stdClass;
 
 /**
- * Ranking by order per criterion (Section 8.2): one order list per criterion of the round, each
- * completed separately. The round's criteria (name, description, weight) are kept by the core
- * module, so that each can be mapped to outcomes.
+ * Ranking by order per criterion: one order list per criterion of the round, each completed separately.
  *
  * @package    contributionrank_criteria
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

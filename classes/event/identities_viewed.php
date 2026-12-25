@@ -19,10 +19,8 @@ namespace mod_contribution\event;
 use context_module;
 
 /**
- * A teacher looked at who rated a person, and how (Sections 12.1 and 18.2): the person's review page, which names the
- * raters beside their ratings in every round not anonymous to everyone (DECISIONS M4.1-07). Logged once per opening of
- * the page that shows a named rater (DECISIONS M7-08). The related user is the person whose raters were seen; "other"
- * holds how many rounds named their raters.
+ * A teacher looked at who rated a person, and how: the person's review page, which names the raters beside their
+ * ratings in every round not anonymous to everyone.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

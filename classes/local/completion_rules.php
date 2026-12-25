@@ -23,19 +23,7 @@ use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * What the activity's completion rules ask (Section 15.1, D28; DECISIONS M4-24), and keeping Moodle's
- * stored completion state in step with it.
- *
- * - Submit every round: every enabled round has opened (none is still waiting to open), at least one has,
- *   and in each opened round where the person has pairs they must rate (active in its snapshot), their
- *   ratings are submitted, late or not, or they are excused (their effective status, M5: a low-quality
- *   submission counts when the round only takes off a partial penalty; a dependency's block is not required).
- *   Someone with nothing to rate in any opened round meets it once no round is waiting.
- * - On time: the same, with no submission late.
- * - Contribution statement: the person wrote one; when the activity has no cross-team round, so no
- *   statement to write, the rule is met.
- * - Acknowledge the results (M7): the person acknowledged their released results on the results page (Section 12.4
- *   item 5); offered only while the activity asks for acknowledgements.
+ * What the activity's completion rules ask, and keeping Moodle's stored completion state in step with it.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -61,15 +49,15 @@ class completion_rules {
             return !statement::in_use($contribution) || statement::get($contribution, $userid) !== null;
         }
         if ($rule === 'completionack') {
-            // Acknowledged after the release (Section 15.1): the acknowledgement exists only once the person's results
-            // were released and shown (results\acknowledgement).
+            // Acknowledged after the release: the acknowledgement exists only once the person's results were released
+            // and shown (results\acknowledgement).
             return results\acknowledgement::get($contribution, $userid) !== null;
         }
         return self::submitted_all($contribution, $userid, $rule === 'completionontime');
     }
 
     /**
-     * Whether a person submitted every round they must rate in (Section 15.1), on time if asked.
+     * Whether a person submitted every round they must rate in, on time if asked.
      *
      * @param stdClass $contribution The activity.
      * @param int $userid The person.
@@ -106,9 +94,9 @@ class completion_rules {
         if (!$required) {
             return true;
         }
-        // The person's effective status in each round (Section 9.1, M5): submitted, late, excused or not required
-        // (a dependency blocks them) count; a low-quality submission counts when the round only takes off a partial
-        // penalty; "on time" refuses late ones.
+        // The person's effective status in each round: submitted, late, excused or not required (a dependency blocks
+        // them) count; a low-quality submission counts when the round only takes off a partial penalty; "on time"
+        // refuses late ones.
         foreach ($required as $roundid) {
             $round = $rounds[(int)$roundid];
             $info = participation\status::for_user($round, $userid);
@@ -166,8 +154,8 @@ class completion_rules {
     }
 
     /**
-     * Queues the update of everyone's stored completion state (after a round opens, is deleted, enabled
-     * or disabled, or the rules change), once per activity.
+     * Queues the update of everyone's stored completion state (after a round opens, is deleted, enabled or disabled, or
+     * the rules change), once per activity.
      *
      * @param stdClass $contribution The activity.
      * @return void

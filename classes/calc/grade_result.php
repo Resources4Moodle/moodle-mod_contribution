@@ -17,18 +17,15 @@
 namespace mod_contribution\calc;
 
 /**
- * What a calculator gives for one person (Section 10.3): the grade before penalties, the grade, the
- * lines of its breakdown and the flags for review.
- *
- * Grades are on the activity's own scale of points (its maximum, or 100 for a scale or no grade);
- * null means no grade could be worked out (no team grade, or a formula that fails for the person).
+ * What a calculator gives for one person: the grade before penalties, the grade, the lines of its breakdown and the
+ * flags for review.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class grade_result {
-    /** @var float|null The grade before participation penalties (CS3). */
+    /** @var float|null The grade before participation penalties. */
     public $rawgrade = null;
 
     /** @var float|null The grade, with penalties, floor and limits applied. */
@@ -41,9 +38,9 @@ class grade_result {
     public $flags = [];
 
     /**
-     * @var float|null The contribution mark the cross-team review mark is blended with (SPEC 23.9, R103-B-31): the grade
-     *     before the penalties for not taking part, after a factor cap (P12); it holds the calculator's own penalties when
-     *     the calculator applied them. Null when the calculator did not finish() it: the grade before penalties is taken.
+     * @var float|null The contribution mark the cross-team review mark is blended with: the grade before the penalties
+     *     for not taking part, after a factor cap; it holds the calculator's own penalties when the calculator applied
+     *     them.
      */
     public $contribution = null;
 

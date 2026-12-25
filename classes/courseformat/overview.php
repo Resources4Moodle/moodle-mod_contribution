@@ -28,14 +28,10 @@ use mod_contribution\local\round\lifecycle;
 use stdClass;
 
 /**
- * The activity on the course's "Activities" page of Moodle 5.0 and later (QA-14), as mod_workshop gives its own: the
- * due date and the round of the next round the viewer has (local\calendar::next_round(): a rater's own date with an
- * extension, the round's date for a teacher), and an action the feature map allows: "View" for someone who sees the
- * rounds, "Rate" for someone who can rate in an open round now. The grades and the completion are core's.
- *
- * Moodle 4.5 has no such page and no base class: nothing there loads this class. It has no constructor of its own
- * (Moodle 5.3 builds it through dependency injection); everything is worked out from the base's course module,
- * course and context and the current user.
+ * The activity on the course's "Activities" page of Moodle 5.0 and later, as mod_workshop gives its own: the due date
+ * and the round of the next round the viewer has (local\calendar:next_round(): a rater's own date with an extension,
+ * the round's date for a teacher), and an action the feature map allows: "View" for someone who sees the rounds, "Rate"
+ * for someone who can rate in an open round now.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -65,7 +61,7 @@ class overview extends \core_courseformat\activityoverviewbase {
     }
 
     /**
-     * The round the viewer's dates show: a teacher's the round's own, a rater's their own (calendar::next_round()).
+     * The round the viewer's dates show: a teacher's the round's own, a rater's their own (calendar:next_round()).
      *
      * @return stdClass|null
      */

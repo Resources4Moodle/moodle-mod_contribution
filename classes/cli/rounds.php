@@ -23,12 +23,8 @@ use mod_contribution\local\rules\rule;
 use stdClass;
 
 /**
- * Rounds from the command line (cli/rounds.php): list, show, create, update, copy, move, reorder,
- * delete, and apply a preset. Each action calls the round API (local\round\round_manager), which
- * also serves the rounds page and the round form.
- *
- * Round fields for create and update come as JSON in --data, with the field names of the round
- * table, plus "rules" (rows as in contribution_rule), "criteria" and "rankconfig".
+ * Rounds from the command line (cli/rounds.php): list, show, create, update, copy, move, reorder, delete, and apply a
+ * preset.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -64,7 +60,7 @@ class rounds extends command {
     }
 
     /**
-     * The capabilities the operator must hold for an action (SPEC 21.3): those the action asks of --asuser.
+     * The capabilities the operator must hold for an action: those the action asks of --asuser.
      *
      * @param string $action The action.
      * @return string[]
@@ -100,8 +96,7 @@ class rounds extends command {
                     $data['preset'] = (string)$options['preset'];
                     $data['withpresetrules'] = true;
                 }
-                // The round API checks the data and refuses with every problem found; whole rounds need all groups
-                // (DECISIONS M5.1-04).
+                // The round API checks the data and refuses with every problem found; whole rounds need all groups.
                 return self::details(round_manager::create_round($contribution, $type, $data, true, $this->allowed($cm)));
             case 'update':
                 $round = $this->load_round($contribution, $options);
@@ -110,7 +105,7 @@ class rounds extends command {
                     array_key_exists('timerelease', $data) && (int)$data['timerelease'] !== (int)$round->timerelease
                         && !\mod_contribution\local\features::can_release($cm, $context, (int)$this->user->id)
                 ) {
-                    // A release date needs the release capability and every group (audit item #33).
+                    // A release date needs the release capability and every group.
                     throw new refused('err_feature_capability');
                 }
                 return self::details(round_manager::update_round($contribution, $round, $data, true, $this->allowed($cm)));

@@ -19,8 +19,8 @@ namespace mod_contribution\cli;
 use mod_contribution\local\round\lifecycle as rounds_lifecycle;
 
 /**
- * Opening, closing and reopening rounds from the command line (cli/lifecycle.php), through
- * local\round\lifecycle, under the activity's lock.
+ * Opening, closing and reopening rounds from the command line (cli/lifecycle.php), through local\round\lifecycle, under
+ * the activity's lock.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -45,14 +45,14 @@ class lifecycle extends command {
         return [
             'open' => ['cmid!', 'roundid!'],
             'close' => ['cmid!', 'roundid!'],
-            // Reopening asks for the new due date and cut-off (SPEC 22.4); without them the stored ones are kept, and a
-            // cut-off that has passed is refused.
+            // Reopening asks for the new due date and cut-off; without them the stored ones are kept, and a cut-off
+            // that has passed is refused.
             'reopen' => ['cmid!', 'roundid!', 'timedue', 'timecutoff'],
         ];
     }
 
     /**
-     * The capabilities the operator must hold for an action (SPEC 21.3): those the action asks of --asuser.
+     * The capabilities the operator must hold for an action: those the action asks of --asuser.
      *
      * @param string $action The action.
      * @return string[]

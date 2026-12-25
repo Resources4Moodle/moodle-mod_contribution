@@ -21,9 +21,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * Chooses the primary team of people who are in two or more teams of a grouping (Section 6.3).
- *
- * Custom data: cmid, roundid, people (userid => {name, teams: [groupid => team name]}).
+ * Chooses the primary team of people who are in two or more teams of a grouping.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

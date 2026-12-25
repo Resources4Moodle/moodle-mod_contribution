@@ -23,7 +23,7 @@ require_once($CFG->libdir . '/adminlib.php');
 use mod_contribution\local\rules\presets;
 
 /**
- * The site's own rule presets, as JSON (Section 7.3); refused unless every preset is valid.
+ * The site's own rule presets, as JSON; refused unless every preset is valid.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

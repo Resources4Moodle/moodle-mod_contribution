@@ -25,19 +25,7 @@ use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * The rounds in Moodle's calendar and timeline (Section 15.3): per round an opening, a due date and a cut-off. The due
- * date is an action event, so the timeline block shows it with "Rate your team" until the person has submitted; the
- * opening and the cut-off are standard events. A student or a team with an override (SPEC 22.3 (d)) gets their own
- * opening, due date and cut-off instead (user and group override events, as mod_quiz and mod_assign make them).
- *
- * Moodle keeps one event per activity, event type and priority for a user, so each round's events carry the round in
- * their type ("due12" for round 12, DECISIONS M7-02): otherwise one person's extension in one round would hide the due
- * dates of every other round from them. A round shows in the calendar once it is enabled and no longer a draft; a round
- * that opens after another round or at an assignment's due date shows its opening only once it has opened.
- *
- * refresh() brings an activity's events in step with its rounds: called when a round is saved, opened, closed, opened
- * again or deleted, when an extension is decided, when the activity is saved or restored, and by
- * contribution_refresh_events() (core's refresh task). Events that did not change are left as they are.
+ * The rounds in Moodle's calendar and timeline: per round an opening, a due date and a cut-off.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -117,9 +105,9 @@ class calendar {
             if ((int)$round->timecutoff > (int)$round->timedue) {
                 $out[] = self::event($base, self::CUTOFF, (int)$round->timecutoff, $everyone);
             }
-            // Own dates (SPEC 22.3 (d)): a student's or a team's overrides and the approved extension or request for more
-            // time that decides for them (R103-22), as user and group events (as quiz makes them), each carrying the
-            // effective dates of that student or team.
+            // Own dates: a student's or a team's overrides and the approved extension or request for more time that
+            // decides for them, as user and group events (as quiz makes them), each carrying the effective dates of
+            // that student or team.
             $overrides = participation\date_overrides::for_round($round);
             $grants = [];
             foreach (
@@ -161,8 +149,8 @@ class calendar {
                     $out[] = self::event($base, self::OPEN, (int)$own->open, $who);
                 }
                 $out[] = self::event($base, self::DUE, (int)$own->due, $who);
-                // Their own cut-off when it differs from their due date, or when the round's own shows (it must not show
-                // to them in place of theirs).
+                // Their own cut-off when it differs from their due date, or when the round's own shows (it must not
+                // show to them in place of theirs).
                 if ((int)$own->cutoff > (int)$own->due || (int)$round->timecutoff > (int)$round->timedue) {
                     $out[] = self::event($base, self::CUTOFF, (int)$own->cutoff, $who);
                 }
@@ -181,8 +169,8 @@ class calendar {
      * @param stdClass $base {contribution, round, visible (the activity's), a (the round's and activity's names)}.
      * @param string $kind One of KINDS.
      * @param int $time When.
-     * @param array $who {courseid (0 for a person's own event), groupid (a team's own event, or 0), userid (a person's own
-     *     event, or 0), priority (null for the round's event; an extension's priority)}.
+     * @param array $who {courseid (0 for a person's own event), groupid (a team's own event, or 0), userid (a person's
+     *     own event, or 0), priority (null for the round's event; an extension's priority)}.
      * @return stdClass
      */
     protected static function event(stdClass $base, string $kind, int $time, array $who): stdClass {
@@ -206,9 +194,8 @@ class calendar {
     }
 
     /**
-     * The key of an event: its type, the person of a person's own event (0 otherwise) and the team of a team's own event
-     * (0 otherwise). Core stores whoever made an event as its userid when it names none (calendar_event::create()), so
-     * the userid counts only for a person's own event, the one with the user override priority (gate run 1, M7-G6).
+     * The key of an event: its type, the person of a person's own event (0 otherwise) and the team of a team's own
+     * event (0 otherwise).
      *
      * @param stdClass $event The event (a row of the event table, or wanted()'s data).
      * @return string
@@ -220,9 +207,7 @@ class calendar {
     }
 
     /**
-     * Brings an activity's events in step with its rounds: new ones made, changed ones updated, others deleted. Only the
-     * rounds' events (those parse() reads) are managed here; any other event of the activity, such as core's
-     * "Expect completed on" of the completion, is left alone (QA-05).
+     * Brings an activity's events in step with its rounds: new ones made, changed ones updated, others deleted.
      *
      * @param stdClass $contribution The activity.
      * @return stdClass {created, updated, deleted}
@@ -240,7 +225,7 @@ class calendar {
         $existing = $DB->get_records('event', ['modulename' => 'contribution', 'instance' => $contribution->id]);
         foreach ($existing as $row) {
             if (!self::parse((string)$row->eventtype)) {
-                // Not a round's: core's own (the completion's "Expect completed on"), left alone (QA-05).
+                // Not a round's: core's own (the completion's "Expect completed on"), left alone.
                 continue;
             }
             $key = self::key($row);
@@ -273,9 +258,8 @@ class calendar {
     /**
      * The action of a round's due date for one person (core_calendar_provide_event_action): "Rate your team" while the
      * person may rate and has not submitted, shown but not yet actionable before the round opens to a member of its
-     * teams; nothing for anyone else (a teacher, someone excused, someone who submitted, someone past their cut-off), so
-     * the event leaves their timeline. Core's "Expect completed on" event of the completion gets "View" while the person
-     * reaches the activity and has not completed it, as core's activities give it (QA-05).
+     * teams; nothing for anyone else (a teacher, someone excused, someone who submitted, someone past their cut-off),
+     * so the event leaves their timeline.
      *
      * @param calendar_event $event The event.
      * @param \core_calendar\action_factory $factory Core's factory.
@@ -320,8 +304,8 @@ class calendar {
     }
 
     /**
-     * The action of core's "Expect completed on" event (QA-05): "View" to the activity while the person reaches it and
-     * their completion of it is incomplete; nothing otherwise, as mod_page gives it.
+     * The action of core's "Expect completed on" event: "View" to the activity while the person reaches it and their
+     * completion of it is incomplete; nothing otherwise, as mod_page gives it.
      *
      * @param calendar_event $event The event.
      * @param \core_calendar\action_factory $factory Core's factory.
@@ -384,8 +368,8 @@ class calendar {
     }
 
     /**
-     * The round a person's activity dates show (Section 15.3, "the next active round"): a round they may rate in now
-     * (open, or finished with their own extended cut-off to come), the one due first; else the round to open next.
+     * The round a person's activity dates show ("the next active round"): a round they may rate in now (open, or
+     * finished with their own extended cut-off to come), the one due first; else the round to open next.
      *
      * @param stdClass $contribution The activity.
      * @param int $userid The person (0 for the round's own dates).

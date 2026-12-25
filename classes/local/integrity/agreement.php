@@ -20,21 +20,7 @@ use mod_contribution\local\integrity\check\favour;
 use stdClass;
 
 /**
- * Who is out of line on a card (SPEC 23.7, R103-B-48 to R103-B-55): the analysis the favour, scapegoat and bloc checks
- * share, worked out once per card.
- *
- * Each rater's list is compared with the other raters' view of the same people, each list taken over its own people
- * (check_base::within(), R103-B-22), in the ranking method's own unit (kind()): equal shares for points, steps for a
- * scale, places for an order. The residual of a rater for a person is how far the rater put the person above (or
- * below) that view.
- *
- * Who is out of line is told only by a majority of the others (R103-B-48): a rater's residual for a person counts only
- * when at least two other raters compared that person with the rest of the rater's list; a rater who singled a person
- * out (R103-B-50) by at least the least difference is an edge; the edges' own ratings are then left out of everyone
- * else's view, and the edges worked out again, until they no longer change. When they keep changing (two groups whose
- * ratings each explain the other away, as two pairs in a team of four), when an edge has fewer than two others behind
- * it, or when no rater of the card can be compared with two others at all (a team of three), the analysis says it
- * cannot tell, and the checks name nobody (R103-B-51).
+ * Who is out of line on a card: the analysis the favour, scapegoat and bloc checks share, worked out once per card.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -47,13 +33,13 @@ class agreement {
     const STEPS = 'steps';
     /** @var string Orders: residuals in places. */
     const PLACES = 'places';
-    /** @var int The least places a rater must move someone in an order (R103-B-49). */
+    /** @var int The least places a rater must move someone in an order. */
     const LEAST_PLACES = 2;
-    /** @var int The least steps on a scale (R103-B-49). */
+    /** @var int The least steps on a scale. */
     const LEAST_STEPS = 2;
     /** @var float What a scale's residual may fall short of whole steps (the others' mean step is an average). */
     const SLACK = 0.1;
-    /** @var int The least other raters who compare a person with the rest of a rater's list (R103-B-48). */
+    /** @var int The least other raters who compare a person with the rest of a rater's list. */
     const SUPPORT = 2;
     /** @var int The most passes of the edges. */
     const PASSES = 8;
@@ -88,9 +74,9 @@ class agreement {
     }
 
     /**
-     * A round's near-equal threshold in points per 100 (SPEC 23.6), read from its configuration: the points method's
-     * own (5 when the configuration names none), the site's for the other methods (check\flatshares::threshold_of()
-     * says the same through the method).
+     * A round's near-equal threshold in points per 100, read from its configuration: the points method's own (5 when
+     * the configuration names none), the site's for the other methods (check\flatshares:threshold_of() says the same
+     * through the method).
      *
      * @param stdClass $round The round.
      * @return float
@@ -104,8 +90,8 @@ class agreement {
     }
 
     /**
-     * The least residual of an edge in the kind's unit (R103-B-49): the site's least difference in equal shares for
-     * points (default 0.4); for a scale that share of its steps, at least two steps; two places for an order.
+     * The least residual of an edge in the kind's unit: the site's least difference in equal shares for points (default
+     * 0.4); for a scale that share of its steps, at least two steps; two places for an order.
      *
      * @param string $kind The unit.
      * @param int $steps The scale's steps.
@@ -120,8 +106,8 @@ class agreement {
     }
 
     /**
-     * The least gap of a group marking a person down in the kind's unit (R103-B-52): the site's gap in equal shares for
-     * points (default 0.4); for a scale that share of its steps, at least two steps; two places for an order.
+     * The least gap of a group marking a person down in the kind's unit: the site's gap in equal shares for points
+     * (default 0.4); for a scale that share of its steps, at least two steps; two places for an order.
      *
      * @param string $kind The unit.
      * @param int $steps The scale's steps.
@@ -161,8 +147,8 @@ class agreement {
      * @param float $flat The round's near-equal threshold (flat_threshold()).
      * @return stdClass {kind, least, residuals: rater => [person => residual], support: rater => [person => how many
      *     other raters compared the person with the rest of the rater's list], edges: rater => [person => residual],
-     *     excluded: rater => [person => up or down], cannottell (bool), tellable (bool: some rater could be compared
-     *     with two others)}
+     *     excluded: rater => [person => up or down], cannottell (bool), tellable (bool: some rater could be compared with
+     *     two others)}
      */
     public static function card(team_matrix $team, string $kind, int $steps = 5, float $flat = 5.0): stdClass {
         if ($kind === self::STEPS && array_diff_key($team->scores, $team->levels)) {
@@ -177,8 +163,8 @@ class agreement {
         $lists = self::lists($team);
         $out = (object)['kind' => $kind, 'least' => $least, 'residuals' => [], 'support' => [], 'edges' => [],
             'excluded' => [], 'cannottell' => false, 'tellable' => false];
-        // The ratings left out of the others' view, one at a time, the furthest first: the edges (up) and the ratings far
-        // below the view (down); a rating that no longer is out of line once others are left out comes back in.
+        // The ratings left out of the others' view, one at a time, the furthest first: the edges (up) and the ratings
+        // far below the view (down); a rating that no longer is out of line once others are left out comes back in.
         $excluded = [];
         $seen = [self::signature([]) => true];
         $unsupported = false;
@@ -306,8 +292,8 @@ class agreement {
             }
             if ($ranks) {
                 // An order's view of a person rests on each pair: every pair with the person needs two other raters who
-                // hold both (R103-B-48); in a team of four a single rater orders each pair, and one honest swap by that
-                // rater would look like two places.
+                // hold both; in a team of four a single rater orders each pair, and one honest swap by that rater would
+                // look like two places.
                 foreach (array_keys($set) as $rateeid) {
                     foreach (array_keys($set) as $otherid) {
                         if ($otherid === $rateeid) {
@@ -337,9 +323,8 @@ class agreement {
 
     /**
      * A rater alone in putting some people far below the others' view, with no edge of their own, is read as having
-     * singled out the rest of their list (R103-B-50): in a list of three or four, raising two friends is lowering the
-     * others, and one rater marking people down is no group. Their residuals over their whole list against the others'
-     * final view give their edges; the others' view is not changed.
+     * singled out the rest of their list: in a list of three or four, raising two friends is lowering the others, and
+     * one rater marking people down is no group.
      *
      * @param team_matrix $team The card.
      * @param array $lists The lists.
@@ -419,10 +404,9 @@ class agreement {
     }
 
     /**
-     * Keeps only the edges every other rater behind them backs (R103-B-48): an edge must still be at least the least
-     * difference when any one of the other raters who compared the person with the rest of the list is left out, so
-     * that one honest rater's small difference the other way never doubles another's. An edge that does not hold is
-     * dropped and the card cannot tell.
+     * Keeps only the edges every other rater behind them backs: an edge must still be at least the least difference
+     * when any one of the other raters who compared the person with the rest of the list is left out, so that one
+     * honest rater's small difference the other way never doubles another's.
      *
      * @param team_matrix $team The card.
      * @param array $lists The lists.
@@ -465,7 +449,7 @@ class agreement {
                     $holds = $holds && $value >= $out->least - self::EPS;
                 }
                 // Identical flat lists are one voice, and so are copies of one list by reviewers of one team: a rater
-                // contradicted only by them may be the one honest rater among copies (R103-B-48, R103-B-53).
+                // contradicted only by them may be the one honest rater among copies.
                 if (!$holds || count($voices) < self::SUPPORT) {
                     unset($out->edges[$raterid][$rateeid]);
                     $out->cannottell = true;
@@ -497,13 +481,7 @@ class agreement {
     }
 
     /**
-     * Adds a rater's list to the distinct voices behind an edge (R103-B-48). A list near-identical to one already counted
-     * (the mean absolute difference over the people both hold, at least two, each list taken over them, at most the
-     * site's bloc tolerance) adds no voice when both are flat (check\flatshares::is_flat(): lists that differentiate
-     * nobody make one statement between them), or, in a round rated across teams, when both are by reviewers of one team
-     * (who may have copied one list). Any other list is a voice of its own: team-mates rating within their team often
-     * agree honestly (a whole team that agrees is the identical check's); in a team of four each other rater compares a
-     * different pair, so even splits there are separate statements.
+     * Adds a rater's list to the distinct voices behind an edge.
      *
      * @param array $voices The voices so far, changed: [team or "flat", list] items.
      * @param team_matrix $team The card.
@@ -550,7 +528,7 @@ class agreement {
     /**
      * The other raters' lists as a rater's view takes them: without the rater's own list, and without what the others
      * gave the rater (how the others see the rater says nothing of whom the rater favours, and a partner's view of the
-     * rater would carry a mutual favour into the view, A-2), each list taken over what is left.
+     * rater would carry a mutual favour into the view), each list taken over what is left.
      *
      * @param array $kept The lists as kept().
      * @param int $raterid The rater.
@@ -700,9 +678,9 @@ class agreement {
     }
 
     /**
-     * Whether a rater singled a person out in their own list (R103-B-50), as favour needs: for points at least half the
-     * least difference above an equal share; on a scale at least a quarter of a step above their own mean step; in an
-     * order above the middle of the list. A list that gives everyone about the same favours nobody.
+     * Whether a rater singled a person out in their own list, as favour needs: for points at least half the least
+     * difference above an equal share; on a scale at least a quarter of a step above their own mean step; in an order
+     * above the middle of the list.
      *
      * @param team_matrix $team The card.
      * @param array $lists The lists.

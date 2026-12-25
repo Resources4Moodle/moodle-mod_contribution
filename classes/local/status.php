@@ -26,19 +26,7 @@ use mod_contribution\local\rules\warning;
 use stdClass;
 
 /**
- * Status chips and the next step, for a round and for the activity (the owner's requirement O5).
- *
- * The rules live here only; pages, templates and the command `cli/status.php` show what this class
- * returns. A chip is a short text with a style (Moodle badge colours, never colour alone); the next
- * step is one sentence with, where there is one, the action that takes it.
- *
- * Chips of a round: its state (draft, ready, open, closed, in review, released), for staff its
- * allocation (not allocated, allocated, changes pending), before it opens the checks to resolve and,
- * once open, how many raters have submitted; for a rater their own submission (not started, draft,
- * submitted, late).
- * The next step depends on who looks: someone who manages rounds gets the single most useful action
- * on the round; someone who reports gets the allocation to look at; a participant learns what is
- * expected of them now, or that nothing is.
+ * Status chips and the next step, for a round and for the activity.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -101,8 +89,8 @@ class status {
      * A next step.
      *
      * @param string $key Which step.
-     * @param string|null $action The action that takes it (settings, rounds, edit, preview, open, close,
-     *     changes), or null when there is nothing to press.
+     * @param string|null $action The action that takes it (settings, rounds, edit, preview, open, close, changes), or
+     *     null when there is nothing to press.
      * @param mixed $a Values for the string next_<key>.
      * @param int $roundid The round, 0 for the activity.
      * @param string $roundname The round's name as plain text (templates escape it), '' for the activity.
@@ -116,7 +104,7 @@ class status {
     /**
      * A counted text, with its own string for one ("1 check to resolve", not "1 checks").
      *
-     * @param string $key The string for more than one; $key . '_one' is the string for one.
+     * @param string $key The string for more than one; $key.
      * @param int $count The count.
      * @return string
      */
@@ -156,7 +144,7 @@ class status {
         $cm = null
     ): stdClass {
         $now = $now ?? time();
-        // The status is worked out once per request: pages show it in several places (review pass 2).
+        // The status is worked out once per request: pages show it in several places.
         $cachekey = implode(':', [$round->id, $round->status, $round->timemodified, $round->snapshotack, $userid,
             intdiv($now, MINSECS)]);
         if (isset(self::$cache[$cachekey])) {
@@ -188,6 +176,10 @@ class status {
     ): stdClass {
         $role = self::role($context, $userid);
         $state = (string)$round->status;
+        // Released to others while this student's team is held back: to them the round is still closed.
+        $held = $state === lifecycle::RELEASED && in_array($role, [self::ROLE_PARTICIPANT, self::ROLE_NONE], true)
+            && isset(calculation\hold::of($contribution, $userid)[(int)$round->id]);
+        $state = $held ? lifecycle::CLOSED : $state;
         $out = (object)['roundid' => (int)$round->id, 'role' => $role, 'chips' => [], 'next' => null, 'blocking' => 0,
             'changes' => 0];
         $out->chips[] = self::chip(
@@ -208,6 +200,9 @@ class status {
                 );
             }
             $out->next = self::participant_next($round, $userid, $now, $context, $submission);
+            if ($held && $out->next && $out->next->action !== 'rate') {
+                $out->next = self::next('heldresults', null, null, (int)$round->id, self::plain_name($round, $context));
+            }
             return $out;
         }
 
@@ -217,7 +212,7 @@ class status {
         if ($locked) {
             $changes = snapshot::changes($contribution, $round, $context);
             $pending = snapshot::needs_attention($round, $changes);
-            // A teacher limited to their own groups is asked to answer only the changes in their groups (#36).
+            // A teacher limited to their own groups is asked to answer only the changes in their groups.
             $cmrecord = $cm ?? get_coursemodule_from_id('contribution', $context->instanceid, 0, false, MUST_EXIST);
             $allowed = group_access::allowed_groups($cmrecord, $userid);
             if ($allowed !== null) {
@@ -243,7 +238,7 @@ class status {
                 $raters && $done + $excused >= $raters ? 'success' : 'secondary'
             );
         } else {
-            // The stored preview: the allocator runs again only when the rules or the teams changed (D21).
+            // The stored preview: the allocator runs again only when the rules or the teams changed.
             $warnings = preview_store::get($contribution, $round, $context)->warnings;
             $out->blocking = count(array_filter($warnings, fn(warning $w) => $w->is_blocking()));
             $out->chips[] = self::chip('allocation', 'none', get_string('chip_allocation_none', 'mod_contribution'), 'secondary');
@@ -258,8 +253,8 @@ class status {
         }
 
         if ($role === self::ROLE_VIEWER) {
-            // A finished round's flagged results to review, then its results (M4, M51-D15); while it is open its
-            // progress, with "Remind pending now"; before, its allocation.
+            // A finished round's flagged results to review, then its results; while it is open its progress, with
+            // "Remind pending now"; before, its allocation.
             $finished = \mod_contribution\local\calculation\engine::finished($round);
             $name = self::plain_name($round, $context);
             $cmrecord = $cm ?? get_coursemodule_from_id('contribution', $context->instanceid, 0, false, MUST_EXIST);
@@ -319,7 +314,7 @@ class status {
         $name = self::plain_name($round, $context);
         $next = fn(string $key, ?string $action, $a = null) => self::next($key, $action, $a, $id, $name);
         if (!lifecycle::is_locked($round) && !membership::grouping_of($contribution, $round)) {
-            // Core's settings page only for someone who may edit the activity (audit item #38).
+            // Core's settings page only for someone who may edit the activity.
             return $next('choosegrouping', self::can_edit_settings($context, $userid) ? 'settings' : null);
         }
         if ($state === lifecycle::DRAFT) {
@@ -337,15 +332,15 @@ class status {
                 return $next('preview', 'preview');
             }
             if ((int)$round->timecutoff <= $now) {
-                // A round cannot open after its cut-off (audit item #54): its dates come first.
+                // A round cannot open after its cut-off: its dates come first.
                 return $next('pastcutoff', 'edit');
             }
             if (lifecycle::hidden_from_students($contribution)) {
-                // The task leaves the round planned while students cannot reach the activity (QA-12); the activity's
-                // settings, where it is shown, only for someone who may edit them (as choosegrouping).
+                // The task leaves the round planned while students cannot reach the activity; the activity's settings,
+                // where it is shown, only for someone who may edit them (as choosegrouping).
                 return $next('hiddenactivity', self::can_edit_settings($context, $userid) ? 'settings' : null);
             }
-            // Warnings do not block: opening stays the next step, with their count (review pass 2).
+            // Warnings do not block: opening stays the next step, with their count.
             $count = count($warnings);
             return $count ? $next('openwarnings' . ($count === 1 ? '_one' : ''), 'open', $count) : $next('open', 'open');
         }
@@ -354,31 +349,42 @@ class status {
                 return $next('answerchanges' . ($status->changes === 1 ? '_one' : ''), 'changes', $status->changes);
             }
             if ($now >= (int)$round->timedue) {
-                // After the due date: a teacher limited to their own groups cannot close the round (W6).
+                // After the due date: a teacher limited to their own groups cannot close the round.
                 return $seesall ? $next('close', 'close') : $next('pastdue', null);
             }
-            // While rating runs: its progress, person by person, and "Remind pending now" (M51-D15, audit item #58).
+            // While rating runs: its progress, person by person, and "Remind pending now".
             return $next('progress', 'progress', userdate((int)$round->timedue, get_string('strftimedatetimeshort', 'langconfig')));
         }
-        // Closed or released (M4): release the results when it is this round's turn, else look at them.
+        // Closed or released: release the results when it is this round's turn, else look at them.
         $canrelease = features::can_release($cm, $context, $userid);
         if ($state === lifecycle::RELEASED) {
+            // Teams held back: the ones decided since are released next, the others wait for a decision.
+            $teams = calculation\hold::teams($contribution, $id);
+            $allowed = group_access::allowed_groups($cm, $userid);
+            $teams->waiting = $allowed === null ? $teams->waiting
+                : calculation\hold::decidable($contribution, $id, $teams->waiting, $allowed);
+            if ($teams->ready && $canrelease) {
+                $action = $contribution->releasemode === activity_settings::RELEASE_FINAL ? 'releasefinal' : 'release';
+                return $next('releaseheld' . (count($teams->ready) === 1 ? '_one' : ''), $action, count($teams->ready));
+            }
+            if ($teams->waiting && features::can('flags', $contribution, $cm, $context, $userid)) {
+                return $next('decideheld' . (count($teams->waiting) === 1 ? '_one' : ''), 'flags', count($teams->waiting));
+            }
             return $next('released', 'results');
         }
-        // Flagged results come first (the owner's answer to M51-D15, amending M4-21): reviewed, then released. Release
-        // is never blocked: its confirmation lists what was not reviewed.
+        // Flagged results come first: reviewed, then released.
         if ($review = self::review_step($contribution, $cm, $context, $userid, $id, $name)) {
             return $review;
         }
-        // Then the comments with marked words nobody looked at (M6-D3); release is never blocked by them either.
+        // Then the comments with marked words nobody looked at; release is never blocked by them either.
         if ($moderate = self::moderation_step($contribution, $cm, $context, $userid, $id, $name)) {
             return $moderate;
         }
-        // Then the round's open integrity flags in the viewer's groups (M6-D3, integrity-flags-8); never blocking.
+        // Then the round's open integrity flags in the viewer's groups (integrity-flags-8); never blocking.
         if ($flags = self::flags_step($contribution, $cm, $context, $userid, $round, $name)) {
             return $flags;
         }
-        // Then the team grades still to type, for who types them (RB-12: a route to enter marks).
+        // Then the team grades still to type, for who types them.
         if ($teamgrades = self::teamgrades_step($contribution, $cm, $context, $userid, $id, $name)) {
             return $teamgrades;
         }
@@ -392,9 +398,8 @@ class status {
     }
 
     /**
-     * The step "Review N flagged results" (the owner's answer to M51-D15): for someone who reaches the review list,
-     * when results they may act on (their own groups' people, when limited to them, M51-D4) are flagged and not
-     * reviewed yet; null when there are none.
+     * The step "Review N flagged results": for someone who reaches the review list, when results they may act on (their
+     * own groups' people, when limited to them) are flagged and not reviewed yet; null when there are none.
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.
@@ -420,9 +425,8 @@ class status {
     }
 
     /**
-     * The step "Look at N comments with marked words" (Section 12.2, M6-D3): for someone who reaches the moderation,
-     * when comments about the people they may see carry marked words and nobody approved or withheld them; null when
-     * there are none.
+     * The step "Look at N comments with marked words": for someone who reaches the moderation, when comments about the
+     * people they may see carry marked words and nobody approved or withheld them; null when there are none.
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.
@@ -451,9 +455,8 @@ class status {
     }
 
     /**
-     * The step "Look at N integrity flags" (Section 11, M6-D3, integrity-flags-8): for someone who reaches the flags,
-     * when the round has open flags about the teams they see; null when it has none. A step, never a block: the release
-     * stays possible, and its confirmation counts the flags.
+     * The step "Look at N integrity flags" (integrity-flags-8): for someone who reaches the flags, when the round has
+     * open flags about the teams they see; null when it has none.
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.
@@ -486,8 +489,8 @@ class status {
     }
 
     /**
-     * The step "Enter the grades of N teams" (RB-12, a route to enter marks): for someone who types the team grades of
-     * the activity, when teams with a result have no grade yet; null otherwise. A step, never a block.
+     * The step "Enter the grades of N teams" (a route to enter marks): for someone who types the team grades of the
+     * activity, when teams with a result have no grade yet; null otherwise.
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.
@@ -523,7 +526,7 @@ class status {
 
     /**
      * Whether someone may open the activity's settings (core's activity editing page): moodle/course:manageactivities
-     * in the activity (audit item #38).
+     * in the activity.
      *
      * @param context_module $context The activity's context.
      * @param int $userid The user.
@@ -534,7 +537,7 @@ class status {
     }
 
     /**
-     * A round's name as plain text for templates, which escape it themselves (review pass 2, W9).
+     * A round's name as plain text for templates, which escape it themselves.
      *
      * @param stdClass $round The round.
      * @param context_module $context The activity's context.
@@ -545,9 +548,9 @@ class status {
     }
 
     /**
-     * How many raters of an opened round have submitted, how many raters it has (those taking part from the start;
-     * late joiners do not rate), and how many are excused without a submission: the one count of the round's chip
-     * and of the rounds page (audit item #64).
+     * How many raters of an opened round have submitted, how many raters it has (those taking part from the start; late
+     * joiners do not rate), and how many are excused without a submission: the one count of the round's chip and of the
+     * rounds page.
      *
      * @param stdClass $round The round.
      * @return int[] [submitted, raters, excused]
@@ -576,8 +579,8 @@ class status {
     ];
 
     /**
-     * A participant's submission status in a round they rate in: notstarted, draft, submitted or late;
-     * null when they rate nobody in it.
+     * A participant's submission status in a round they rate in: notstarted, draft, submitted or late; null when they
+     * rate nobody in it.
      *
      * @param stdClass $round The round.
      * @param int $userid The participant.
@@ -596,8 +599,8 @@ class status {
     }
 
     /**
-     * What a participant is expected to do in a round, or that nothing is: rate, finish a draft, or
-     * nothing more once submitted (with the rating page to see or change the ratings while allowed).
+     * What a participant is expected to do in a round, or that nothing is: rate, finish a draft, or nothing more once
+     * submitted (with the rating page to see or change the ratings while allowed).
      *
      * @param stdClass $round The round.
      * @param int $userid The participant.
@@ -621,18 +624,18 @@ class status {
             return null;
         }
         if ($round->status === lifecycle::SCHEDULED) {
-            // The participant's own opening (SPEC 22.3 (a)): an override may give them another one.
+            // The participant's own opening: an override may give them another one.
             $own = participation\dates::for_user($round, $userid);
             if ($round->opentrigger !== 'date' && !(int)$own->open) {
                 return self::next('waitopen', null, get_string('opens_trigger', 'mod_contribution'), $id, $name);
             }
             $open = (int)$own->open ?: (int)$round->timeopen;
-            // A date already passed: the round opens within minutes, or the teacher opens it (audit item #54).
+            // A date already passed: the round opens within minutes, or the teacher opens it.
             $key = $open <= $now ? 'waitopen_past' : 'waitopen';
             return self::next($key, null, userdate($open, $format), $id, $name);
         }
-        // The participant's own dates and status (Section 9.1, M5): an override with a later cut-off keeps a closed
-        // round open for them; one with a later opening keeps an open round closed until it comes (SPEC 22.3).
+        // The participant's own dates and status: an override with a later cut-off keeps a closed round open for them;
+        // one with a later opening keeps an open round closed until it comes.
         $info = $submission === null ? null : participation\status::for_user($round, $userid, $now);
         $dates = $info ? $info->dates : participation\dates::for_user($round, $userid);
         if ($submission !== null && participation\dates::opens_later($round, $dates, $now)) {
@@ -643,7 +646,7 @@ class status {
             $ratingopen && $submission !== null && !rating\submission::is_submitted($submission)
                 && $userid === (int)($USER->id ?? 0) && !participation\network::allows_dates($dates)
         ) {
-            // The round's required network address (SPEC 22.9): the person asking is outside it; no link.
+            // The round's required network address: the person asking is outside it; no link.
             return self::next('networkonly', null, $name, $id, $name);
         }
         $stillrates = $ratingopen && $submission !== null && !rating\submission::is_submitted($submission);
@@ -657,12 +660,12 @@ class status {
                         'adjudicated' => calculation\result_store::ADJUDICATED]
                 )
         ) {
-            // The round's results are released (or adjudicated) and the participant has one (M4, M4.1); someone whose
-            // own extended cut-off is still to come is first asked to rate (DECISIONS M5.1-13).
+            // The round's results are released (or adjudicated) and the participant has one; someone whose own extended
+            // cut-off is still to come is first asked to rate.
             return self::next('seeresults', 'results', null, $id, $name);
         }
         if ($info && $info->status === participation\status::EXCUSED) {
-            // An excused person is not asked, and may still rate while rating is open for them (DECISIONS M5.1-13).
+            // An excused person is not asked, and may still rate while rating is open for them.
             return $ratingopen && $submission !== null ? self::next('excused_mayrate', 'rate', null, $id, $name)
                 : self::next('excused', null, null, $id, $name);
         }
@@ -679,7 +682,7 @@ class status {
                 return self::next('submitted_done', null, null, $id, $name);
             }
             if ($round->status === lifecycle::OPEN && $submission !== null) {
-                // The round is still open for others, but this person's own cut-off has passed (M5.1-13).
+                // The round is still open for others, but this person's own cut-off has passed.
                 return self::next('cutoffpassed', null, null, $id, $name);
             }
             return self::next('roundclosed', null, null, $id, $name);
@@ -689,7 +692,7 @@ class status {
         }
         $due = userdate((int)$dates->due, $format);
         if ($submission === participation\status::LOWQUALITY && $now <= (int)$dates->cutoff) {
-            // The quality check failed (Section 9.7): the participant may submit again before the cut-off.
+            // The quality check failed: the participant may submit again before the cut-off.
             return self::next('lowquality', 'rate', userdate((int)$dates->cutoff, $format), $id, $name);
         }
         if (rating\submission::is_submitted($submission)) {
@@ -703,15 +706,14 @@ class status {
             return self::next('continue', 'rate', $due, $id, $name);
         }
         $count = $DB->count_records('contribution_allocation', ['roundid' => $id, 'raterid' => $userid]);
-        // With an override the person's own due date is said to be theirs (M5, SPEC 22.3).
+        // With an override the person's own due date is said to be theirs.
         $key = 'rate' . ((int)$dates->due !== (int)$round->timedue ? '_extended' : '') . ($count === 1 ? '_one' : '');
         return self::next($key, 'rate', (object)['count' => $count, 'due' => $due], $id, $name);
     }
 
     /**
-     * The chips and next step of the whole activity, for a user: the rounds, how many are open, the
-     * checks to resolve, and the first round whose next step needs an action (or the activity's own:
-     * add a round, choose a team grouping).
+     * The chips and next step of the whole activity, for a user: the rounds, how many are open, the checks to resolve,
+     * and the first round whose next step needs an action (or the activity's own: add a round, choose a team grouping).
      *
      * @param stdClass $contribution The activity.
      * @param context_module $context The activity's context.
@@ -770,15 +772,13 @@ class status {
         }
 
         if ($role === self::ROLE_MANAGER && !$rounds) {
-            // Core's settings page only for someone who may edit the activity (audit item #38).
+            // Core's settings page only for someone who may edit the activity.
             $out->next = empty($contribution->teamgrouping)
                 ? self::next('choosegrouping', self::can_edit_settings($context, $userid) ? 'settings' : null)
                 : self::next('addround', 'rounds');
             return $out;
         }
-        // Staff: the first round whose next step has an action. Participants: a round to rate in first,
-        // then their contribution statement while it can be written (Section 8.5), then a round waiting to
-        // open, then any other (review pass 2, W5).
+        // Staff: the first round whose next step has an action.
         $priority = $role === self::ROLE_PARTICIPANT ? ['rate' => 0, 'rate_one' => 0, 'rate_extended' => 0,
             'rate_extended_one' => 0, 'continue' => 0, 'waitopen' => 2] : [];
         $best = null;
@@ -819,7 +819,7 @@ class status {
      * The chip of the team leads page: how many of the teams shown have no lead.
      *
      * @param int[] $teamids The teams shown.
-     * @param array $leads Group id => user ids of its leads (as leads::get_leads() gives them).
+     * @param array $leads Group id => user ids of its leads (as leads:get_leads() gives them).
      * @return stdClass A chip.
      */
     public static function leads(array $teamids, array $leads): stdClass {

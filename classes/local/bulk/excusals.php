@@ -22,9 +22,8 @@ use moodle_url;
 use stdClass;
 
 /**
- * The bulk actions of Extensions and excusals (SPEC 23.11): the requests waiting (approve as asked, or decline with a
- * note) and the approved ones (revoke with a note), filtered by round and kind. Each is the page's own decision, with
- * its checks: an extension approved needs the overrides' capability, and an approval that would move no date is refused.
+ * The bulk actions of Extensions and excusals: the requests waiting (approve as asked, or decline with a note) and the
+ * approved ones (revoke with a note), filtered by round and kind.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

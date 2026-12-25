@@ -24,9 +24,8 @@ use moodle_url;
 use stdClass;
 
 /**
- * The moderation's bulk actions (SPEC 23.11): the comments of the list, with its filters (round, team, marked words,
- * state), approved or withheld several at a time with one note. Each is the page's own action: a withheld comment is
- * shown again only with a note, and a comment withheld takes the note.
+ * The moderation's bulk actions: the comments of the list, with its filters (round, team, marked words, state),
+ * approved or withheld several at a time with one note.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

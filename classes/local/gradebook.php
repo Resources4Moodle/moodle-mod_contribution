@@ -21,12 +21,7 @@ use grade_item;
 use stdClass;
 
 /**
- * The activity's part in Moodle's gradebook (Section 14, owner's decisions D25 and D30).
- *
- * Every read goes through the grade API, and nothing is assumed to exist: a linked activity may have
- * been deleted, may have no grade item (grade type None, the owner's Assignment error), may be graded
- * on a scale or out of another maximum, and any person may have no grade. Each case gives a flag and
- * an empty value, never an error.
+ * The activity's part in Moodle's gradebook.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -37,9 +32,9 @@ class gradebook {
     const LINKED_MISSING = 'linked_missing';
     /** @var string The linked activity has no grade item that holds numbers (grade type None, or text). */
     const LINKED_NOGRADES = 'linked_nogrades';
-    /** @var string The activity's grade item is locked: nothing was written (Section 14). */
+    /** @var string The activity's grade item is locked: nothing was written. */
     const FLAG_ITEMLOCKED = 'gradebook_locked';
-    /** @var string The person's grade is overridden in the gradebook: the override stays (Section 14). */
+    /** @var string The person's grade is overridden in the gradebook: the override stays. */
     const FLAG_OVERRIDDEN = 'gradebook_overridden';
     /** @var string The person's grade is locked in the gradebook: it was not written. */
     const FLAG_USERLOCKED = 'gradebook_userlocked';
@@ -61,8 +56,8 @@ class gradebook {
     }
 
     /**
-     * A result's grade as the gradebook takes it: points as they are; on a scale the nearest item of the
-     * scale (Section 14), from the percentage of the maximum.
+     * A result's grade as the gradebook takes it: points as they are; on a scale the nearest item of the scale, from
+     * the percentage of the maximum.
      *
      * @param stdClass $contribution The activity.
      * @param float $grade The grade, out of internal_max().
@@ -83,11 +78,8 @@ class gradebook {
     }
 
     /**
-     * The short feedback the gradebook shows with a grade (Section 14): the lines of the result's
-     * breakdown, as plain text, one a line.
-     *
-     * With full marks as the team grade source there is no team grade: its line reads "Full marks"
-     * (DECISIONS M4-35). The words are chosen when shown, so results stored earlier read the same.
+     * The short feedback the gradebook shows with a grade: the lines of the result's breakdown, as plain text, one a
+     * line.
      *
      * @param stdClass $result The final result.
      * @param stdClass|null $contribution The activity, for its team grade source.
@@ -98,9 +90,25 @@ class gradebook {
     }
 
     /**
-     * The lines of a result's breakdown in plain words, one string each. A line's value is a number, a text,
-     * or (penalties, M5) a set of values: rounds named by their id are shown by their name now, percentages
-     * and grades with two decimals, dates as dates.
+     * The feedback a student reads beside their grade: feedback(), with the contribution factor left out where it would
+     * tell who gave it (local\results\shield).
+     *
+     * @param stdClass $result The final result.
+     * @param stdClass $contribution The activity.
+     * @param stdClass[] $rounds The activity's rounds, by id.
+     * @param stdClass[] $rows The person's round results, by round id (results\shield:counted_rows()).
+     * @return string
+     */
+    public static function student_feedback(stdClass $result, stdClass $contribution, array $rounds, array $rows): string {
+        $hidden = results\shield::hides_final($contribution, $rounds, $rows, $result);
+        return implode("\n", array_map(
+            fn($line) => $line->text,
+            results\breakdown::lines($result, $contribution, $rounds, $hidden)
+        ));
+    }
+
+    /**
+     * The lines of a result's breakdown in plain words, one string each.
      *
      * @param stdClass $result The result (its breakdown JSON).
      * @param stdClass|null $contribution The activity, for its team grade source and its rounds' names.
@@ -155,7 +163,7 @@ class gradebook {
             } else if (in_array($key, ['due', 'cutoff'], true)) {
                 $out->$key = userdate((int)$value, $format);
             } else if ($key === 'n') {
-                // A count (of reviews, RB-11b).
+                // A count (of reviews).
                 $out->$key = (string)(int)$value;
             } else if ($key === 'weight' && is_numeric($value)) {
                 $out->$key = format_float((float)$value, -1);
@@ -177,7 +185,7 @@ class gradebook {
      */
     public static function user_grades(stdClass $contribution, int $userid = 0): array {
         global $DB;
-        // Released and adjudicated results reach the gradebook (an adjudicated one is final, D31).
+        // Released and adjudicated results reach the gradebook (an adjudicated one is final).
         [$instates, $params] = $DB->get_in_or_equal(calculation\result_store::VISIBLE, SQL_PARAMS_NAMED, 'st');
         $params += ['contributionid' => $contribution->id];
         $where = "contributionid = :contributionid AND roundid = 0 AND criterionid = 0 AND state $instates";
@@ -192,9 +200,11 @@ class gradebook {
             $items = $scale === false ? 1 : count(explode(',', (string)$scale));
         }
         $results = $DB->get_records_select('contribution_result', $where, $params, 'userid');
-        // While the results gate is closed (Section 9.3), the breakdown is not in the gradebook's feedback either.
+        // While the results gate is closed, the breakdown is not in the gradebook's feedback either.
         $people = array_map(fn($r) => (int)$r->userid, $results);
         $infos = $people ? participation\gates::infos_for($contribution, $people) : [];
+        $rounds = $people ? round\round_manager::get_rounds((int)$contribution->id) : [];
+        $counted = results\shield::counted_rows($contribution, $rounds, $userid);
         foreach ($results as $result) {
             if ($result->grade === null) {
                 continue;
@@ -203,7 +213,8 @@ class gradebook {
             $out[(int)$result->userid] = (object)[
                 'userid' => (int)$result->userid,
                 'rawgrade' => self::to_gradebook($contribution, (float)$result->grade, $items),
-                'feedback' => empty($closed[participation\gates::RESULTS]) ? self::feedback($result, $contribution)
+                'feedback' => empty($closed[participation\gates::RESULTS])
+                    ? self::student_feedback($result, $contribution, $rounds, $counted[(int)$result->userid] ?? [])
                     : get_string('gate_gradebookfeedback', 'mod_contribution'),
                 'feedbackformat' => FORMAT_PLAIN,
                 'dategraded' => (int)$result->timereleased ?: (int)$result->timecalculated,
@@ -213,11 +224,9 @@ class gradebook {
     }
 
     /**
-     * Brings the gradebook in step with the results (Section 14): the released grades are written, the
-     * grades of results that are no longer released are cleared, and nothing is written for an activity
-     * without a grade item (grade type None), into a locked grade item, or over a person's locked grade.
-     * A person's overridden grade keeps its override (core keeps it). Each case is flagged on the
-     * person's result, so the results page can say so.
+     * Brings the gradebook in step with the results: the released grades are written, the grades of results that are no
+     * longer released are cleared, and nothing is written for an activity without a grade item (grade type None), into
+     * a locked grade item, or over a person's locked grade.
      *
      * @param stdClass $contribution The activity.
      * @param int[]|null $userids Only these people, or null for everyone with a result.
@@ -231,7 +240,7 @@ class gradebook {
         $item = (int)$contribution->grade !== 0 ? self::item($contribution) : null;
         $params = ['contributionid' => $contribution->id, 'roundid' => 0, 'criterionid' => 0];
         $finals = $DB->get_records('contribution_result', $params, 'userid', 'id, userid, flags, state');
-        // An adjudicated result is final (D31): its grade, locked in the gradebook, is never written again.
+        // An adjudicated result is final: its grade, locked in the gradebook, is never written again.
         $finals = array_filter($finals, fn($r) => $r->state !== calculation\result_store::ADJUDICATED);
         if ($userids !== null) {
             $wanted = array_flip(array_map('intval', $userids));
@@ -276,9 +285,9 @@ class gradebook {
         if ($grades) {
             contribution_grade_item_update($contribution, $grades);
             $written = array_keys(array_filter($grades, fn($g) => $g->rawgrade !== null));
-            // Moodle 5.0+ core grade penalties take the late part when the site has them on (Section 9.4).
+            // Moodle 5.0+ core grade penalties take the late part when the site has them on.
             participation\core_penalty::apply($contribution, $written);
-            // The grade gate: hidden until the final release date while it is closed (Section 9.3).
+            // The grade gate: hidden until the final release date while it is closed.
             participation\gates::sync_gradebook($contribution, $written);
         }
         self::set_flags($finals, $flags);
@@ -308,8 +317,8 @@ class gradebook {
     }
 
     /**
-     * The maximum the activity's grades are worked out of: its points, or 100 for a scale or no grade
-     * (a scale's item is chosen from the percentage when the grade is pushed).
+     * The maximum the activity's grades are worked out of: its points, or 100 for a scale or no grade (a scale's item
+     * is chosen from the percentage when the grade is pushed).
      *
      * @param stdClass $contribution The activity.
      * @return float
@@ -344,9 +353,9 @@ class gradebook {
     }
 
     /**
-     * Some people's grades in the linked activity, out of a maximum of this activity's: each final grade
-     * (overridden or not, hidden or not) placed proportionally between the item's minimum and maximum
-     * (a scale's lowest item is 0, its highest the maximum).
+     * Some people's grades in the linked activity, out of a maximum of this activity's: each final grade (overridden or
+     * not, hidden or not) placed proportionally between the item's minimum and maximum (a scale's lowest item is 0, its
+     * highest the maximum).
      *
      * @param stdClass $contribution The activity (course, linkedcmid).
      * @param int[] $userids The people.
@@ -376,8 +385,8 @@ class gradebook {
     }
 
     /**
-     * The activities of a course that can supply team grades: any activity with a grade item that holds
-     * numbers or a scale (item number 0), other than Contribution 360 activities.
+     * The activities of a course that can supply team grades: any activity with a grade item that holds numbers or a
+     * scale (item number 0), other than Contribution 360 activities.
      *
      * @param int $courseid The course.
      * @return array cmid => name

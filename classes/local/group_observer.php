@@ -17,10 +17,7 @@
 namespace mod_contribution\local;
 
 /**
- * Keeps team leads and primary teams in step with the course's groups (decision D10, finding C4).
- * A deleted group takes its lead flags and primary-team choices with it; a person who leaves a
- * group stops being its lead and loses it as their primary team. Snapshots of rounds that have
- * opened are history and stay.
+ * Keeps team leads and primary teams in step with the course's groups.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

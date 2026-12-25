@@ -22,15 +22,9 @@ use mod_contribution\local\group_access;
 use stdClass;
 
 /**
- * Who reaches the appeals (Section 13.4), as three conditions that local\features gives as its features `appeals`
- * (the page), `appeal_make` (a student appeals) and `appeal_decide` (a teacher takes an appeal into review, upholds
- * or rejects it), so one condition decides both a link and its page (D29, docs/FEATURES.md). The messages and the
- * outputs of the appeals ask the same methods.
- *
- * The teachers who decide hold mod/contribution:approveoverride, as an upheld appeal changes the result through the
- * review's overrides (M4.1), and see everyone's results (viewreports or managerounds) as the review does; a teacher
- * limited to their own groups decides the appeals of their groups' people. A student holds mod/contribution:appeal.
- * Each condition first needs the activity itself (local\features::reaches_activity()).
+ * Who reaches the appeals, as three conditions that local\features gives as its features `appeals` (the page),
+ * `appeal_make` (a student appeals) and `appeal_decide` (a teacher takes an appeal into review, upholds or rejects it),
+ * so one condition decides both a link and its page.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -50,8 +44,8 @@ class access {
     }
 
     /**
-     * Why someone cannot open the appeals page, or null: a teacher who decides appeals (the queue of their groups);
-     * a student with appeals of their own, or who may appeal now.
+     * Why someone cannot open the appeals page, or null: a teacher who decides appeals (the queue of their groups); a
+     * student with appeals of their own, or who may appeal now.
      *
      * @param stdClass $contribution The activity.
      * @param \cm_info|stdClass $cm The course module.

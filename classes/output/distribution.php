@@ -22,9 +22,9 @@ use core\output\templatable;
 use mod_contribution\local\results\distribution as numbers;
 
 /**
- * The distribution of the factors as a picture and a table (SPEC 23.10), rendered with mod_contribution/distribution:
- * an SVG histogram (no library) with the normal curve over it and, for a student, their own factor marked; the mean,
- * the standard deviation and the skewness with their plain explanation; and the same numbers as a table.
+ * The distribution of the factors as a picture and a table, rendered with mod_contribution/distribution: an SVG
+ * histogram (no library) with the normal curve over it and, for a student, their own factor marked; the mean, the
+ * standard deviation and the skewness with their plain explanation; and the same numbers as a table.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -64,7 +64,8 @@ class distribution implements renderable, templatable {
      * Exports the data the template needs.
      *
      * @param renderer_base $output The renderer.
-     * @return array {id, title, hasdata, stats, explanations, width, height, bars, curve, own, ownx, axis, rows, owntext}
+     * @return array {id, title, hasdata, stats, explanations, width, height, bars, curve, own, ownx, axis, rows,
+     *     owntext}
      */
     public function export_for_template(renderer_base $output): array {
         $summary = numbers::summary($this->factors);

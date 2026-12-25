@@ -19,8 +19,7 @@ namespace mod_contribution\local\calculation;
 use stdClass;
 
 /**
- * The cross-team review mark (SPEC 23.9, the owner's scheme RB-11b, frozen 10 Dec 2026), all of it in this class:
- *
+ * The cross-team review mark, all of it in this class:
  * 1. Reviewer habit adjustment: for each reviewer and criterion, over the people that reviewer rated in the pool,
  *    z = (score - the reviewer's mean) / the reviewer's spread (0 when they gave everyone the same), put back on the
  *    scale as the pool's mean for the criterion + z x the pool's spread for it, kept between 0 and 1.
@@ -31,13 +30,8 @@ use stdClass;
  * 5. Scaled to the pool's best: f = r / the pool's highest r (the best get 1); with the floor on, f is at least the
  *    floor mark / the maximum grade. Review mark = maximum grade x f.
  * 6. Blend: (1 - w) x the contribution mark + w x the review mark, capped at the maximum grade, the contribution mark
- *    taken after the factor cap of P12 and the calculator's own penalties; the penalties for not taking part (once on
- *    every part of the grade), the grade floor and the limits then apply as before (blend(), R103-B-31).
- *
- * Scores are the ranking method's own scores, from 0 to 1 (method_base::score()). The pool is the people of one team
- * in one cross-team round ("team": a person in several such rounds gets the mean of their marks weighted by the rounds'
- * weights) or every person reviewed in the activity's cross-team rounds ("class"). Ratings a teacher's decision left
- * out are left out; nothing is left out automatically.
+ * Taken after the factor cap and the calculator's own penalties; the penalties for not taking part (once on
+ *    every part of the grade), the grade floor and the limits then apply as before (blend()).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -62,11 +56,10 @@ class review_mark {
     const OVERALL = 'overall';
 
     /**
-     * @var array The worked example of the page "How the marks are calculated" (the owner's request): six people in two
-     *     teams of three, reviewed by three people of a third team on a scale of five steps with two criteria (the first
-     *     counting twice), each reviewer with a habit of their own (generous, strict, wide); the contribution marks;
-     *     a review weight of 30 per cent, a minimum of 3 reviews, a spread weight of 1 and a floor mark of 40 of 100.
-     *     The page works it out with this class; the unit test checks every number by hand.
+     * @var array The worked example of the page "How the marks are calculated": six people in two teams of three,
+     *     reviewed by three people of a third team on a scale of five steps with two criteria (the first counting twice),
+     *     each reviewer with a habit of their own (generous, strict, wide); the contribution marks; a review weight of 30
+     *     per cent, a minimum of 3 reviews, a spread weight of 1 and a floor mark of 40 of 100.
      */
     const EXAMPLE = [
         'steps' => 5,
@@ -150,8 +143,7 @@ class review_mark {
 
     /**
      * Whether some reviews are compared across the class: the activity asks for the class pool and every review comes
-     * from a round that rates each person on their own (R103-B-36). The settings refuse the class pool otherwise; an
-     * activity that holds it anyway (a round changed by a restore or the database) is compared team by team.
+     * from a round that rates each person on their own.
      *
      * @param stdClass[] $reviews From reviews().
      * @param stdClass $settings From settings().
@@ -170,8 +162,8 @@ class review_mark {
     }
 
     /**
-     * Whether a change of one rating in a round changes the review marks of people in other teams (G2-11): a cross-team
-     * round used for the review mark of an activity that weighs it (or has a team decision on it) and compares the class.
+     * Whether a change of one rating in a round changes the review marks of people in other teams: a cross-team round
+     * used for the review mark of an activity that weighs it (or has a team decision on it) and compares the class.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round of the rating.
@@ -191,11 +183,11 @@ class review_mark {
     }
 
     /**
-     * The share of a person's grade the review mark decides: 1 where a teacher decided so for them (a team decision,
-     * SPEC 23.9), else the activity's review weight.
+     * The share of a person's grade the review mark decides: 1 where a teacher decided so for them (a team decision),
+     * else the activity's review weight.
      *
      * @param stdClass $settings From settings().
-     * @param stdClass|null $own The person's overrides in effect (overrides::effective()), or null.
+     * @param stdClass|null $own The person's overrides in effect (overrides:effective()), or null.
      * @return float From 0 to 1.
      */
     public static function share(stdClass $settings, ?stdClass $own): float {
@@ -203,8 +195,8 @@ class review_mark {
     }
 
     /**
-     * Whether a round's reviews go into the review mark: a cross-team round with its switch "Used for the review mark" on
-     * (contribution_round.reviewmark, R103-B-35). The round's "counts for the grade" governs its factor only.
+     * Whether a round's reviews go into the review mark: a cross-team round with its switch "Used for the review mark"
+     * on (contribution_round.reviewmark).
      *
      * @param stdClass $round The round.
      * @param \mod_contribution\local\round\type\round_base|null $type Its type, when the caller has it.
@@ -216,9 +208,9 @@ class review_mark {
     }
 
     /**
-     * Why an activity cannot compare its review marks across the class (R103-B-36): the rounds used for the review mark
-     * whose method scores each person within their team's list (points, orders), whose scores depend on the team's size;
-     * a class pool needs every such round to rate each person on their own (a scale).
+     * Why an activity cannot compare its review marks across the class: the rounds used for the review mark whose
+     * method scores each person within their team's list (points, orders), whose scores depend on the team's size; a
+     * class pool needs every such round to rate each person on their own (a scale).
      *
      * @param stdClass[] $rounds The rounds to look at (with roundtype, reviewmark, rankmethod, name).
      * @return string[] The names of the rounds that rank within a list (empty when the class pool is sound).
@@ -237,12 +229,12 @@ class review_mark {
 
     /**
      * The reviews of the activity's finished cross-team rounds in the grade that are used for the review mark, as the
-     * ranking methods score them and as the calculation counts them (R103-B-34): submissions whose ratings count
-     * (status::ratings_count()), without people withdrawn from the round or excluded from it as reviewers or as people
-     * reviewed (the round's snapshot, DECISIONS M4-31), without the ratings left out by a teacher's decision or a voided
-     * entry, and with the weight of a teacher's "less weight" decision.
+     * ranking methods score them and as the calculation counts them: submissions whose ratings count
+     * (status:ratings_count()), without people withdrawn from the round or excluded from it as reviewers or as people
+     * reviewed (the round's snapshot), without the ratings left out by a teacher's decision or a voided entry, and with
+     * the weight of a teacher's "less weight" decision.
      *
-     * @param array $setup What each finished round needs, by round id (engine::round_setup()).
+     * @param array $setup What each finished round needs, by round id (engine:round_setup()).
      * @param array $ingrade The rounds whose results may enter the grade, by id.
      * @param array $excluded roundid => [rateeid => [raterid => true]], the ratings left out.
      * @param array $weights roundid => [rateeid => [raterid => weight]], the ratings given less weight.
@@ -364,8 +356,8 @@ class review_mark {
      * @param stdClass[] $reviews The pool's reviews.
      * @param stdClass $settings From settings().
      * @param float $max The maximum grade.
-     * @return stdClass[] userid => {adjusted (step 1, per review: criterion => score), values (step 2, one per review), m, s,
-     *     n, r (null below the minimum), f, mark}
+     * @return stdClass[] userid => {adjusted (step 1, per review: criterion => score), values (step 2, one per review),
+     *     m, s, n, r (null below the minimum), f, mark}
      */
     public static function pool(array $reviews, stdClass $settings, float $max): array {
         $reviews = array_values($reviews);
@@ -407,8 +399,8 @@ class review_mark {
                 (float)($review->weight ?? 1.0)];
             $kept[$review->rateeid][] = $adjusted[$i];
         }
-        // Step 3: each person's mean and spread over their n reviewers (R103-B-33), a teacher's "less weight" weighing
-        // a reviewer's value less (R103-B-34); with every weight 1, the plain mean and the sample spread.
+        // Step 3: each person's mean and spread over their n reviewers, a teacher's "less weight" weighing a reviewer's
+        // value less; with every weight 1, the plain mean and the sample spread.
         $out = [];
         foreach ($byreviewer as $userid => $reviewers) {
             $list = [];
@@ -461,14 +453,8 @@ class review_mark {
     }
 
     /**
-     * Step 6: the contribution mark blended with the review mark, then the penalties for not taking part, the grade floor
-     * and the limits as the calculator applies them; the breakdown says each part.
-     *
-     * The contribution mark is the calculator's after the factor cap of P12 and after the calculator's own penalties, and
-     * every part of the grade loses the penalties for not taking part exactly once (R103-B-31): the grade before
-     * penalties (the evidence, CS3) is the blend with the uncapped contribution mark; a factor cap makes the blend again
-     * with the capped one; the penalties then come off the blend, or, when the calculator took them off the contribution
-     * mark itself (a formula with "applies the penalties"), off the review mark's part alone.
+     * Step 6: the contribution mark blended with the review mark, then the penalties for not taking part, the grade
+     * floor and the limits as the calculator applies them; the breakdown says each part.
      *
      * @param \mod_contribution\calc\grade_result $grade The calculator's result after the factor caps (changed).
      * @param stdClass $person The person as the calculator saw them (penalty, penaltylines, teamgrade).
@@ -518,7 +504,7 @@ class review_mark {
         $lines[] = ['beforepenalties', $first];
         $blended = $first;
         if ($cap !== null) {
-            // The factor cap (P12) acts on the contribution mark: the blend again with the capped one.
+            // The factor cap acts on the contribution mark: the blend again with the capped one.
             $blended = $mix($contribution, $review);
             $lines[] = ['factorcapblend', ['cap' => $cap['cap'], 'rounds' => $cap['rounds'],
                 'contribution' => round($contribution, 2), 'grade' => round($blended, 2)]];

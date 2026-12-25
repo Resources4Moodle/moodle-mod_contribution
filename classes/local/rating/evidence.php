@@ -19,18 +19,8 @@ namespace mod_contribution\local\rating;
 use stdClass;
 
 /**
- * Evidence first (SPEC 23.3, 23.4; the owner's B1 and B2 of 10 December 2026): the round's evidence questions, the
- * answers a rater gives about each person rated on four anchored levels, the split of points the answers propose, and
- * the two confidential nominations.
- *
- * - A question has a text, four anchors (one line each of what never, sometimes, mostly and always mean) and a weight.
- *   A new within-team round starts with the site's six (the words in language strings, the weights site settings
- *   evidence_q1 to evidence_q6, 0 leaving a question out); the round dialogue edits them until the round opens.
- * - The proposal (points rounds): each person's score is the weighted sum of their levels; their share of the total is
- *   their score over the sum of the scores, in whole points by the largest remainder (ties of the remainder go to the
- *   person shown first), so it always adds up to the total; all-zero answers give equal shares (DECISIONS R103-B-06).
- * - A person whose points differ from the proposal by more than the tolerance (site setting evidence_tolerance, points
- *   per 100 of the total) needs a reason of at least MINREASON characters.
+ * Evidence first: the round's evidence questions, the answers a rater gives about each person rated on four anchored
+ * levels, the split of points the answers propose, and the two confidential nominations.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -142,7 +132,7 @@ class evidence {
 
     /**
      * Saves a round's questions by id: listed ones are updated or added in order, the others deleted with their
-     * answers. A question without text is left out.
+     * answers.
      *
      * @param stdClass $round The round.
      * @param array $questions Items {id (0 or missing for a new one), text, anchors (four lines), weight}, in order.
@@ -204,7 +194,7 @@ class evidence {
      * Deletes the answers and nominations of the submissions a condition selects (the one path for deleting them with
      * ratings: a round, an activity, a reset, old drafts, a person's data).
      *
-     * @param string $select A condition on contribution_submission (no alias), e.g. "roundid = :roundid".
+     * @param string $select A condition on contribution_submission (no alias), e.g. "roundid =:roundid".
      * @param array $params Its parameters.
      * @return void
      */
@@ -251,9 +241,8 @@ class evidence {
     }
 
     /**
-     * Whole numbers by the largest remainder: each key's share of the total by its weight, rounded down, then the points
-     * left go one each to the largest remainders, ties to the key given first. All weights 0 (or none above 0) share
-     * equally.
+     * Whole numbers by the largest remainder: each key's share of the total by its weight, rounded down, then the
+     * points left go one each to the largest remainders, ties to the key given first.
      *
      * @param float[] $weights key => weight, in the order shown.
      * @param int $total The total.
@@ -340,7 +329,7 @@ class evidence {
 
     /**
      * Stores the answers and nominations of a submission: answers for the task's pairs and the round's questions only,
-     * updated in place; the nominations the round asks for. What is no longer given is removed.
+     * updated in place; the nominations the round asks for.
      *
      * @param int $submissionid The submission.
      * @param task $task The rater's task.
@@ -410,8 +399,7 @@ class evidence {
     }
 
     /**
-     * Counts of nominations per person in some rounds, for teachers (never for students, SPEC 23.4): submitted
-     * submissions only.
+     * Counts of nominations per person in some rounds, for teachers (never for students): submitted submissions only.
      *
      * @param int[] $roundids The rounds.
      * @param int[]|null $userids Only these people, or null for everyone named.
@@ -452,8 +440,8 @@ class evidence {
     }
 
     /**
-     * How often the raters of a team said "I would rather not say" (stored as nobody, SPEC 23.4: allowed but counted,
-     * G2-17), per question, in some rounds: submitted submissions of raters who rated the team.
+     * How often the raters of a team said "I would rather not say" (stored as nobody), per question, in some rounds:
+     * submitted submissions of raters who rated the team.
      *
      * @param int[] $roundids The rounds.
      * @param int $groupid The team.

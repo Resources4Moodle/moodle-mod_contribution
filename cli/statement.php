@@ -16,9 +16,7 @@
 
 /**
  * Command line: a contribution statement on a student's behalf (show it, or write it for them with a reason and the
- * evidence), for an operator who holds mod/contribution:enteronbehalf, while the site allows it. Run with --help.
- *
- * The work is done by \mod_contribution\cli\statement; this script only reads the arguments.
+ * evidence), for an operator who holds mod/contribution:enteronbehalf, while the site allows it.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

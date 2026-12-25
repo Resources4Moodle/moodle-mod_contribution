@@ -15,11 +15,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Review of the results (Section 13, owner's decisions D31 and D39): the list of results with their
- * flags, one person's result with the ratings received and the record of changes, and the changes a
- * teacher makes: adjust the factor, set the grade, leave a rating out or count it again, take an
- * override away, mark as reviewed, adjudicate, reopen. Each change is a form sent by POST with the
- * session key and, for a change of a value, a reason; a GET only shows the form.
+ * Review of the results: the list of results with their flags, one person's result with the ratings received and the
+ * record of changes, and the changes a teacher makes: adjust the factor, set the grade, leave a rating out or count it
+ * again, take an override away, mark as reviewed, adjudicate, reopen.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -37,14 +35,14 @@ use mod_contribution\reportbuilder\local\entities\result;
 
 require(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
-// A refusal or an address that leads nowhere shows a plain page, not an error page (LK-01).
+// A refusal or an address that leads nowhere shows a plain page, not an error page.
 \mod_contribution\local\page_guard::start();
 
 $id = required_param('id', PARAM_INT);
 $userid = optional_param('userid', 0, PARAM_INT);
 $do = optional_param('do', '', PARAM_ALPHA);
 $flagged = optional_param('flagged', 1, PARAM_BOOL);
-// The list of the changes proposed and waiting (Sections 13.3 and 13.5), reached from the review list's entry.
+// The list of the changes proposed and waiting, reached from the review list's entry.
 $proposalsview = !$userid && $do === '' && optional_param('view', '', PARAM_ALPHA) === 'proposals';
 [$course, $cm] = get_course_and_cm_from_cmid($id, 'contribution');
 $contribution = $DB->get_record('contribution', ['id' => $cm->instance], '*', MUST_EXIST);
@@ -52,7 +50,7 @@ require_login($course, true, $cm);
 $context = context_module::instance($cm->id);
 require_capability('mod/contribution:view', $context);
 $viewer = (int)$USER->id;
-// Who reaches what: local\features (docs/FEATURES.md).
+// Who reaches what: local\features.
 features::require_feature($userid ? 'review_person' : 'review', $contribution, $cm, $context, $viewer, null, $userid);
 $allowed = group_access::allowed_groups($cm, $viewer);
 
@@ -61,8 +59,8 @@ $PAGE->set_url($proposalsview ? new moodle_url($url, ['view' => 'proposals']) : 
 $PAGE->set_title(format_string($contribution->name) . ': ' . get_string('review', 'mod_contribution'));
 $PAGE->set_heading(format_string($course->fullname));
 $PAGE->activityheader->disable();
-// The review has its own tab in the activity's navigation (M51-D15); the breadcrumb leads from a person's page, or from
-// the list of the changes proposed, back to the review list (#63).
+// The review has its own tab in the activity's navigation; the breadcrumb leads from a person's page, or from the list
+// of the changes proposed, back to the review list.
 $PAGE->set_secondary_active_tab('mod_contribution_review');
 $PAGE->navbar->add(
     get_string('review', 'mod_contribution'),
@@ -76,8 +74,8 @@ if ($proposalsview) {
 }
 
 if ($do === 'team') {
-    // The decisions for one team (SPEC 23.9): everyone's results are needed (feature review, asked above); each change is
-    // checked per person as an override.
+    // The decisions for one team: everyone's results are needed (feature review, asked above); each change is checked
+    // per person as an override.
     features::require_feature(features::action_feature('review.php', $do), $contribution, $cm, $context, $viewer);
     $body = \mod_contribution\local\integrity\team_request::page($contribution, $cm, $context, $viewer, $allowed, $OUTPUT);
     $PAGE->navbar->add(get_string('teamdecision_title', 'mod_contribution'));
@@ -89,7 +87,7 @@ if ($do === 'team') {
     exit;
 }
 if ($do === 'bulk') {
-    // Several results at once (SPEC 23.11): each checked and changed as on the person's page, with its own feature.
+    // Several results at once: each checked and changed as on the person's page, with its own feature.
     features::require_feature(features::action_feature('review.php', $do), $contribution, $cm, $context, $viewer);
     \mod_contribution\local\bulk\request::output(
         \mod_contribution\local\bulk\review::from_request($contribution, $cm, $context, $viewer, $allowed),
@@ -98,7 +96,7 @@ if ($do === 'bulk') {
     exit;
 }
 if ($do !== '') {
-    // The page's actions and their features: local\features::ACTIONS (the map's entries, audit item #22).
+    // The page's actions and their features: local\features:ACTIONS (the map's entries).
     $feature = features::action_feature('review.php', $do);
     if ($feature === null || (!$userid && !in_array($do, ['reviewed', 'adjudicate'], true))) {
         throw new moodle_exception('invalidaction');
@@ -106,7 +104,7 @@ if ($do !== '') {
     // Asked before the form is shown: nothing is offered that would be refused.
     features::require_feature($feature, $contribution, $cm, $context, $viewer, null, $userid);
     $roundid = optional_param('roundid', 0, PARAM_INT);
-    // A rater is named by their handle, never their user id; the server finds them (audit item #11).
+    // A rater is named by their handle, never their user id; the server finds them.
     $handle = optional_param('rater', '', PARAM_ALPHANUM);
     $raterid = 0;
     $final = $userid ? overrides::final_result($contribution, $userid) : null;
@@ -115,7 +113,7 @@ if ($do !== '') {
     $a = (object)['name' => $person ? fullname($person) : '', 'factor' => $final ? result::number($final->factor) : '-',
         'grade' => $final ? $entity->grade($final->grade) : '-', 'round' => '', 'rater' => '', 'change' => '',
         'count' => $do === 'adjudicate' && !$userid ? count(adjudication::eligible($contribution, $allowed)) : 0];
-    // A change is a proposal when the teacher may only propose, or under the four-eyes rule (Section 13.3).
+    // A change is a proposal when the teacher may only propose, or under the four-eyes rule.
     $propose = $feature === 'override' && $do !== 'withdraw' && overrides::must_propose($context, $viewer);
     // A decision on a proposal names the proposal (approve, reject, withdraw).
     $overrideid = optional_param('overrideid', 0, PARAM_INT);
@@ -129,6 +127,10 @@ if ($do !== '') {
     $stale = $do === 'approveproposal' && !overrides::proposal_current($contribution, $proposal);
     if (in_array($do, ['exclude', 'include'], true)) {
         $round = $DB->get_record('contribution_round', ['id' => $roundid, 'contributionid' => $contribution->id], '*', MUST_EXIST);
+        if (overrides::tells_a_rating($contribution, overrides::EXCLUDE, $roundid)) {
+            // Asked by hand: the page offers it nowhere.
+            throw new refused('err_review_onerater', null, $url);
+        }
         $raterid = \mod_contribution\local\review\details::rater_of($round, $userid, $handle);
         if (!$raterid) {
             // A handle of another person or round, or none.
@@ -227,7 +229,7 @@ if ($do !== '') {
 
 echo $OUTPUT->header();
 if ($userid) {
-    // The page names the person's raters beside their ratings: each such view is logged (Section 18.2).
+    // The page names the person's raters beside their ratings: each such view is logged.
     $named = \mod_contribution\local\review\details::named_rounds($contribution, $userid);
     if ($named) {
         \mod_contribution\event\identities_viewed::create_for($context, $userid, $named)->trigger();
@@ -239,8 +241,8 @@ if ($userid) {
     exit;
 }
 if ($proposalsview) {
-    // Everyone's results are needed for the list (feature review, asked above); each proposal is decided on its person's
-    // page, where the features of each action apply.
+    // Everyone's results are needed for the list (feature review, asked above); each proposal is decided on its
+    // person's page, where the features of each action apply.
     echo $OUTPUT->heading(get_string('review_proposals', 'mod_contribution'));
     echo $OUTPUT->render(new \mod_contribution\output\help_panel('reviewproposals'));
     echo $OUTPUT->render(new \mod_contribution\output\review_proposals($contribution, $cm, $context));
@@ -250,10 +252,10 @@ if ($proposalsview) {
 
 echo $OUTPUT->heading(get_string('reviewof', 'mod_contribution', format_string($contribution->name)));
 echo $OUTPUT->render(new \mod_contribution\output\help_panel('review'));
-// The list's tabs, buttons and notices: one output class, so its buttons are checked per role (audit item #21).
+// The list's tabs, buttons and notices: one output class, so its buttons are checked per role.
 $list = new \mod_contribution\output\review_list($contribution, $cm, $context, (int)$flagged);
 echo $OUTPUT->render_from_template('mod_contribution/results_page', $list->export_for_template($OUTPUT));
-// Several results at once (SPEC 23.11).
+// Several results at once.
 echo \mod_contribution\output\bulk_page::link(new moodle_url($url, ['do' => 'bulk']));
 $report = \core_reportbuilder\system_report_factory::create(
     \mod_contribution\reportbuilder\local\systemreports\review::class,
@@ -264,8 +266,8 @@ $report = \core_reportbuilder\system_report_factory::create(
     ['flagged' => (int)$flagged]
 );
 echo $report->output();
-// The decisions for one team (SPEC 23.9): the team chooser.
+// The decisions for one team: the team chooser.
 echo \mod_contribution\output\team_decision_page::chooser($contribution, $cm, $allowed);
-// The distribution of the factors, for the activity and each finished round (SPEC 23.10).
+// The distribution of the factors, for the activity and each finished round.
 echo \mod_contribution\output\distribution_section::html($contribution, $context, $OUTPUT, $allowed);
 echo $OUTPUT->footer();

@@ -24,9 +24,9 @@ use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * Where the distribution of the factors shows (SPEC 23.10): the review page's section for teachers (the activity's
- * results and each finished round's, folded), and the student's results page (their own factor on the released class
- * histogram, when the activity shows it and the class is large enough).
+ * Where the distribution of the factors shows: the review page's section for teachers (the activity's results and each
+ * finished round's, folded), and the student's results page (their own factor on the released class histogram, when the
+ * activity shows it and the class is large enough).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -35,7 +35,7 @@ use stdClass;
 class distribution_section {
     /**
      * The teachers' section: nothing before any result; a teacher limited to their groups sees their groups' results
-     * only (B-4, R103-B-62), as on the rest of the review page.
+     * only, as on the rest of the review page.
      *
      * @param stdClass $contribution The activity.
      * @param context_module $context The activity's context.

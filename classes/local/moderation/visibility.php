@@ -26,22 +26,7 @@ use mod_contribution\local\round\round_settings;
 use stdClass;
 
 /**
- * What the people of a comment see of it (the owner's M6-D1 and M6-D2).
- *
- * The person rated sees the comments about them once the round is released, as the round's setting "Comments seen by
- * the person rated" says: without the rater's name (the default), not at all, or with the rater's name. The rater's
- * name is shown only in a round whose raters were told that other students see who wrote their ratings (anonymity
- * "visible", Section 12.1): in any other round the rating page promised anonymity, so the comments are shown without
- * the rater's name whatever the setting says, even when it is changed after raters wrote. The give-to-get feedback gate
- * (Section 9.3) can keep them hidden.
- *
- * The comments come grouped by prompt (Section 12.4, item 4): the justifications, then the answers to each prompt, each
- * group in no order that follows the raters (by the text, or by the rater's name when the round shows it), so one
- * writer's answers are never seen side by side. A withheld comment is never shown: "A comment was withheld by your
- * teacher" and the teacher's note are listed after the groups, never naming the rater.
- *
- * The rater sees which of their comments a teacher withheld, with the note, at any time after it happened: their own
- * text, and the person rated as the rating page named them (by name in their own team, by alias across teams).
+ * What the people of a comment see of it.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -50,7 +35,7 @@ use stdClass;
 class visibility {
     /** @var string The comments are seen by the teachers only. */
     const HIDDEN = 'hidden';
-    /** @var string The comments are shown without the rater's name (the default, M6-D1). */
+    /** @var string The comments are shown without the rater's name (the default). */
     const ANONYMOUS = 'anonymous';
     /** @var string The comments are shown with the rater's name. */
     const NAMED = 'named';
@@ -61,7 +46,7 @@ class visibility {
     const NOTRELEASED = 'notreleased';
     /** @var string The give-to-get feedback gate hides them from the person. */
     const GATED = 'gated';
-    /** @var string Fewer raters wrote than the round's privacy minimum (SPEC 23.1): nothing is shown. */
+    /** @var string Fewer raters wrote than the round's privacy minimum: nothing is shown. */
     const TOOFEW = 'toofew';
 
     /**
@@ -77,7 +62,7 @@ class visibility {
             return self::ANONYMOUS;
         }
         if ($value === self::NAMED && ($round->anonymity ?? '') !== anonymity::VISIBLE) {
-            // The rating page told the raters their ratings are anonymous to other students (anonymity::sentence()).
+            // The rating page told the raters their ratings are anonymous to other students (anonymity:sentence()).
             return self::ANONYMOUS;
         }
         return $value;
@@ -89,9 +74,9 @@ class visibility {
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.
      * @param int $userid The person rated.
-     * @param stdClass|null $closed What gates::closed_for() gives for the person, when the caller read it already.
-     * @return stdClass {state (SHOWN, HIDDEN, NOTRELEASED, GATED or TOOFEW), visibility (of()), groups: [{prompt ('' for
-     *     the justifications), label (the prompt's, '' for the justifications), items: [{name (the rater's, or null),
+     * @param stdClass|null $closed What gates:closed_for() gives for the person, when the caller read it already.
+     * @return stdClass {state (SHOWN, HIDDEN, NOTRELEASED, GATED or TOOFEW), visibility (of()), groups: [{prompt (''
+     *     for the justifications), label (the prompt's, '' for the justifications), items: [{name (the rater's, or null),
      *     text}]}, items (the consolidated list the person reads, consolidated()), withheld: [{note}]}; groups, items and
      *     withheld only when shown (withheld also with TOOFEW).
      */
@@ -99,7 +84,11 @@ class visibility {
         global $DB;
         $out = (object)['state' => self::SHOWN, 'visibility' => self::of($round), 'groups' => [], 'withheld' => [],
             'items' => []];
-        if (empty($round->enabled) || $round->status !== lifecycle::RELEASED) {
+        if (
+            empty($round->enabled) || $round->status !== lifecycle::RELEASED
+                || isset(\mod_contribution\local\calculation\hold::of($contribution, $userid)[(int)$round->id])
+        ) {
+            // Not released, or released to others while this person's team is held back.
             $out->state = self::NOTRELEASED;
             return $out;
         }
@@ -112,10 +101,9 @@ class visibility {
             $out->state = self::GATED;
             return $out;
         }
-        // The texts kept at the round's last release (G2-21, A-5, R103-B-43, R103-B-56): a comment shown stays shown in its
-        // shown text until the next release, and a comment written or edited after it waits for the next one, so the
-        // list never changes between two visits to point at a late writer. A round released before release 1.0.3 (no
-        // stored seed) keeps showing the texts as they are.
+        // The texts kept at the round's last release: a comment shown stays shown in its shown text until the next
+        // release, and a comment written or edited after it waits for the next one, so the list never changes between
+        // two visits to point at a late writer.
         $kept = !empty($round->feedbackseed);
         $rows = $DB->get_records_sql(
             "SELECT rt.id, a.raterid, rt.justification, rt.feedback, rt.showntext
@@ -128,7 +116,7 @@ class visibility {
         );
         $withheld = moderation::withheld(array_keys($rows));
         $names = $out->visibility === self::NAMED ? self::names(array_map(fn($r) => (int)$r->raterid, $rows)) : [];
-        // Justifications read by teachers only (SPEC 23.1, R103-B-01): the person sees the feedback alone.
+        // Justifications read by teachers only: the person sees the feedback alone.
         $private = !empty($round->justifyprivate);
         $groups = [];
         $writers = [];
@@ -146,7 +134,7 @@ class visibility {
                 continue;
             }
             if (array_key_exists((int)$row->id, $withheld)) {
-                // Withheld: the notice and the note instead, never the rater's name (M6-D2).
+                // Withheld: the notice and the note instead, never the rater's name.
                 $out->withheld[] = (object)['note' => $withheld[(int)$row->id]];
                 continue;
             }
@@ -169,7 +157,7 @@ class visibility {
         }
         $out->groups = self::in_prompt_order($groups);
         usort($out->withheld, fn($a, $b) => strcmp($a->note, $b->note));
-        // The privacy minimum (SPEC 23.1, R103-B-03): too few writers and nothing is shown, unless the round names them.
+        // The privacy minimum: too few writers and nothing is shown, unless the round names them.
         if ($out->visibility !== self::NAMED && $writers && count($writers) < max(1, (int)($round->feedbackmin ?? 1))) {
             $out->state = self::TOOFEW;
             $out->groups = [];
@@ -181,8 +169,8 @@ class visibility {
 
     /**
      * How many comments the people rated would see that were written or edited after their round's last release and
-     * wait for its next release (G2-21, A-5, R103-B-43, R103-B-56), in the rounds released since release 1.0.3, for the
-     * teachers' note on the review list: within a teacher's groups when limited to them (B-4).
+     * wait for its next release, in the rounds released since release 1.0.3, for the teachers' note on the review list:
+     * within a teacher's groups when limited to them.
      *
      * @param stdClass $contribution The activity.
      * @param int[]|null $allowed The teacher's groups when limited to them, or null.
@@ -223,8 +211,8 @@ class visibility {
     }
 
     /**
-     * Keeps, at a round's release, the comment texts each person rated is shown from then until the next release
-     * (R103-B-56): the justification and the prompt answers of every submitted rating of the round, as they are now.
+     * Keeps, at a round's release, the comment texts each person rated is shown from then until the next release: the
+     * justification and the prompt answers of every submitted rating of the round, as they are now.
      *
      * @param int $roundid The round released.
      * @return void
@@ -279,9 +267,9 @@ class visibility {
     }
 
     /**
-     * The consolidated list a person reads (SPEC 23.1, the owner's A1b): every comment of every group as one list, each
-     * with what it answers, in an order drawn from the round's stored seed and the person, so it is the same at every
-     * visit and says nothing of who wrote what; in a round that names its raters, in the order of the groups.
+     * The consolidated list a person reads: every comment of every group as one list, each with what it answers, in an
+     * order drawn from the round's stored seed and the person, so it is the same at every visit and says nothing of who
+     * wrote what; in a round that names its raters, in the order of the groups.
      *
      * @param stdClass $round The round.
      * @param int $userid The person rated.
@@ -302,11 +290,12 @@ class visibility {
             return $items;
         }
         $seed = (int)($round->feedbackseed ?? 0) ?: (int)crc32($round->id . ':' . (int)($round->releasedtime ?? 0));
-        return (new \mod_contribution\local\rules\seeded_random($seed + $userid))->shuffle($items);
+        $purpose = 'feedback:' . $seed . ':' . $userid;
+        return \mod_contribution\local\round\salt::random($round, $purpose, $seed + $userid)->shuffle($items);
     }
 
     /**
-     * The comments a rater wrote that a teacher withholds now, with the teacher's note (M6-D2).
+     * The comments a rater wrote that a teacher withholds now, with the teacher's note.
      *
      * @param stdClass $contribution The activity.
      * @param int $raterid The rater.
@@ -343,7 +332,7 @@ class visibility {
             if (!array_key_exists((int)$round->id, $groups)) {
                 $groups[(int)$round->id] = dates::group_of($round, $raterid);
             }
-            // Names within one's own team, aliases across teams (decision D11), as the rating page showed them.
+            // Names within one's own team, aliases across teams, as the rating page showed them.
             $own = $groups[(int)$round->id] && (int)$row->rateegroupid === $groups[(int)$round->id];
             if ($own || (string)$row->alias === '') {
                 $about = $names[(int)$row->rateeid] ?? '-';

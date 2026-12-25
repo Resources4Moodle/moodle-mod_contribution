@@ -21,10 +21,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * The form that dismisses an integrity flag with a note (Section 11, M6-D3): it says what the flag found and asks why it
- * is dismissed. Sent by POST with the session key; nothing changes on a GET.
- *
- * Custom data: cmid, flagid, summary (what the flag says, plain text).
+ * The form that dismisses an integrity flag with a note: it says what the flag found and asks why it is dismissed.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

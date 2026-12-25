@@ -21,10 +21,9 @@ use mod_contribution\local\refused;
 use mod_contribution\local\templates\templates as store;
 
 /**
- * Templates from the command line (cli/templates.php, M7; Section 17.2): the templates an activity's course offers, saving
- * the activity's setup as a template, using a template for an activity without rounds, export to and import from a .json
- * file, renaming, deleting and sharing with the site. Each action calls the class the page templates.php calls and needs
- * what the page needs (local\features: templates, template_save, template_apply; the template's level in the class).
+ * Templates from the command line (cli/templates.php): the templates an activity's course offers, saving the activity's
+ * setup as a template, using a template for an activity without rounds, export to and import from a.json file,
+ * renaming, deleting and sharing with the site.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -59,7 +58,7 @@ class templates extends command {
     }
 
     /**
-     * The capabilities the operator must hold for an action (SPEC 21.3): those the action asks of --asuser.
+     * The capabilities the operator must hold for an action: those the action asks of --asuser.
      *
      * @param string $action The action.
      * @return string[]

@@ -22,14 +22,8 @@ use moodle_exception;
 use stdClass;
 
 /**
- * One core lock per activity around the changes that must never run twice at once (finding C8,
- * SPEC Section 15.5): opening, closing, reopening and re-allocating a round, calculating and releasing
- * results.
- *
- * The lock comes from core's lock factory for the component (`lock_config::get_lock_factory`), so it
- * holds across web servers and the command line. One factory object serves the whole request, so a
- * second attempt in the same request is refused as it would be from another request, except a change run() makes
- * inside another run() of the same activity: it runs under the lock already held (SPEC 23.8, a decision on a cluster).
+ * One core lock per activity around the changes that must never run twice at once: opening, closing, reopening and
+ * re-allocating a round, calculating and releasing results.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -82,8 +76,8 @@ class activity_lock {
     public static function run(stdClass $contribution, callable $change, int $timeout = self::TIMEOUT) {
         $id = (int)$contribution->id;
         if (isset(self::$held[$id])) {
-            // A change made inside another one of the same request (a decision on a cluster writing its overrides, SPEC
-            // 23.8) runs under the lock already held.
+            // A change made inside another one of the same request (a decision on a cluster writing its overrides) runs
+            // under the lock already held.
             return $change();
         }
         $lock = self::acquire($contribution, $timeout);

@@ -17,17 +17,17 @@
 namespace mod_contribution\local\integrity\check;
 
 use mod_contribution\local\calculation\engine;
+use mod_contribution\local\integrity\card_findings;
 use mod_contribution\local\integrity\check_base;
 use mod_contribution\local\integrity\checks;
 use mod_contribution\local\integrity\runner;
+use mod_contribution\local\review\itemised;
+use mod_contribution\local\round\round_manager;
 use stdClass;
 
 /**
- * Pairs who put each other first (Section 11, "reciprocity"): in one team's matrix, a placed b first alone and b
- * placed a first alone. Counted across the activity's rounds so far (the pair's flags of the activity's other finished
- * rounds, read once per run): a note the first time, a warning from the site's number of rounds (default 2). The flags
- * of a round opened again, or disabled, do not count until it is finished again (integrity-flags-7); nor does a
- * finding the checks no longer found.
+ * Pairs who put each other first ("reciprocity"): in one team's matrix, a placed b first alone and b placed a first
+ * alone.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -59,20 +59,32 @@ class reciprocity extends check_base {
         if ($this->earlier !== null && $this->earlierfor === (int)$round->id) {
             return $this->earlier;
         }
-        [$infinished, $params] = $DB->get_in_or_equal(engine::FINISHED, SQL_PARAMS_NAMED, 'st');
+        // Only rounds this one may be put together with (itemised:comparable()): both hide their raters from teachers,
+        // or none.
+        $others = array_filter(
+            round_manager::get_rounds((int)$round->contributionid),
+            fn($r) => (int)$r->id !== (int)$round->id && engine::finished($r) && itemised::comparable($round, $r)
+        );
+        [$inothers, $params] = $DB->get_in_or_equal(array_keys($others) ?: [0], SQL_PARAMS_NAMED, 'st');
         $rows = $DB->get_records_sql(
-            "SELECT f.id, f.roundid, f.subjects
+            "SELECT f.id, f.roundid, f.checktype, f.subjects, f.details
                FROM {contribution_flag} f
-               JOIN {contribution_round} r ON r.id = f.roundid
-              WHERE r.contributionid = :contributionid AND f.roundid <> :roundid AND f.checktype = :checktype
-                    AND f.status <> :cleared AND r.enabled = 1 AND r.status $infinished",
-            $params + ['contributionid' => $round->contributionid, 'roundid' => $round->id,
-                'checktype' => $this->get_name(), 'cleared' => runner::CLEARED]
+              WHERE f.roundid $inothers AND f.checktype IN (:checktype, :card) AND f.status <> :cleared",
+            $params + ['checktype' => $this->get_name(), 'card' => card_findings::CARD, 'cleared' => runner::CLEARED]
         );
         $rounds = [];
         foreach ($rows as $row) {
-            $key = implode('-', json_decode((string)$row->subjects, true) ?: []);
-            $rounds[$key][(int)$row->roundid] = true;
+            // A flag of a round hidden from the teachers too can stand for several pairs, and for other findings
+            // (card_findings).
+            $pairs = [json_decode((string)$row->subjects, true) ?: []];
+            if ($row->checktype === card_findings::CARD) {
+                $each = card_findings::each($row->checktype, json_decode((string)$row->details, true) ?: []);
+                $each = array_filter($each, fn($one) => $one->checktype === $this->get_name());
+                $pairs = array_map(fn($one) => $one->details['pair'] ?? [], $each);
+            }
+            foreach ($pairs as $pair) {
+                $rounds[implode('-', $pair)][(int)$row->roundid] = true;
+            }
         }
         $this->earlier = array_map('count', $rounds);
         $this->earlierfor = (int)$round->id;

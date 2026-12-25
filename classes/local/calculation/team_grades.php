@@ -21,15 +21,9 @@ use mod_contribution\local\refused;
 use stdClass;
 
 /**
- * Where each person's team grade comes from (Section 5.1, owner's decision D26, policy options P10 and
- * P11): typed in this activity for each team ("manual"); the median of the team's grades in a linked
- * activity, flagged when the members' grades differ ("assign"); the activity's maximum, so the grade is
- * the peer part alone ("full"); or each member's own grade in the linked activity ("each").
- *
- * Team grades are out of the activity's maximum (100 for a scale or no grade). The linked activity may
- * be any activity with a grade item; its grades are read through the grade API and scaled to this
- * activity's maximum, and nothing is assumed to exist (D30): a missing activity, item or grade gives no
- * team grade and a flag.
+ * Where each person's team grade comes from: typed in this activity for each team ("manual"); the median of the team's
+ * grades in a linked activity, flagged when the members' grades differ ("assign"); the activity's maximum, so the grade
+ * is the peer part alone ("full"); or each member's own grade in the linked activity ("each").
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -187,7 +181,7 @@ class team_grades {
 
     /**
      * Scales the typed team grades when the maximum changes and the teacher asks to rescale the grades
-     * (Section 14, contribution_rescale_activity_grades()).
+     * (contribution_rescale_activity_grades()).
      *
      * @param stdClass $contribution The activity.
      * @param float $oldmax The old maximum.

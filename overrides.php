@@ -15,13 +15,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Overrides of a round's dates and network address for a student or a team (SPEC 22.1, 22.9), as quiz's overrides
- * page: a filter by round, the student overrides and the team overrides of each round, and the forms to add, edit,
- * copy and delete one (a deletion is confirmed first).
- *
- * Needs mod/contribution:manageoverrides (docs/FEATURES.md, features dateoverrides and dateoverride_edit). A teacher
- * limited to their own groups sees and changes the overrides of their students and teams only. Every change is a form
- * sent by POST with the session key; the work is done by local\participation\date_overrides.
+ * Overrides of a round's dates and network address for a student or a team, as quiz's overrides page: a filter by
+ * round, the student overrides and the team overrides of each round, and the forms to add, edit, copy and delete one (a
+ * deletion is confirmed first).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -36,7 +32,7 @@ use mod_contribution\local\round\round_manager;
 
 require(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
-// A refusal or an address that leads nowhere shows a plain page, not an error page (LK-01).
+// A refusal or an address that leads nowhere shows a plain page, not an error page.
 \mod_contribution\local\page_guard::start();
 
 $id = required_param('id', PARAM_INT);
@@ -61,8 +57,8 @@ $PAGE->activityheader->disable();
 $allowed = group_access::allowed_groups($cm, (int)$USER->id);
 
 if ($do === 'bulk') {
-    // The same override for several students or teams, or several overrides deleted (SPEC 23.11): each checked and
-    // saved or deleted as on its own.
+    // The same override for several students or teams, or several overrides deleted: each checked and saved or deleted
+    // as on its own.
     features::require_feature(features::action_feature('overrides.php', $do), $contribution, $cm, $context, (int)$USER->id);
     $class = optional_param('what', '', PARAM_ALPHA) === 'add' ? \mod_contribution\local\bulk\overrides_add::class
         : \mod_contribution\local\bulk\overrides::class;
@@ -164,7 +160,7 @@ echo $OUTPUT->render(new \mod_contribution\output\help_panel($help));
 if ($form) {
     $form->display();
 } else {
-    // Several at once (SPEC 23.11): the same override for several students or teams; several deleted.
+    // Several at once: the same override for several students or teams; several deleted.
     $bulk = new moodle_url($url, ['do' => 'bulk']);
     echo \mod_contribution\output\bulk_page::link(new moodle_url($bulk, ['what' => 'add']), 'bulk_link_overrideadd')
         . \mod_contribution\output\bulk_page::link($bulk, 'bulk_link_overridedelete');

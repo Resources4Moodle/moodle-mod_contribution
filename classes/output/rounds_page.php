@@ -31,12 +31,8 @@ use pix_icon;
 use stdClass;
 
 /**
- * The rounds page (view.php?action=rounds, Section 5.2): a table of the activity's rounds with their
- * type, dates, status chips and next step (O5), and a menu of actions.
- *
- * Holders of mod/contribution:managerounds add, edit, copy, reorder, open, close and delete rounds;
- * holders of mod/contribution:viewreports see the table and the allocation preview only. Every menu
- * entry that changes something leads to a confirmation, whose button sends the change by POST (C7).
+ * The rounds page (view.php?action=rounds): a table of the activity's rounds with their type, dates, status chips and
+ * next step, and a menu of actions.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -47,7 +43,7 @@ class rounds_page implements renderable, templatable {
     protected $contribution;
     /** @var context_module The activity's context. */
     protected $context;
-    /** @var int The round whose dialogue opens at once (editround=, SPEC 22.6), or 0. */
+    /** @var int The round whose dialogue opens at once (editround=), or 0. */
     protected $openround;
 
     /**
@@ -88,9 +84,9 @@ class rounds_page implements renderable, templatable {
             $locked = lifecycle::is_locked($round);
             $name = format_string($round->name, true, ['context' => $this->context]);
             $status = $statuses->rounds[(int)$round->id];
-            // The same count as the round's chip, with excused raters apart (audit item #64).
+            // The same count as the round's chip, with excused raters apart.
             [$done, $raters, $excused] = $locked ? status::submitted_counts($round) : [0, 0, 0];
-            // Visible buttons (SPEC 22.6): the round's dialogue, and its overrides with their count.
+            // Visible buttons: the round's dialogue, and its overrides with their count.
             $canedit = features::can('round_edit', $this->contribution, $cm, $this->context, (int)$USER->id, $round);
             if ($canedit && (int)$round->id === $this->openround) {
                 $openround = (int)$round->id;
@@ -143,9 +139,7 @@ class rounds_page implements renderable, templatable {
     }
 
     /**
-     * The menu of actions on one round (core action menu). Entries that change something lead to the
-     * confirmation on the rounds page. Each entry shows exactly when its action is allowed for the viewer
-     * now (local\features, docs/FEATURES.md).
+     * The menu of actions on one round (core action menu).
      *
      * @param stdClass $round The round.
      * @param int $index Its position.
@@ -184,7 +178,7 @@ class rounds_page implements renderable, templatable {
                 get_string('previewallocation', 'mod_contribution')
             );
         }
-        // The round's outcome tags (M4.1, CS5).
+        // The round's outcome tags.
         if ($can('tags')) {
             $link(
                 new moodle_url('/mod/contribution/tags.php', ['id' => $cmid, 'roundid' => $round->id]),
@@ -192,7 +186,7 @@ class rounds_page implements renderable, templatable {
                 get_string('action_tags', 'mod_contribution')
             );
         }
-        // A finished round's results, and their release round by round (M4).
+        // A finished round's results, and their release round by round.
         $results = new moodle_url('/mod/contribution/results.php', ['id' => $cmid, 'roundid' => $round->id]);
         if ($can('results_all') && \mod_contribution\local\calculation\engine::finished($round)) {
             $link($results, 'i/grades', get_string('action_results', 'mod_contribution', $name));
@@ -214,6 +208,9 @@ class rounds_page implements renderable, templatable {
         $do = fn(string $action) => new moodle_url($rounds, ['do' => $action, 'roundid' => $round->id]);
         if ($can('round_copy')) {
             $link($do('duplicate'), 't/copy', get_string('action_duplicate', 'mod_contribution', $name));
+        }
+        if ($can('round_rules')) {
+            $link($do('newrules'), 'i/reload', get_string('action_newrules', 'mod_contribution', $name));
         }
         if ($can('round_move') && $index > 0) {
             $link($do('moveup'), 't/up', get_string('action_moveup', 'mod_contribution', $name));

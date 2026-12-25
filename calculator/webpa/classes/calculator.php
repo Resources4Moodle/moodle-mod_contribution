@@ -20,11 +20,8 @@ use mod_contribution\calc\calculator_base;
 use mod_contribution\calc\team_context;
 
 /**
- * The WebPA calculator (Section 10.3, the default): the team grade scaled by the combined factor, with
- * a peer-assessed share s: grade before penalties = team grade x ((1 - s) + s x F), at most the maximum.
- *
- * With the team grade at full marks and factor limits of 0 and 1 the grade is the maximum x min(F, 1):
- * the peer part alone, which the gradebook can add to a teacher's part (owner's decision D26).
+ * The WebPA calculator (the default): the team grade scaled by the combined factor, with a peer-assessed share s: grade
+ * before penalties = team grade x ((1 - s) + s x F), at most the maximum.
  *
  * @package    contributioncalc_webpa
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

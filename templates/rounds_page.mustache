@@ -19,31 +19,8 @@
     @copyright 2026 jsp <plugins@resources4moodle.icu>
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    The rounds of an activity (view.php?action=rounds): status chips and the next step of the activity
-    and of each round, add a round, and a menu of actions per round.
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * data-region="mod_contribution-rounds" with data-cmid and data-openround: the page, for mod_contribution/rounds; the
-      dialogue of the round named by data-openround (0: none) opens at once (SPEC 22.6).
-    * data-action="mod_contribution-addround": opens the round form for the type chosen in #mod_contribution-roundtype.
-    * data-action="mod_contribution-editround" with data-roundid and data-roundname: opens the round form for a round.
-    * data-region="mod_contribution-roundrows": the rows that can be dragged; each row has data-roundid.
-    * data-drag-type="move": the drag handle of a row.
-
-    Context variables required for this template:
-    * cmid - The course module id.
-    * openround - The round whose dialogue opens at once, or 0.
-    * canmanage - Whether the user can manage rounds.
-    * hasrounds - Whether there are rounds.
-    * types - Round types: value, name, description.
-    * leadsurl - The team leads page, or null.
-    * chips, next - The activity's status chips and next step (mod_contribution/chips, mod_contribution/next_step).
-    * rounds - The rounds: id, name, typename, varname, enabled, countsforgrade, opens, due, cutoff, raters (text or
-      null), locked, chips, next, actionmenu (HTML of a core action menu), canedit and editurl (the "Edit" button, and the dates as a
-      link to the dialogue), overridesurl (or null) and overridescount ("Overrides (n)").
+    The rounds of an activity (view.php?action=rounds): status chips and the next step of the activity and of each
+    round, add a round, and a menu of actions per round.
 
     Example context (json):
     {

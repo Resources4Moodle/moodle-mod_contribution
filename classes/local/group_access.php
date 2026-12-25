@@ -19,12 +19,7 @@ namespace mod_contribution\local;
 use context_module;
 
 /**
- * The activity's group mode on the leads and allocation pages (finding C6, decision D13).
- *
- * In an activity with separate groups, a user without moodle/site:accessallgroups sees and edits
- * only their own groups: on the leads page only their teams, on the allocation page only the pairs
- * in which the rater or the person rated belongs to one of their groups. Changes that act on the whole
- * round (opening, closing, answering membership changes) need a user who sees every group.
+ * The activity's group mode on the leads and allocation pages.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -32,10 +27,8 @@ use context_module;
  */
 class group_access {
     /**
-     * The groups a user may see in the activity, or null when they may see all of them: in an activity with
-     * separate groups, a user without moodle/site:accessallgroups sees the groups they belong to. The teams come
-     * from the activity's team grouping (or a round's own grouping), so the user's groups are taken from the whole
-     * course, whatever grouping core's "Grouping" setting of the activity names (audit item #34).
+     * The groups a user may see in the activity, or null when they may see all of them: in an activity with separate
+     * groups, a user without moodle/site:accessallgroups sees the groups they belong to.
      *
      * @param \cm_info|\stdClass $cm The course module.
      * @param int $userid The user.
@@ -64,9 +57,7 @@ class group_access {
     }
 
     /**
-     * Refuses a change to a whole round when the caller is limited to some groups. The methods that
-     * change rounds take the caller's allowed groups (null for all), so the page, the command line and
-     * later web services apply the same limit (review pass 2, W1).
+     * Refuses a change to a whole round when the caller is limited to some groups.
      *
      * @param int[]|null $allowed The caller's groups, or null when they see all groups.
      * @return void
@@ -96,6 +87,32 @@ class group_access {
                 throw new refused('err_groupslimited');
             }
         }
+    }
+
+    /**
+     * Refuses a person none of whose teams is among the caller's groups: their teams in one round, or in any round of
+     * the activity (a round may take its teams from a grouping of its own).
+     *
+     * @param int[]|null $allowed The caller's groups, or null for all.
+     * @param \stdClass $contribution The activity.
+     * @param int $userid The person.
+     * @param \stdClass|null $round The round, or null for the activity.
+     * @return void
+     * @throws refused err_groupslimited
+     */
+    public static function require_person(?array $allowed, \stdClass $contribution, int $userid, ?\stdClass $round = null): void {
+        if ($allowed === null) {
+            return;
+        }
+        $rounds = $round ? [$round] : round\round_manager::get_rounds((int)$contribution->id);
+        $groupings = array_map(fn($one) => rules\membership::grouping_of($contribution, $one), $rounds);
+        foreach (array_unique($groupings ?: [(int)$contribution->teamgrouping]) as $groupingid) {
+            $teams = groups_get_all_groups((int)$contribution->course, $userid, $groupingid, 'g.id');
+            if (array_intersect(array_map('intval', array_keys($teams)), array_map('intval', $allowed))) {
+                return;
+            }
+        }
+        throw new refused('err_groupslimited');
     }
 
     /**

@@ -23,9 +23,9 @@ use moodle_url;
 use stdClass;
 
 /**
- * The flags page's requests for a decision and for its undoing (SPEC 23.8), read from the request so the page stays
- * thin: the selection (the flags ticked, the clusters ticked, or every flag that matches the filter), the confirmation
- * naming how many flags and students, then the decision and its summary of what was done and what was refused.
+ * The flags page's requests for a decision and for its undoing, read from the request so the page stays thin: the
+ * selection (the flags ticked, the clusters ticked, or every flag that matches the filter), the confirmation naming how
+ * many flags and students, then the decision and its summary of what was done and what was refused.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -105,7 +105,7 @@ class decision_request {
         }
         $action = new moodle_url('/mod/contribution/flags.php', ['id' => $cm->id, 'do' => 'decide'] + array_filter($filters));
         if (!optional_param('confirm', 0, PARAM_BOOL)) {
-            $members = clusters::members(self::flags_by_id($contribution, $allowed, $ids));
+            $members = decisions::members($contribution, $cm, self::flags_by_id($contribution, $allowed, $ids), $kind, $allowed);
             $question = get_string('decision_confirm', 'mod_contribution', (object)['kind' => get_string(
                 'decision_kind_' . $kind,
                 'mod_contribution'
@@ -211,7 +211,7 @@ class decision_request {
         }
         $done = get_string('decision_undone', 'mod_contribution', $out);
         if ($out->skipped) {
-            // Changes about raters whose data a data request deleted: nothing left to take back (B-6).
+            // Changes about raters whose data a data request deleted: nothing left to take back.
             $done .= ' ' . get_string('decision_undone_skipped', 'mod_contribution', $out->skipped);
         }
         return decision_steps::result($done, $out->refused, $back);

@@ -23,14 +23,7 @@ use mod_contribution\local\review\overrides;
 use stdClass;
 
 /**
- * Acknowledging one's results (Section 12.4 item 5, M7): a button and an optional action plan on the student's results
- * page. Saving writes contribution_ack (one row per person and activity, round 0), which the completion rule "Acknowledge
- * the results" (Section 15.1, completionack) reads.
- *
- * The section shows, like every section of the results page, only when its gate is open and the teacher turned it on:
- * the activity's setting "Ask students to acknowledge their results" (askack, off by default), the person's result for
- * the activity released (or adjudicated) and its results gate open. A person may save again: the action plan changes and
- * the time is the latest. The action plan is plain text, at most ACTIONPLAN_MAX characters.
+ * Acknowledging one's results: a button and an optional action plan on the student's results page.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

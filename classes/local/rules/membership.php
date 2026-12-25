@@ -21,18 +21,7 @@ use context_module;
 use stdClass;
 
 /**
- * Who takes part in a round: its teams, their members and leads (Sections 6.3 and 7.1).
- *
- * The teams are the participation groups of the round's grouping (the round's own, or else the
- * activity's team grouping; with none chosen there are no teams). A participant is a member of a team who holds
- * mod/contribution:rate in the activity, has an active enrolment and is not kept out of the activity by its access
- * restrictions by group, grouping or profile (QA-11; the others are named by get_restricted()). A participant in
- * two teams of the grouping belongs to the primary team the teacher chose; until then they are listed as unresolved
- * and left out. Before a round opens, membership is read from the course's groups; once it is open,
- * from the round's snapshot.
- *
- * Every lookup is one query (members of all teams, the eligible users, the leads), so a large course
- * costs a handful of queries, not one per user (Section 18.6).
+ * Who takes part in a round: its teams, their members and leads.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -57,7 +46,7 @@ class membership {
     protected $eligible = [];
     /** @var array userid => true for users with the capability whom the activity's access restrictions keep out. */
     protected $excluded = [];
-    /** @var array userid => groupid[] for the teams' members among $excluded (QA-11). */
+    /** @var array userid => groupid[] for the teams' members among $excluded. */
     protected $restricted = [];
     /** @var array Cache: groupid => [userid => userid]. */
     protected $groupcache = [];
@@ -126,9 +115,8 @@ class membership {
     }
 
     /**
-     * The teams of a grouping: its participation groups only (finding C6), in natural order by name
-     * ("Team 2" before "Team 10"), then by id. The order is worked out in PHP, so it is the same on
-     * every database (finding C9). No grouping (0, "not chosen") gives no teams.
+     * The teams of a grouping: its participation groups only, in natural order by name ("Team 2" before "Team 10"),
+     * then by id.
      *
      * @param int $courseid The course.
      * @param int $groupingid The grouping.
@@ -144,7 +132,7 @@ class membership {
     }
 
     /**
-     * Saves the primary team of people who are in two or more teams of a grouping (Section 6.3).
+     * Saves the primary team of people who are in two or more teams of a grouping.
      *
      * @param stdClass $contribution The activity.
      * @param int $groupingid The grouping (0 for all groups).
@@ -166,9 +154,8 @@ class membership {
     }
 
     /**
-     * Chooses the primary team of one person who is in two or more teams of a round's grouping, for
-     * every round of the activity with that grouping (the allocation page's choice, and the command
-     * line's).
+     * Chooses the primary team of one person who is in two or more teams of a round's grouping, for every round of the
+     * activity with that grouping (the allocation page's choice, and the command line's).
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round whose preview shows the person.
@@ -177,8 +164,8 @@ class membership {
      * @param int $groupid One of their teams.
      * @param int[]|null $allowed The caller's groups when limited to them (the team chosen must be one), or null.
      * @return void
-     * @throws \mod_contribution\local\refused When the person is not in two teams, or the group is not one of them
-     *     or not the caller's.
+     * @throws \mod_contribution\local\refused When the person is not in two teams, or the group is not one of them or
+     *     not the caller's.
      */
     public static function choose_primary_team(
         stdClass $contribution,
@@ -198,8 +185,8 @@ class membership {
     }
 
     /**
-     * The people who are in two or more teams without a primary team, with the teams they can choose
-     * from (limited to the caller's groups when they are; a person with no such team is left out).
+     * The people who are in two or more teams without a primary team, with the teams they can choose from (limited to
+     * the caller's groups when they are; a person with no such team is left out).
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $round The round.
@@ -315,7 +302,7 @@ class membership {
         [$insql, $params] = $DB->get_in_or_equal(['active', 'latejoin'], SQL_PARAMS_NAMED);
         $params['roundid'] = $this->round->id;
         $rows = $DB->get_records_select('contribution_snapshot', "roundid = :roundid AND state $insql", $params, 'groupid, userid');
-        // Teams in the order frozen when the round opened (finding C9), whatever their names are now.
+        // Teams in the order frozen when the round opened, whatever their names are now.
         $order = [];
         foreach ($rows as $row) {
             if ((int)$row->groupid) {
@@ -350,10 +337,7 @@ class membership {
 
     /**
      * Users who may rate in this activity: mod/contribution:rate and an active enrolment, and not kept out of the
-     * activity by its access restrictions (QA-11). Core's filter of lists of users applies only the restrictions that
-     * concern who someone is (group, grouping, profile), never dates, grades or completion, and keeps people who may
-     * ignore restrictions, as mod_assign leaves such people out of its participants. Those the filter leaves out are
-     * kept in $excluded, so the teams' members among them can be named (get_restricted()).
+     * activity by its access restrictions.
      *
      * @return array userid => true
      */
@@ -372,7 +356,7 @@ class membership {
 
     /**
      * The members of the teams who hold mod/contribution:rate but whom only the activity's access restrictions keep
-     * out (QA-11): they take no part, are neither raters nor rated. Empty for a round read from its snapshot.
+     * out: they take no part, are neither raters nor rated.
      *
      * @return int[]
      */
@@ -470,9 +454,8 @@ class membership {
     }
 
     /**
-     * A team's position in the team order: its place in natural order before the round opens, the
-     * place frozen in the snapshot after. Positions of other teams never change when a team is added
-     * or emptied, which keeps "N random teams" stable (review pass 2, W4).
+     * A team's position in the team order: its place in natural order before the round opens, the place frozen in the
+     * snapshot after.
      *
      * @param int $groupid The team.
      * @return int The position, or -1 for a group that is not a team.
@@ -521,7 +504,7 @@ class membership {
     }
 
     /**
-     * Members of two or more teams who have no primary team yet (Section 6.3).
+     * Members of two or more teams who have no primary team yet.
      *
      * @return array userid => groupid[] (the teams, in order)
      */

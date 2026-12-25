@@ -19,9 +19,8 @@ namespace mod_contribution\local\curriculum;
 use stdClass;
 
 /**
- * The terms of the Curriculum Store (tool_curriculumstore), read through its public, read-only api class only:
- * never its tables or its other classes. Every call is wrapped, so a failure of the store gives "no
- * terms" with a debugging message, never a broken page (docs/ARCHITECTURE-curriculumstore.md, 4.1).
+ * The terms of the Curriculum Store (tool_curriculumstore), read through its public, read-only api class only: never
+ * its tables or its other classes.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -31,7 +30,7 @@ class store_source implements term_source {
     /** @var string The store's public class. */
     const API = '\\tool_curriculumstore\\api';
 
-    /** @var string The level of course outcomes, listed first (CS2). */
+    /** @var string The level of course outcomes, listed first. */
     const COURSE_OUTCOMES = 'course:co';
 
     /** @var int The longest title kept for an entry, in characters. */
@@ -90,10 +89,8 @@ class store_source implements term_source {
     }
 
     /**
-     * A record's name as the activity shows it, in the store's heading form: the course code, the version
-     * code and the subject name, separated by spaces ("C360DEMO-54 1.0 Capstone project"). The api's identity
-     * string with bars ("C360DEMO-54 | 1.0 | Capstone project") is the registry's list form; it is used only
-     * when the fields are not given.
+     * A record's name as the activity shows it, in the store's heading form: the course code, the version code and the
+     * subject name, separated by spaces ("C360DEMO-54 1.0 Capstone project").
      *
      * @param stdClass $revision What the api gives for a record revision.
      * @return string
@@ -170,7 +167,7 @@ class store_source implements term_source {
     }
 
     /**
-     * Levels with course outcomes first, the rest in the order given (CS2).
+     * Levels with course outcomes first, the rest in the order given.
      *
      * @param stdClass[] $levels The levels by key.
      * @return stdClass[]

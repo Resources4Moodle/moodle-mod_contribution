@@ -1,0 +1,65 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/example_panel
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    "Show me an example": an invented team of four, its ratings turned into marks with the activity's own settings, once
+    when everyone gets the same and once when the ratings follow what each did.
+
+    Example context (json):
+    {
+        "rows": [{"name": "Asha", "equalcell": "25 points, factor 1.00, mark 70.0",
+            "cell": "35 points, factor 1.40, mark 98.0"}],
+        "equal": true, "marks": true,
+        "lines": [{"text": "Your teacher gives the team a grade (here an invented 70.0)."}],
+        "teamgrade": "70.0",
+        "links": [{"url": "https://example.com/mod/contribution/help.php?id=2&topic=marks",
+            "text": "How the marks are calculated"}]
+    }
+}}
+<details class="card card-body mb-3" data-region="mod_contribution-explainer">
+    <summary class="mod_contribution-bold">{{#str}}explainer_show, mod_contribution{{/str}}</summary>
+    <ul class="mt-2">{{#lines}}<li>{{text}}</li>{{/lines}}</ul>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <caption>{{#marks}}{{#str}}explainer_caption, mod_contribution, {{teamgrade}}{{/str}}{{/marks}}{{^marks}}{{#str}}explainer_caption_nograde, mod_contribution{{/str}}{{/marks}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}}explainer_person, mod_contribution{{/str}}</th>
+                    {{#equal}}<th scope="col">{{#str}}explainer_equalsplit, mod_contribution{{/str}}</th>{{/equal}}
+                    <th scope="col">{{#str}}explainer_differentsplit, mod_contribution{{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#rows}}
+                    <tr>
+                        <th scope="row">{{name}}</th>
+                        {{#equalcell}}<td>{{equalcell}}</td>{{/equalcell}}
+                        <td>{{cell}}</td>
+                    </tr>
+                {{/rows}}
+            </tbody>
+        </table>
+    </div>
+    {{#links.0}}
+        <ul class="list-inline mt-2 mb-0">
+            {{#links}}<li class="list-inline-item"><a href="{{url}}">{{text}}</a></li>{{/links}}
+        </ul>
+    {{/links.0}}
+</details>

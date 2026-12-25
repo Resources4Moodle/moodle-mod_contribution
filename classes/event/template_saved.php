@@ -19,9 +19,7 @@ namespace mod_contribution\event;
 use stdClass;
 
 /**
- * A template of an activity's setup was saved (Section 17.2): from an activity, shared with the site, or imported. The
- * context is the course's (a course template) or the system's (a site template); "other" holds the level and the
- * activity it was saved from (0 when shared or imported).
+ * A template of an activity's setup was saved: from an activity, shared with the site, or imported.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

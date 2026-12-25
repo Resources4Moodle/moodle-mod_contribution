@@ -22,6 +22,7 @@ use core_form\dynamic_form;
 use mod_contribution\local\participation\policy;
 use mod_contribution\rank\registry as methods;
 use mod_contribution\local\rating\alias_manager;
+use mod_contribution\local\rating\anonymity;
 use mod_contribution\local\round\lifecycle;
 use mod_contribution\local\round\round_base;
 use mod_contribution\local\round\round_manager;
@@ -32,13 +33,7 @@ use moodle_url;
 use stdClass;
 
 /**
- * The round form (Section 5.2), shown in a dialogue from the rounds page.
- *
- * Moodle forms have no tabs, so the specification's tabs are the form's sections, in the same order:
- * Basics, Who rates whom, Ranking, Feedback, Participation, Dependencies, Reminders. The sections are
- * built from an ordered list (SECTIONS), so a later section (Outcomes, docs/ARCHITECTURE-curriculumstore.md)
- * can join without moving fields. Once a round has opened, its opening, grouping, ranking method,
- * rules and criteria are locked, and the due date and cut-off can only be extended.
+ * The round form, shown in a dialogue from the rounds page.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -65,7 +60,7 @@ class round_form extends dynamic_form {
         'rule_rateeset', 'rule_rateegroup', 'rule_rateegrouping', 'rule_rateerole', 'rule_scope', 'rule_scopen', 'rule_enabled',
         'rule_remove'];
 
-    /** @var int[] The gates of Section 9.3, by name. */
+    /** @var int[] The gates, by name. */
     const GATES = ['feedback' => policy::GATE_FEEDBACK, 'results' => policy::GATE_RESULTS, 'grade' => policy::GATE_GRADE];
 
     /** @var stdClass|null The activity. */
@@ -110,8 +105,8 @@ class round_form extends dynamic_form {
     }
 
     /**
-     * Who may add or edit rounds is local\features' round_add and round_edit: mod/contribution:managerounds,
-     * seeing every group (DECISIONS M5.1-04, audit item #33).
+     * Who may add or edit rounds is local\features' round_add and round_edit: mod/contribution:managerounds, seeing
+     * every group.
      *
      * @return void
      */
@@ -131,8 +126,8 @@ class round_form extends dynamic_form {
     }
 
     /**
-     * Whether the person editing may change the round's release date: mod/contribution:release and every group
-     * (audit item #33); otherwise the date is shown and kept.
+     * Whether the person editing may change the round's release date: mod/contribution:release and every group;
+     * otherwise the date is shown and kept.
      *
      * @return bool
      */
@@ -175,7 +170,7 @@ class round_form extends dynamic_form {
         $this->load();
         $data = self::from_formdata($this->get_data(), $this->contribution, $this->round);
         if (!$this->can_set_release_date()) {
-            // The release date needs the release capability (audit item #33): it stays as it was.
+            // The release date needs the release capability: it stays as it was.
             $data['timerelease'] = $this->round ? (int)$this->round->timerelease : 0;
         }
         $allowed = \mod_contribution\local\group_access::allowed_groups($this->cm, (int)$USER->id);
@@ -210,8 +205,8 @@ class round_form extends dynamic_form {
     }
 
     /**
-     * Adds a field as a hidden value, so the stored value (or a new round's default) is saved unchanged and
-     * nothing is shown: the late penalty's fields while core grade penalties take the late part (M5).
+     * Adds a field as a hidden value, so the stored value (or a new round's default) is saved unchanged and nothing is
+     * shown: the late penalty's fields while core grade penalties take the late part.
      *
      * @param \MoodleQuickForm $mform The form.
      * @param string $name The element's name.
@@ -256,6 +251,56 @@ class round_form extends dynamic_form {
     }
 
     /**
+     * The link to the preview of the stricter count, for who may use it; empty for anyone else.
+     *
+     * @return string HTML.
+     */
+    protected function stricter_count_link(): string {
+        global $USER;
+        $can = \mod_contribution\local\features::can(
+            'stricter_count',
+            $this->contribution,
+            $this->cm,
+            context_module::instance($this->cm->id),
+            (int)$USER->id,
+            $this->round
+        );
+        return $can ? ' ' . \html_writer::link(new moodle_url('/mod/contribution/results.php', ['id' => $this->cm->id,
+            'roundid' => $this->round->id, 'do' => 'strictercount']), get_string('strictercount_use', 'mod_contribution')) : '';
+    }
+
+    /**
+     * For a round made before release 1.0.5 that has not opened: the newer rules it does not have, and the way to give
+     * it all of them at once.
+     *
+     * @param \MoodleQuickForm $mform The form.
+     * @return void
+     */
+    protected function add_older_note(\MoodleQuickForm $mform): void {
+        global $USER;
+        if (
+            !$this->round || !\mod_contribution\local\features::can(
+                'round_rules',
+                $this->contribution,
+                $this->cm,
+                context_module::instance($this->cm->id),
+                (int)$USER->id,
+                $this->round
+            )
+        ) {
+            return;
+        }
+        $url = new moodle_url('/mod/contribution/view.php', ['id' => $this->cm->id, 'action' => 'rounds', 'do' => 'newrules',
+            'roundid' => $this->round->id]);
+        $mform->addElement('static', 'olderrules', '', \html_writer::div(
+            get_string('newrules_note', 'mod_contribution')
+                . \html_writer::alist(\mod_contribution\local\round\current_rules::missing($this->round), ['class' => 'mb-1'])
+                . \html_writer::link($url, get_string('newrules_use', 'mod_contribution')),
+            'alert alert-info'
+        ));
+    }
+
+    /**
      * Basics: type, name, variable name, grade weight, grouping, dates.
      *
      * @param \MoodleQuickForm $mform The form.
@@ -264,12 +309,13 @@ class round_form extends dynamic_form {
     protected function add_basics(\MoodleQuickForm $mform): void {
         $this->header($mform, 'basics', true, true);
         if ($this->round && in_array($this->round->status, \mod_contribution\local\calculation\engine::FINISHED, true)) {
-            // Saving a finished round works its results out again (audit item #3, DECISIONS M5.1-02).
+            // Saving a finished round works its results out again.
             $mform->addElement('static', 'finishednotice', '', \html_writer::div(
                 get_string('roundfinished_notice', 'mod_contribution'),
                 'alert alert-info'
             ));
         }
+        $this->add_older_note($mform);
         $mform->addElement(
             'static',
             'typename',
@@ -298,8 +344,8 @@ class round_form extends dynamic_form {
         $mform->addElement('float', 'weight', get_string('roundweight', 'mod_contribution'), ['size' => 6]);
         $mform->addHelpButton('weight', 'roundweight', 'mod_contribution');
         $mform->hideIf('weight', 'countsforgrade', 'eq', 0);
-        // The cross-team review mark (SPEC 23.9, R103-B-35): whether this round's reviews go into it; "counts for the
-        // grade" governs the round's factor only.
+        // The cross-team review mark: whether this round's reviews go into it; "counts for the grade" governs the
+        // round's factor only.
         if ($this->type->rates_other_teams()) {
             $mform->addElement('advcheckbox', 'reviewmark', get_string('roundreviewmark', 'mod_contribution'));
             $mform->addHelpButton('reviewmark', 'roundreviewmark', 'mod_contribution');
@@ -352,19 +398,19 @@ class round_form extends dynamic_form {
         );
         $mform->addHelpButton('timerelease', 'timerelease', 'mod_contribution');
         if ($this->contribution->releasemode === \mod_contribution\local\activity_settings::RELEASE_FINAL) {
-            // In final mode the date is kept, as the mode may change back, but does nothing (audit item #9).
+            // In final mode the date is kept, as the mode may change back, but does nothing.
             $mform->addElement('static', 'timereleasefinal', '', get_string('timerelease_finalnote', 'mod_contribution'));
         }
         if (!$this->can_set_release_date()) {
-            // Only someone who releases, seeing every group, changes the release date (audit item #33).
+            // Only someone who releases, seeing every group, changes the release date.
             $mform->freeze('timerelease');
             $mform->addElement('static', 'timereleasenote', '', get_string('timerelease_needsrelease', 'mod_contribution'));
         }
-        // The required network address (SPEC 22.9, DT-11), as quiz's "Require network address".
+        // The required network address, as quiz's "Require network address".
         $mform->addElement('text', 'subnet', get_string('subnet', 'mod_contribution'), ['size' => 50]);
         $mform->setType('subnet', PARAM_TEXT);
         $mform->addHelpButton('subnet', 'subnet', 'mod_contribution');
-        // The round's overrides (SPEC 22.1): how many, and the way to them.
+        // The round's overrides: how many, and the way to them.
         if ($this->round) {
             global $USER;
             $context = context_module::instance($this->cm->id);
@@ -384,12 +430,12 @@ class round_form extends dynamic_form {
                 $mform->freeze($field);
             }
             if (!empty($this->round->enabled) && in_array($this->round->status, [lifecycle::OPEN, lifecycle::RELEASED], true)) {
-                // An open round cannot be switched off, nor a released one (audit items #17 and #3).
+                // An open round cannot be switched off, nor a released one.
                 $mform->freeze('enabled');
             }
         }
         if ($this->round && \mod_contribution\local\calculation\engine::finished($this->round)) {
-            // A finished round's dates are shown, not changed (SPEC 22.6, F-2), with the way to more time beside them.
+            // A finished round's dates are shown, not changed, with the way to more time beside them.
             $mform->freeze('timedue');
             $mform->freeze('timecutoff');
             global $USER;
@@ -411,7 +457,7 @@ class round_form extends dynamic_form {
     }
 
     /**
-     * Who rates whom: the preset and the rule rows (Section 7).
+     * Who rates whom: the preset and the rule rows.
      *
      * @param \MoodleQuickForm $mform The form.
      * @return void
@@ -422,7 +468,7 @@ class round_form extends dynamic_form {
         $presetoptions = presets::for_type($this->type->get_type(), $this->type->get_allowed_presets());
         $stored = $this->round ? (string)$this->round->preset : '';
         if ($stored !== '' && $stored !== presets::CUSTOM && !isset($presetoptions[$stored])) {
-            // A preset switched off since keeps its place in the rounds that use it (audit item #52).
+            // A preset switched off since keeps its place in the rounds that use it.
             $presetoptions[$stored] = presets::all(false)[$stored]['name'] ?? $stored;
         }
         $presetoptions[presets::CUSTOM] = get_string('preset_custom', 'mod_contribution');
@@ -439,8 +485,8 @@ class round_form extends dynamic_form {
             );
         }
 
-        // Groups grow with the course: a type-to-search box over every group of the course (D22), which
-        // starts with the groups the round's rules name so that their names show, also when frozen.
+        // Groups grow with the course: a type-to-search box over every group of the course, which starts with the
+        // groups the round's rules name so that their names show, also when frozen.
         $groups = $this->named_groups();
         $groupsearch = [
             'ajax' => 'mod_contribution/form_search',
@@ -476,7 +522,7 @@ class round_form extends dynamic_form {
             $scopes[$scope] = get_string('rulescope_' . $scope, 'mod_contribution');
         }
 
-        // One line per rule, in words, with an "Edit" switch that shows its fields (finding C13).
+        // One line per rule, in words, with an "Edit" switch that shows its fields.
         $elements = [
             $mform->createElement('static', 'rule_heading', get_string('rulenumber', 'mod_contribution', '{no}'), ''),
             // The number goes in the label: repeat_elements() fills {no} in labels only.
@@ -560,14 +606,14 @@ class round_form extends dynamic_form {
             }
         }
 
-        // The mutual grading switch (D24), for rounds in which people rate other teams; within-team and
-        // self rounds do not show it, since team-mates always rate each other there.
+        // The mutual grading switch, for rounds in which people rate other teams; within-team and self rounds do not
+        // show it, since team-mates always rate each other there.
         if ($this->shows_mutual_switch()) {
             $mform->addElement('advcheckbox', 'allowmutual', get_string('allowmutual', 'mod_contribution'));
             $mform->addHelpButton('allowmutual', 'allowmutual', 'mod_contribution');
         }
 
-        // Notices of new people to rate when a teacher changes the pairs of the open round (D23).
+        // Notices of new people to rate when a teacher changes the pairs of the open round.
         $mform->addElement('advcheckbox', 'notifynewpairs', get_string('notifynewpairs', 'mod_contribution'));
         $mform->addHelpButton('notifynewpairs', 'notifynewpairs', 'mod_contribution');
 
@@ -597,8 +643,9 @@ class round_form extends dynamic_form {
     }
 
     /**
-     * Writes each rule's line in words beside its number, from the values the form holds (the stored
-     * rules, or the rows sent back), so the editor reads one line per rule (finding C13).
+     * Writes each rule's line in words beside its number, from the values the form holds (the stored rules, or the rows
+     * sent back), so the editor reads one line per rule; and beside a ranking method's settings how long a list they
+     * allow.
      *
      * @return void
      */
@@ -624,11 +671,14 @@ class round_form extends dynamic_form {
             $sentence = $rules ? reset($rules)->to_sentence($names) : get_string('rule_removed', 'mod_contribution');
             $mform->getElement("rule_heading[{$i}]")->setText(s($sentence));
         }
+        foreach (methods::get_methods() as $method) {
+            $method->show_list_limit($mform, (int)context_module::instance($this->cm->id)->id);
+        }
     }
 
     /**
-     * Whether the round shows the mutual grading switch (D24): its type has people rate other teams, or
-     * its rules (for a new round, its default preset's) add pairs with people outside the rater's team.
+     * Whether the round shows the mutual grading switch: its type has people rate other teams, or its rules (for a new
+     * round, its default preset's) add pairs with people outside the rater's team.
      *
      * @return bool
      */
@@ -648,9 +698,9 @@ class round_form extends dynamic_form {
     }
 
     /**
-     * The groups named by the round's rules (or, for a new round, its default preset's) and by the rule
-     * rows sent back with the form, as id => name: the type-to-search boxes of the rules start with them,
-     * so a chosen group shows its name, also when the round has opened and the rules are frozen.
+     * The groups named by the round's rules (or for a new round, its default preset's) and by the rule rows sent back
+     * with the form, as id => name: the type-to-search boxes of the rules start with them, so a chosen group shows its
+     * name, also when the round has opened and the rules are frozen.
      *
      * @return array groupid => name
      */
@@ -687,8 +737,8 @@ class round_form extends dynamic_form {
     }
 
     /**
-     * When "Fill the rules from the preset" was pressed, replaces the submitted rule rows with the
-     * chosen preset's rows before the form reads them.
+     * When "Fill the rules from the preset" was pressed, replaces the submitted rule rows with the chosen preset's rows
+     * before the form reads them.
      *
      * @return void
      */
@@ -715,7 +765,7 @@ class round_form extends dynamic_form {
      */
     protected function add_ranking(\MoodleQuickForm $mform): void {
         $this->header($mform, 'ranking', false, true);
-        // The methods are subplugins: each adds its own settings, shown while it is chosen (finding C1).
+        // The methods are subplugins: each adds its own settings, shown while it is chosen.
         $methods = [];
         $nocriteria = [];
         foreach (methods::get_methods() as $name => $method) {
@@ -726,7 +776,7 @@ class round_form extends dynamic_form {
         }
         $mform->addElement('select', 'rankmethod', get_string('rankmethod', 'mod_contribution'), $methods);
         $mform->addHelpButton('rankmethod', 'rankmethod', 'mod_contribution');
-        // Each method describes itself, so a method added later explains itself too (review pass 2, P4).
+        // Each method describes itself, so a method added later explains itself too.
         $mform->addElement('static', 'rankmethods', '', methods::descriptions_html());
         foreach (methods::get_methods() as $method) {
             $method->add_settings_fields($mform, 'rankmethod');
@@ -766,7 +816,7 @@ class round_form extends dynamic_form {
         $this->unique_repeat_ids($elements, $repeats);
         $mform->hideIf('crit_add', 'rankmethod', 'in', $nocriteria);
 
-        // Weighting raters by reliability has no effect before M6: carried hidden, not offered (audit item #51).
+        // Weighting raters by reliability has no effect: carried hidden, not offered.
         $this->carry($mform, 'reliabilityweight', PARAM_INT);
 
         $mform->addElement('advcheckbox', 'allownotobserved', get_string('allownotobserved', 'mod_contribution'));
@@ -802,8 +852,8 @@ class round_form extends dynamic_form {
     }
 
     /**
-     * Evidence first (SPEC 23.3, 23.4): the nominations (rounds rated within the team) and the evidence questions, each
-     * with its text, four anchors and weight; locked once the round has opened, as the criteria are.
+     * Evidence first: the nominations (rounds rated within the team) and the evidence questions, each with its text,
+     * four anchors and weight; locked once the round has opened, as the criteria are.
      *
      * @param \MoodleQuickForm $mform The form.
      * @return void
@@ -875,20 +925,18 @@ class round_form extends dynamic_form {
      */
     protected function add_feedback(\MoodleQuickForm $mform): void {
         $this->header($mform, 'feedback', false);
-        // Once the round has opened, only a stricter level (DECISIONS M5.1-05, audit item #11).
+        // Once the round has opened, only a stricter level.
         $this->add_select($mform, 'anonymity', round_settings::anonymity_choices($this->round));
-        if ($this->is_locked()) {
-            $mform->addElement('static', 'anonymitynote', '', get_string('anonymity_lockednote', 'mod_contribution'));
-        }
-        // Who sees the comments about a person: without the rater's name by default (the owner's M6-D1).
-        $this->add_select($mform, 'commentvisibility', round_settings::COMMENTVISIBILITY);
+        // Who sees the comments about a person: without the rater's name by default; once the round has opened, only
+        // its own choice and the stricter ones.
+        $this->add_select($mform, 'commentvisibility', round_settings::comment_choices($this->round));
         $this->add_select($mform, 'aliasstyle', alias_manager::STYLES);
         $this->add_select($mform, 'justify', round_settings::JUSTIFY);
         $mform->addElement('text', 'justifymin', get_string('justifymin', 'mod_contribution'), ['size' => 6]);
         $mform->setType('justifymin', PARAM_INT);
         $mform->addHelpButton('justifymin', 'justifymin', 'mod_contribution');
         $mform->hideIf('justifymin', 'justify', 'eq', 'none');
-        // Justifications private to teachers (SPEC 23.1, the owner's A1b): on for new rounds.
+        // Justifications private to teachers: on for new rounds.
         $mform->addElement('advcheckbox', 'justifyprivate', get_string('justifyprivate', 'mod_contribution'));
         $mform->addHelpButton('justifyprivate', 'justifyprivate', 'mod_contribution');
         $mform->hideIf('justifyprivate', 'justify', 'eq', 'none');
@@ -900,12 +948,16 @@ class round_form extends dynamic_form {
         }
         $mform->addGroup($prompts, 'promptsgroup', get_string('prompts', 'mod_contribution'), '<br>', false);
         $mform->addHelpButton('promptsgroup', 'prompts', 'mod_contribution');
-        // The privacy minimum of the consolidated feedback (SPEC 23.1): the teacher's decision, 1 to 10.
+        // The privacy minimum of the consolidated feedback: the teacher's decision, 1 to 10.
         $mform->addElement('text', 'feedbackmin', get_string('feedbackmin', 'mod_contribution'), ['size' => 4]);
         $mform->setType('feedbackmin', PARAM_INT);
         $mform->addHelpButton('feedbackmin', 'feedbackmin', 'mod_contribution');
+        if ($this->is_locked()) {
+            // What the raters were told stays true: these settings only become stricter now.
+            $mform->addElement('static', 'promisesnote', '', get_string('promises_note', 'mod_contribution'));
+        }
 
-        // A second text per person, required when asked (policy option P7).
+        // A second text per person, required when asked.
         $mform->addElement('advcheckbox', 'askwelldone', get_string('askwelldone', 'mod_contribution'));
         $mform->addHelpButton('askwelldone', 'askwelldone', 'mod_contribution');
         $mform->addElement('text', 'welldonemin', get_string('welldonemin', 'mod_contribution'), ['size' => 6]);
@@ -913,7 +965,7 @@ class round_form extends dynamic_form {
         $mform->addHelpButton('welldonemin', 'welldonemin', 'mod_contribution');
         $mform->hideIf('welldonemin', 'askwelldone', 'notchecked');
 
-        // Showing a position with comments has no effect before M6: carried hidden, not offered (audit item #51).
+        // Showing a position with comments has no effect: carried hidden, not offered.
         $this->carry($mform, 'showposition', PARAM_INT);
 
         $mform->addElement(
@@ -928,9 +980,8 @@ class round_form extends dynamic_form {
     }
 
     /**
-     * Participation: penalties (late, missed, the factor cap), gates, quality check, minimum raters, fallback and
-     * the lead policy (Sections 9.2 to 9.7). When Moodle's core grade penalties take the late part (5.0 and later,
-     * Section 9.4) the late fields are carried hidden and a note says so.
+     * Participation: penalties (late, missed, the factor cap), gates, quality check, minimum raters, fallback and the
+     * lead policy.
      *
      * @param \MoodleQuickForm $mform The form.
      * @return void
@@ -968,10 +1019,10 @@ class round_form extends dynamic_form {
         $mform->addHelpButton('missedvalue', 'missedvalue', 'mod_contribution');
         $mform->hideIf('missedvalue', 'missedtype', 'eq', 'none');
 
-        // The factor cap of P12: a person who misses (or is late) has their own factor capped.
+        // The factor cap: a person who misses (or is late) has their own factor capped.
         $mform->addElement('float', 'capfactor', get_string('capfactor', 'mod_contribution'), ['size' => 6]);
         $mform->addHelpButton('capfactor', 'capfactor', 'mod_contribution');
-        // The activity's factor limits, so a cap outside them is understood (DECISIONS M5.1-11, audit item #8).
+        // The activity's factor limits, so a cap outside them is understood.
         $mform->addElement('static', 'capfactorlimits', '', get_string('capfactor_limits', 'mod_contribution', (object)[
             'min' => format_float((float)$this->contribution->factorcapmin, 2),
             'max' => format_float((float)$this->contribution->factorcapmax, 2)]));
@@ -992,7 +1043,7 @@ class round_form extends dynamic_form {
         $mform->addHelpButton('qualitypenalty', 'qualitypenalty', 'mod_contribution');
         $mform->hideIf('qualitypenalty', 'qualitymode', 'neq', 'partial');
         if ($this->round && in_array($this->round->status, \mod_contribution\local\calculation\engine::FINISHED, true)) {
-            // Frozen once the round has finished (DECISIONS M5.1-03, audit item #16).
+            // Frozen once the round has finished.
             $mform->freeze('qualitymode');
             $mform->addElement('static', 'qualitymodenote', '', get_string('qualitymode_frozennote', 'mod_contribution'));
         }
@@ -1001,10 +1052,24 @@ class round_form extends dynamic_form {
             $mform->addElement('text', $field, get_string($field, 'mod_contribution'), ['size' => 4]);
             $mform->setType($field, PARAM_INT);
             $mform->addHelpButton($field, $field, 'mod_contribution');
+            if ($field === 'minraters' && $this->type->default_raters() !== 1) {
+                $this->add_one_rater_warning($mform);
+            }
+        }
+        if ($this->is_locked() && round_settings::hides_raters($this->round)) {
+            $mform->addElement('static', 'minratersnote', '', get_string(
+                'promises_note_minraters' . (round_settings::rests_on_one($this->type, $this->round) ? '_one' : ''),
+                'mod_contribution'
+            ));
+        }
+        if ($this->round && \mod_contribution\local\calculation\stricter_count::offered($this->round)) {
+            // Released before release 1.0.5 counting silent raters towards the minimum, and the way out of it.
+            $mform->addElement('static', 'strictercount', '', get_string('strictercount_note', 'mod_contribution')
+                . $this->stricter_count_link());
         }
         $this->add_select($mform, 'fallback', round_settings::FALLBACKS);
 
-        // The lead policy (Section 9.6): stricter by default, editable here.
+        // The lead policy: stricter by default, editable here.
         $mform->addElement('static', 'leadpolicyheading', '', \html_writer::tag(
             'strong',
             get_string('leadpolicy', 'mod_contribution')
@@ -1035,8 +1100,29 @@ class round_form extends dynamic_form {
     }
 
     /**
-     * Dependencies on earlier rounds (Section 6.4): for each earlier round, what happens here to a student who
-     * missed it or was late in it, with the plain summary line.
+     * What a minimum below two means in a round that hides its raters: for the person rated, for the rater and, where
+     * the round hides them from the teachers too, for what teachers can tell.
+     *
+     * @param \MoodleQuickForm $mform The form.
+     * @return void
+     */
+    protected function add_one_rater_warning(\MoodleQuickForm $mform): void {
+        $enough = array_map('strval', range(round_settings::MINRATERS_HIDDEN, round_settings::LIMITS['minraters'][1]));
+        foreach (['minraters_one', 'minraters_one_teachers'] as $note) {
+            $mform->addElement('static', $note, '', \html_writer::div(
+                get_string($note, 'mod_contribution'),
+                'alert alert-warning mb-0',
+                ['role' => 'note']
+            ));
+            $mform->hideIf($note, 'minraters', 'in', $enough);
+        }
+        $mform->hideIf('minraters_one', 'anonymity', 'eq', anonymity::VISIBLE);
+        $mform->hideIf('minraters_one_teachers', 'anonymity', 'neq', anonymity::ANON_ALL);
+    }
+
+    /**
+     * Dependencies on earlier rounds: for each earlier round, what happens here to a student who missed it or was late
+     * in it, with the plain summary line.
      *
      * @param \MoodleQuickForm $mform The form.
      * @return void
@@ -1092,14 +1178,14 @@ class round_form extends dynamic_form {
                 self::dependency_summary($saved[$id] ?? null, $a->round, $thisname)
             ));
             if (empty($other->enabled)) {
-                // A disabled earlier round is ignored: it blocks, penalises and hides nothing (audit item #18).
+                // A disabled earlier round is ignored: it blocks, penalises and hides nothing.
                 $mform->addElement('static', "dep_disabled[{$id}]", '', get_string('dep_disabled', 'mod_contribution', $a));
             }
         }
     }
 
     /**
-     * Reminders (Section 9.9): when (before or after the opening, due date or cut-off) and to whom.
+     * Reminders: when (before or after the opening, due date or cut-off) and to whom.
      *
      * @param \MoodleQuickForm $mform The form.
      * @return void
@@ -1160,13 +1246,7 @@ class round_form extends dynamic_form {
     }
 
     /**
-     * Gives each repeated element its own id. In the dialogue (a dynamic form, whose elements get random ids)
-     * createElement() gives the element an id once, from its name without the row, and repeat_elements() clones it, so
-     * every row had the same id: each row's labels pointed at the first row's field (a click on "Reminder 5: remove"
-     * ticked reminder 1), and scripts bound by id (the autocomplete of a rule's groups) reached the first row only. The
-     * M6 gate's first run found it (manage_rounds.feature: the first reminder removed, the values set in rows 1 and 2
-     * lost). The row's number is added to an id already given; a form without random ids gets its ids later, from the
-     * names with their rows, and is left as it is.
+     * Gives each repeated element its own id.
      *
      * @param \HTML_QuickForm_element[] $elements The elements repeated.
      * @param int $repeats How many rows repeat_elements() made.
@@ -1197,8 +1277,8 @@ class round_form extends dynamic_form {
     }
 
     /**
-     * The plain sentence under a dependency, e.g. "Students who missed Within team can still take
-     * part in Cross-team but lose an extra 5%."
+     * The plain sentence under a dependency, e.g. "Students who missed Within team can still take part in Cross-team
+     * but lose an extra 5%."
      *
      * @param stdClass|null $dep The stored dependency, or null for "allow normally".
      * @param string $earlier The earlier round's name.
@@ -1233,7 +1313,7 @@ class round_form extends dynamic_form {
     }
 
     /**
-     * Freezes the fields the site locked and puts the advanced ones behind "Show more" (Section 17.3).
+     * Freezes the fields the site locked and puts the advanced ones behind "Show more".
      *
      * @param \MoodleQuickForm $mform The form.
      * @return void
@@ -1253,7 +1333,7 @@ class round_form extends dynamic_form {
                 $mform->setAdvanced($element);
             }
         }
-        // The lead policy's penalty multipliers have site defaults with the same flags (DECISIONS M5.1-10).
+        // The lead policy's penalty multipliers have site defaults with the same flags.
         foreach (policy::LEAD_SITE_DEFAULTS as $key) {
             if (!$mform->elementExists('lead_' . $key)) {
                 continue;
@@ -1289,8 +1369,8 @@ class round_form extends dynamic_form {
     public function validation($data, $files) {
         $this->load();
         $errors = parent::validation($data, $files);
-        // The checks live in the round API (round_manager::validate), shared with the command line;
-        // the form only turns its rows into round data and the errors back into its element names.
+        // The checks live in the round API (round_manager:validate), shared with the command line; the form only turns
+        // its rows into round data and the errors back into its element names.
         $rules = self::rules_from_formdata($data);
         $criteria = self::criteria_from_formdata($data);
         $check = $data;
@@ -1300,7 +1380,7 @@ class round_form extends dynamic_form {
         $questions = self::questions_from_formdata($data);
         $check['questions'] = array_values($questions);
         $check['dependencies'] = self::dependencies_from_formdata($data);
-        // The lead policy and the reminders as they would be stored, checked by the round API (audit items #49, #44).
+        // The lead policy and the reminders as they would be stored, checked by the round API.
         $lead = [];
         foreach (array_keys(policy::LEAD_LIMITS) as $key) {
             if (isset($data['lead_' . $key])) {
@@ -1372,7 +1452,7 @@ class round_form extends dynamic_form {
         if ($round) {
             $values = (array)$round;
             if (!lifecycle::is_locked($round)) {
-                // A frozen field shows the value saving will store: the site's locked value (audit item #53).
+                // A frozen field shows the value saving will store: the site's locked value.
                 $values = round_settings::locked_values() + $values;
                 $values['leadpolicy'] = policy::with_locked_lead_values($values['leadpolicy'] ?? null);
                 $method = (string)$values['rankmethod'];
@@ -1393,7 +1473,7 @@ class round_form extends dynamic_form {
             $values['varname'] = round_manager::suggest_varname((int)$contribution->id, $type);
             $rules = presets::default_rules($type, (int)$contribution->course);
             $criteria = [];
-            // A new within-team round starts with the site's evidence questions (SPEC 23.3).
+            // A new within-team round starts with the site's evidence questions.
             $questions = $type->asks_evidence() ? \mod_contribution\local\rating\evidence::default_questions() : [];
             $reminders = array_map(
                 fn($r) => (object)['id' => 0, 'relativeto' => $r[0], 'offsetsecs' => $r[1], 'audience' => $r[2]],
@@ -1494,7 +1574,7 @@ class round_form extends dynamic_form {
                 foreach (rule::PARAM_KINDS as $set => $kind) {
                     $setfield = $side === 'rater' ? $rule->ratersettype : $rule->rateesettype;
                     $value = $setfield === $set ? (int)$rule->$param : 0;
-                    // A group box searches as you type (D22): no group is an empty value, not 0.
+                    // A group box searches as you type: no group is an empty value, not 0.
                     $values["rule_{$side}{$kind}"][$i] = $kind === 'group' && !$value ? '' : $value;
                 }
             }

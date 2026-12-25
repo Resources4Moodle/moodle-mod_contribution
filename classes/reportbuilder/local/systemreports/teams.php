@@ -20,17 +20,9 @@ use lang_string;
 use mod_contribution\reportbuilder\local\entities\team;
 
 /**
- * The Teams table of the allocation page (owner's decision D21): one row per team of the round, with
- * its members, the pairs they give and receive, the fewest and most raters of a member, the teams it
- * rates and is rated by, the teams it rates both ways (D24), and its checks before opening or its
- * rating progress once open. Filters by team name, members, "rates a team both ways" and, before
- * opening, "has a check"; sorting, paging and download.
- *
- * The figures come from one derived table each, worked out from the stored preview before the round
- * opens and from the snapshot, the frozen pairs and the submissions after. A viewer limited to their
- * own groups sees only their teams.
- *
- * Parameters: roundid. Context: the activity's.
+ * The Teams table of the allocation page: one row per team of the round, with its members, the pairs they give and
+ * receive, the fewest and most raters of a member, the teams it rates and is rated by, the teams it rates both ways,
+ * and its checks before opening or its rating progress once open.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -111,8 +103,8 @@ class teams extends round_report {
                                       FROM (SELECT k.b AS team, k.a AS other FROM ({$links}) k) l
                                       JOIN {groups} gn ON gn.id = l.other
                                   GROUP BY l.team) mcratedby ON mcratedby.groupid = {$g}.id");
-        // Links found both ways: a join of the distinct links with themselves rather than a test for each
-        // link, so the database never works out the pairs again per link (Section 18.6).
+        // Links found both ways: a join of the distinct links with themselves rather than a test for each link, so the
+        // database never works out the pairs again per link.
         $this->add_join("LEFT JOIN (SELECT l.team AS groupid, COUNT(1) AS n, {$concat} AS ids
                                       FROM (SELECT k.a AS team, k.b AS other
                                               FROM ({$links}) k
@@ -137,7 +129,7 @@ class teams extends round_report {
         $this->set_initial_sort_column('team:name', SORT_ASC);
         $this->set_default_no_results_notice(new lang_string('teams_none', 'mod_contribution'));
         $name = $this->round ? format_string($this->round->name, true, ['context' => $this->get_context()]) : '';
-        // Downloads need mod/contribution:exportresults, as every other download (DECISIONS M5.1-14, audit item #14).
+        // Downloads need mod/contribution:exportresults, as every other download.
         $this->set_downloadable(
             // Outside an activity's page there is no activity to export from.
             $this->cm !== null && \mod_contribution\local\features::can_export_results($this->get_context(), (int)$USER->id),

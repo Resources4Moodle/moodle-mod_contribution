@@ -28,14 +28,8 @@ use moodle_url;
 use stdClass;
 
 /**
- * The comments a person received, for their results page (Section 12.4, item 4, as the owner's M6-D1 and M6-D2 shape
- * it), rendered with the mod_contribution/moderation_received template; nothing when no released round rated them.
- *
- * For each released round in which the person was rated: the comments as the round shows them, grouped by prompt
- * (without the rater's name by default, with it only where the round names raters, or a sentence when the round keeps
- * them to the teachers), then "A comment was withheld by your teacher" with the note for each withheld comment. When
- * the give-to-get feedback gate hides them, the gate's reason and what to do, with "Rate now" while the person can
- * still rate (Section 9.3).
+ * The comments a person received, for their results page (item 4), rendered with the
+ * mod_contribution/moderation_received template; nothing when no released round rated them.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -98,13 +92,13 @@ class moderation_received implements renderable, templatable {
             } else if ($seen->state === visibility::HIDDEN) {
                 $intro = get_string('moderation_received_hidden', 'mod_contribution');
             } else if ($seen->state === visibility::TOOFEW) {
-                // The privacy minimum (SPEC 23.1).
+                // The privacy minimum.
                 $intro = get_string('moderation_received_toofew', 'mod_contribution');
             } else {
                 $intro = get_string($seen->visibility === visibility::NAMED ? 'moderation_received_named'
                     : 'moderation_received_anonymous', 'mod_contribution');
             }
-            // One list, each comment with what it answers (SPEC 23.1, the owner's A1b).
+            // One list, each comment with what it answers.
             $items = array_map(fn($item) => [
                 'label' => $item->label,
                 'name' => $item->name === null ? '' : get_string('moderation_received_by', 'mod_contribution', $item->name),
@@ -130,10 +124,10 @@ class moderation_received implements renderable, templatable {
 
     /**
      * Why the feedback gate hides a round's comments from the person, and what to do: the gate's own reason
-     * (local\participation\gates::closed_for(), with "Rate now" while the person can still rate), or a general sentence
+     * (local\participation\gates:closed_for(), with "Rate now" while the person can still rate), or a general sentence
      * when it gives none for the feedback gate.
      *
-     * @param stdClass|null $closed What gates::closed_for() gave for the person.
+     * @param stdClass|null $closed What gates:closed_for() gave for the person.
      * @param stdClass $round The round.
      * @param int $cmid The course module.
      * @return array {text, rateurl (or null)}

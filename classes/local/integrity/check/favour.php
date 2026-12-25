@@ -22,19 +22,9 @@ use mod_contribution\local\integrity\team_matrix;
 use stdClass;
 
 /**
- * Favour edges (SPEC 23.7, the owner's E5: "The student who puts similar or close marks for friends have to be
- * addressed", R103-B-48 to R103-B-51): a rater who put a person far above the other raters' view of that person, in the
- * ranking method's own unit (equal shares for points, steps for a scale, places for an order), and singled that person
- * out in their own list. The analysis is agreement::card(): the other raters' view leaves each list over its own people
- * (an agreed order is not favour, R103-B-22); the contributions that reproduce the other lists best (fitted()) for
- * points and scales, the order their pairwise votes give (voted()) for orders; at least two other raters behind every
- * edge; the edges' own ratings left out of everyone else's view (so a mutual pair does not make the honest members look
- * like one, A-2).
- *
- * An edge is one way a warning; both ways between two people (mutual favour), on one card or across the cards of a
- * round rated across teams (two teams that review each other), is high. Where the ratings cannot tell who is out of
- * line, the card gets one note ("info") that names nobody. The patterns check (E4) finds the same edges again across
- * rounds, within-team and cross-team alike.
+ * Favour edges: a rater who put a person far above the other raters' view of that person, in the ranking method's own
+ * unit (equal shares for points, steps for a scale, places for an order), and singled that person out in their own
+ * list.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -62,8 +52,7 @@ class favour extends check_base {
 
     /**
      * The contributions that reproduce some lists best, each list taken as made over its own people: c such that each
-     * list's relative score of a person is near c(person) over the mean of c over the list's people. Consistent lists
-     * are reproduced exactly; the fit is found by repeated averaging, scaled to a mean of 1.
+     * list's relative score of a person is near c(person) over the mean of c over the list's people.
      *
      * @param array $lists rater => [person => relative score].
      * @return array person => contribution (mean 1).
@@ -106,7 +95,7 @@ class favour extends check_base {
     }
 
     /**
-     * The order some lists' pairwise votes give some people, scored as a list of those people (check_base::within()):
+     * The order some lists' pairwise votes give some people, scored as a list of those people (check_base:within()):
      * one person above another when more of the lists that hold both put them above; level when they tie or no list
      * holds both.
      *
@@ -133,10 +122,10 @@ class favour extends check_base {
     }
 
     /**
-     * Each rater's residuals on a card against the other raters' view (agreement::card()), in the unit given.
+     * Each rater's residuals on a card against the other raters' view (agreement:card()), in the unit given.
      *
      * @param team_matrix $team The card.
-     * @param string $kind The unit (agreement::kind()).
+     * @param string $kind The unit (agreement:kind()).
      * @param int $steps The scale's steps.
      * @param float $flat The round's near-equal threshold.
      * @return array rater => [person => residual]
@@ -155,7 +144,7 @@ class favour extends check_base {
      * out, with at least two other raters behind it.
      *
      * @param team_matrix $team The card.
-     * @param string $kind The unit (agreement::kind()).
+     * @param string $kind The unit (agreement:kind()).
      * @param int $steps The scale's steps.
      * @param float $flat The round's near-equal threshold.
      * @return array rater => [person => residual]

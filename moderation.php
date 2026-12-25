@@ -15,16 +15,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Moderation of the comments raters wrote (Section 12.2 as the owner changed it; M6-D1 to M6-D3): the queue of the
- * justifications and prompt answers of the finished rounds, filtered by round, team, marked words and state. A teacher
- * approves a comment (the default), withholds it with a note, gives a withheld comment a new note or shows it again
- * with a note, and approves the comments of a list that nobody acted on. A comment is never edited. A teacher limited
- * to their own groups sees and moderates the comments about their teams' people only.
- *
- * Needs mod/contribution:moderate and everyone's results (docs/FEATURES.md, features moderation and moderate). Each
- * change is a form sent by POST with the session key; a GET only shows the list, a form or a confirmation. The work is
- * done by local\moderation\moderator. Links and forms name a comment by its key (local\moderation\comments::key()),
- * never by its rating id, so a round anonymous to everyone stays so (DECISIONS M5.1-05).
+ * Moderation of the comments raters wrote: the queue of the justifications and prompt answers of the finished rounds,
+ * filtered by round, team, marked words and state.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -42,7 +34,7 @@ use mod_contribution\output\moderation_page;
 
 require(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
-// A refusal or an address that leads nowhere shows a plain page, not an error page (LK-01).
+// A refusal or an address that leads nowhere shows a plain page, not an error page.
 \mod_contribution\local\page_guard::start();
 
 $id = required_param('id', PARAM_INT);
@@ -55,7 +47,7 @@ require_login($course, false, $cm);
 $context = context_module::instance($cm->id);
 require_capability('mod/contribution:view', $context);
 $viewer = (int)$USER->id;
-// Who reaches what: local\features (docs/FEATURES.md).
+// Who reaches what: local\features.
 features::require_feature('moderation', $contribution, $cm, $context, $viewer);
 $allowed = group_access::allowed_groups($cm, $viewer);
 $queue = new queue(
@@ -73,13 +65,13 @@ $PAGE->set_url($back);
 $PAGE->set_title(format_string($contribution->name) . ': ' . get_string('moderation_title', 'mod_contribution'));
 $PAGE->set_heading(format_string($course->fullname));
 $PAGE->activityheader->disable();
-// Part of the review queue (Section 13.5): the review's tab, and the breadcrumb leads back to the review list.
+// Part of the review queue: the review's tab, and the breadcrumb leads back to the review list.
 $PAGE->set_secondary_active_tab('mod_contribution_review');
 $PAGE->navbar->add(get_string('review', 'mod_contribution'), new moodle_url('/mod/contribution/review.php', ['id' => $cm->id]));
 $PAGE->navbar->add(get_string('moderation_title', 'mod_contribution'), $do !== '' ? $back : null);
 
 if ($do === 'bulk') {
-    // Several comments approved or withheld with one note (SPEC 23.11): each as on its own.
+    // Several comments approved or withheld with one note: each as on its own.
     features::require_feature(features::action_feature('moderation.php', $do), $contribution, $cm, $context, $viewer);
     \mod_contribution\local\bulk\request::output(
         \mod_contribution\local\bulk\moderation::from_request($contribution, $cm, $context, $viewer, $allowed),
@@ -88,7 +80,7 @@ if ($do === 'bulk') {
     exit;
 }
 if ($do !== '') {
-    // The page's actions and their features: local\features::ACTIONS (asked before anything is shown).
+    // The page's actions and their features: local\features:ACTIONS (asked before anything is shown).
     $feature = features::action_feature('moderation.php', $do);
     if ($feature === null) {
         throw new moodle_exception('invalidaction');
@@ -96,7 +88,8 @@ if ($do !== '') {
     features::require_feature($feature, $contribution, $cm, $context, $viewer);
     try {
         if ($do === 'approveall') {
-            // The comments of the list nobody acted on: exactly those the teacher saw (their digest goes with the POST).
+            // The comments of the list nobody acted on: exactly those the teacher saw (their digest goes with the
+            // POST).
             $waiting = $queue->waiting();
             if (!data_submitted() || !optional_param('confirm', 0, PARAM_BOOL)) {
                 if (!$waiting) {
@@ -219,7 +212,7 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('moderation_heading', 'mod_contribution', format_string($contribution->name)));
 echo $OUTPUT->render(new help_panel('moderation'));
 if (features::can('moderate', $contribution, $cm, $context, $viewer)) {
-    // Several at once with one note (SPEC 23.11), with the list's filters.
+    // Several at once with one note, with the list's filters.
     echo \mod_contribution\output\bulk_page::link(new moodle_url('/mod/contribution/moderation.php', ['id' => $cm->id,
         'do' => 'bulk'] + array_filter($filters)));
 }

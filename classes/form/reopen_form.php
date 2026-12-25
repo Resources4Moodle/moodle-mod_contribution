@@ -23,13 +23,9 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * "Reopen" asks for the new due date and cut-off in the same step (SPEC 22.4, DT-4): two date pickers (by default now
- * plus one hour), what reopening does to the raters (who will be able to rate again, "missed" back to "not submitted"),
- * and the checks of lifecycle::reopen_refusal() (the cut-off still to come among them).
- *
- * Custom data: cmid, contribution, round, again (the names of the people who will be able to rate again with the dates
- * checkdue and checkcutoff), missedback (how many of them were missed), checkdue and checkcutoff (the dates that list was
- * worked out for: the defaults, or the dates chosen and checked with "Check who rates again", F-9).
+ * "Reopen" asks for the new due date and cut-off in the same step: two date pickers (by default now plus one hour),
+ * what reopening does to the raters (who will be able to rate again, "missed" back to "not submitted"), and the checks
+ * of lifecycle:reopen_refusal() (the cut-off still to come among them).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -77,15 +73,15 @@ class reopen_form extends \moodleform {
         } else {
             $text = get_string('reopen_nobody', 'mod_contribution');
         }
-        // Who rates again is worked out from the dates it names (F-9): those shown when the page opened, or those chosen
-        // and checked with the button below it.
+        // Who rates again is worked out from the dates it names: those shown when the page opened, or those chosen and
+        // checked with the button below it.
         $format = get_string('strftimedatetimeshort', 'langconfig');
         $text .= ' ' . get_string('reopen_checked', 'mod_contribution', (object)[
             'due' => userdate((int)($this->_customdata['checkdue'] ?? $default), $format),
             'cutoff' => userdate((int)($this->_customdata['checkcutoff'] ?? $default), $format)]);
         $mform->addElement('static', 'reopenwho', get_string('reopen_who', 'mod_contribution'), $text);
-        $mform->addElement('submit', 'reopencheck', get_string('reopen_check', 'mod_contribution'));
         $mform->registerNoSubmitButton('reopencheck');
+        $mform->addElement('submit', 'reopencheck', get_string('reopen_check', 'mod_contribution'));
         $this->add_action_buttons(true, get_string('confirm_button_reopen', 'mod_contribution'));
     }
 

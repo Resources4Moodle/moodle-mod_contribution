@@ -15,10 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Scheduled tasks of mod_contribution (Section 15.5). M4 adds the release of rounds on their release
- * date, M5 the cut-offs, reminders and gates, M5.1 the opening of rounds and the release at the final release
- * date, M7 the daily clean-up of old drafts. The adhoc tasks (calculation, integrity checks, one person's results,
- * completion, the release's follow-up) are queued by the code that needs them.
+ * Scheduled tasks of mod_contribution.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -37,7 +34,7 @@ $tasks = [
         'month' => '*',
         'dayofweek' => '*',
     ],
-    // Openings (Section 15.5, brought forward from M7 by DECISIONS M5.1-06): rounds open when their trigger comes.
+    // Openings: rounds open when their trigger comes.
     [
         'classname' => '\mod_contribution\task\open_rounds',
         'blocking' => 0,
@@ -47,7 +44,7 @@ $tasks = [
         'month' => '*',
         'dayofweek' => '*',
     ],
-    // Cut-offs (Section 15.5, M5): rounds past their cut-off close, raters past theirs become missed.
+    // Cut-offs: rounds past their cut-off close, raters past theirs become missed.
     [
         'classname' => '\mod_contribution\task\close_rounds',
         'blocking' => 0,
@@ -57,7 +54,7 @@ $tasks = [
         'month' => '*',
         'dayofweek' => '*',
     ],
-    // Reminders (Section 9.9, M5).
+    // Reminders.
     [
         'classname' => '\mod_contribution\task\send_reminders',
         'blocking' => 0,
@@ -67,7 +64,7 @@ $tasks = [
         'month' => '*',
         'dayofweek' => '*',
     ],
-    // The grade gates open at the final release date (Section 9.3, decision D11, M5).
+    // The grade gates open at the final release date.
     [
         'classname' => '\mod_contribution\task\release_gates',
         'blocking' => 0,
@@ -77,7 +74,7 @@ $tasks = [
         'month' => '*',
         'dayofweek' => '*',
     ],
-    // Old drafts: the ratings never submitted of rounds released long ago (Section 15.5, M7).
+    // Old drafts: the ratings never submitted of rounds released long ago.
     [
         'classname' => '\mod_contribution\task\cleanup_drafts',
         'blocking' => 0,

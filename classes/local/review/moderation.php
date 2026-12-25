@@ -17,17 +17,8 @@
 namespace mod_contribution\local\review;
 
 /**
- * Moderation of the comments raters wrote (Section 12.2 as the owner changed it, M5-OI-2 and M6-D2): the store's
- * constants, the marked words, a rating's prompt answers and the history of its steps. The queue, the actions and the
- * counts are local\moderation (comments, queue, moderator), which read by round and write the same rows.
- *
- * A comment is what one submitted rating says about the person rated: its justification and its answers to the
- * round's prompts. A teacher never edits it: they approve it, or withhold it with a note. Approval is the default, so
- * a comment nobody acted on is shown as written once the results are released; a withheld comment is never shown,
- * and both the person rated and the rater see that it was withheld, with the note. Every action is kept (the full
- * history); the latest decides. Comments with words of the site's list (and of the censor filter's, when it is
- * installed) are marked for a teacher's look. Release is never blocked by comments waiting (M6-D3): its confirmation
- * names them. A teacher limited to their own groups moderates the comments about their teams' people.
+ * Moderation of the comments raters wrote: the store's constants, the marked words, a rating's prompt answers and the
+ * history of its steps.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

@@ -21,18 +21,7 @@ use mod_contribution\local\review\moderation;
 use stdClass;
 
 /**
- * A teacher's actions on the comments raters wrote (Section 12.2 as the owner changed it, M5-OI-2 and M6-D2).
- *
- * A comment is approved (the default), or withheld with a note for the person rated and the rater. Its text is never
- * edited: no action here changes a rating. Every action is a new step of the comment's history, a row of
- * contribution_moderation as local\review\moderation defines it, which keeps who acted, when, and the note; nothing is
- * removed from it. Showing a withheld comment again needs a note too, so no withholding is undone silently; withholding
- * a withheld comment again gives it a new note. The bulk approve approves the comments of a list that wait, exactly
- * those the teacher saw, including a comment the rater submitted again after an approval. A teacher limited to their own
- * groups acts on the comments about their teams' people only (M51-D4, M6-D3).
- *
- * The comments are read through local\moderation\comments, narrowed to the one comment acted on, so an action costs
- * the same in a course of six as in a course of six hundred.
+ * A teacher's actions on the comments raters wrote.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -45,8 +34,9 @@ class moderator {
      * @param stdClass $contribution The activity.
      * @param int $ratingid The rating whose comment it is.
      * @param int[]|null $allowed The teacher's groups when limited to them, or null.
-     * @return stdClass The comment (local\moderation\comments::read()).
-     * @throws refused err_moderation_comment when it is not a comment of a finished round about a team the teacher sees.
+     * @return stdClass The comment (local\moderation\comments:read()).
+     * @throws refused err_moderation_comment when it is not a comment of a finished round about a team the teacher
+     *     sees.
      */
     public static function comment(stdClass $contribution, int $ratingid, ?array $allowed): stdClass {
         $comment = comments::one($contribution, $allowed, $ratingid);
@@ -57,12 +47,12 @@ class moderator {
     }
 
     /**
-     * One comment the teacher may moderate, by the key a page or a link gives (local\moderation\comments::key()).
+     * One comment the teacher may moderate, by the key a page or a link gives (local\moderation\comments:key()).
      *
      * @param stdClass $contribution The activity.
      * @param string $key The comment's key.
      * @param int[]|null $allowed The teacher's groups when limited to them, or null.
-     * @return stdClass The comment (local\moderation\comments::read()).
+     * @return stdClass The comment (local\moderation\comments:read()).
      * @throws refused err_moderation_comment when the key is not one of a comment the teacher may moderate.
      */
     public static function find(stdClass $contribution, string $key, ?array $allowed): stdClass {
@@ -74,8 +64,7 @@ class moderator {
     }
 
     /**
-     * Approves a comment: it is shown as written once the results are released, as its round shows comments. A
-     * withheld comment is shown again only with a note saying why.
+     * Approves a comment: it is shown as written once the results are released, as its round shows comments.
      *
      * @param stdClass $contribution The activity.
      * @param int $ratingid The rating whose comment it is.
@@ -99,7 +88,7 @@ class moderator {
 
     /**
      * Withholds a comment with a note: it is never shown; the person rated and the rater see that it was withheld, with
-     * the note. A withheld comment withheld again takes the new note.
+     * the note.
      *
      * @param stdClass $contribution The activity.
      * @param int $ratingid The rating whose comment it is.
@@ -121,7 +110,7 @@ class moderator {
      * A fingerprint of a list of comments, so an action on the list acts on exactly the comments the teacher saw: their
      * ratings, and when each rater last submitted, so a comment changed since is not approved unseen.
      *
-     * @param array $comments ratingid => comment (local\moderation\comments::read()).
+     * @param array $comments ratingid => comment (local\moderation\comments:read()).
      * @return string
      */
     public static function digest(array $comments): string {
@@ -142,8 +131,9 @@ class moderator {
      * @param int $roundid The list's round, or 0.
      * @param int $groupid The list's team, or 0.
      * @param bool $marked Whether the list holds only comments with marked words.
-     * @param string $state The list's state filter (queue::FILTERS), or '' for any.
-     * @param string|null $digest The digest() of the comments the teacher saw waiting, or null to take the list as it is.
+     * @param string $state The list's state filter (queue:FILTERS), or '' for any.
+     * @param string|null $digest The digest() of the comments the teacher saw waiting, or null to take the list as it
+     *     is.
      * @return int How many were approved.
      * @throws refused moderation_err_changed when the comments waiting are not the ones the teacher saw.
      */
@@ -190,8 +180,9 @@ class moderator {
     /**
      * Steps of a history with the names of who acted.
      *
-     * @param stdClass[] $steps [{action, note, usermodified, timecreated}] (local\moderation\comments::read()).
-     * @param string[]|null $names userid => full name, when the caller read them for many comments; read here otherwise.
+     * @param stdClass[] $steps [{action, note, usermodified, timecreated}] (local\moderation\comments:read()).
+     * @param string[]|null $names userid => full name, when the caller read them for many comments; read here
+     *     otherwise.
      * @return stdClass[] [{action, note, userid, who, timecreated}]
      */
     public static function steps(array $steps, ?array $names = null): array {
@@ -212,12 +203,12 @@ class moderator {
     }
 
     /**
-     * Records a step of a comment's history (the row local\review\moderation::act() writes, without reading every
+     * Records a step of a comment's history (the row local\review\moderation:act() writes, without reading every
      * comment of the activity again: the caller read and checked the comment).
      *
      * @param stdClass $contribution The activity.
-     * @param stdClass $comment The comment (local\moderation\comments::read()), one the teacher may moderate.
-     * @param string $action moderation::APPROVE or moderation::WITHHOLD.
+     * @param stdClass $comment The comment (local\moderation\comments:read()), one the teacher may moderate.
+     * @param string $action moderation:APPROVE or moderation:WITHHOLD.
      * @param string $note The note ('' for none; required to withhold).
      * @param int $actorid The teacher.
      * @param int $now The time.
@@ -245,7 +236,7 @@ class moderator {
             'action' => $action, 'note' => $note === '' ? null : $note, 'noteformat' => FORMAT_PLAIN,
             'usermodified' => $actorid, 'timecreated' => $now];
         $step->id = $DB->insert_record('contribution_moderation', $step);
-        // Logged without the rater or the person rated (Section 18.2).
+        // Logged without the rater or the person rated.
         \mod_contribution\event\comment_moderated::create_from_step(
             $step,
             \mod_contribution\local\round\round_manager::get_context($contribution)

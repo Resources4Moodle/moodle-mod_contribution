@@ -21,13 +21,8 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * The note of a moderation step (Section 12.2 as the owner changed it, M6-D2): withhold a comment with a note for the
- * person rated and the rater, give a withheld comment a new note, or show a withheld comment again with a note saying
- * why. The note is required in all three. The comment is shown read-only above the note: there is no field to edit it.
- *
- * Custom data: cmid, comment (the comment's key, local\moderation\comments::key(): never its rating id), mode (withhold,
- * note or show), filters ({roundid, groupid, marked, state}) and page of the list to come back to, html (the comment,
- * escaped by the caller), current (the note in force, or '').
+ * The note of a moderation step: withhold a comment with a note for the person rated and the rater, give a withheld
+ * comment a new note, or show a withheld comment again with a note saying why.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -62,7 +57,7 @@ class moderation_note_form extends \moodleform {
         $mform->addElement('hidden', 'page', (int)($data['page'] ?? 0));
         $mform->setType('page', PARAM_INT);
 
-        // The comment as written, read-only: a comment is never edited (M6-D2).
+        // The comment as written, read-only: a comment is never edited.
         $mform->addElement('static', 'commenttext', get_string('moderation_comment', 'mod_contribution'), (string)$data['html']);
         if ((string)($data['current'] ?? '') !== '') {
             $mform->addElement('static', 'current', get_string('moderation_notelabel', 'mod_contribution'), s($data['current']));

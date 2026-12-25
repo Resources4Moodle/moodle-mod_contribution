@@ -21,9 +21,8 @@ use core\output\renderer_base;
 use core\output\templatable;
 
 /**
- * The collapsible "About this page" panel shown at the top of every page of the activity: what the
- * page is for, who uses it, and the next step. The text is the language strings help_<page>_1,
- * help_<page>_2 ... (one paragraph each).
+ * The collapsible "About this page" panel shown at the top of every page of the activity: what the page is for, who
+ * uses it, and the next step.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -61,13 +60,31 @@ class help_panel implements renderable, templatable {
      * Exports the data the template needs.
      *
      * @param renderer_base $output The renderer.
-     * @return array Context for mod_contribution/help_panel: id, title, paragraphs.
+     * @return array Context for mod_contribution/help_panel: id, title, paragraphs, links (the pages of the activity's
+     *     help).
      */
     public function export_for_template(renderer_base $output): array {
+        global $PAGE;
         return [
             'id' => 'mod_contribution-help-' . $this->page,
             'title' => get_string('aboutthispage', 'mod_contribution'),
             'paragraphs' => array_map(fn($text) => ['text' => $text], self::paragraphs($this->page)),
+            'links' => $PAGE->cm ? self::links((int)$PAGE->cm->id) : [],
         ];
+    }
+
+    /**
+     * The links to the activity's help pages, for the panel and for the pages that show an example.
+     *
+     * @param int $cmid The course module.
+     * @return array [{url, text}]
+     */
+    public static function links(int $cmid): array {
+        $links = [];
+        foreach (['marks' => 'howmarks', 'words' => 'glossary'] as $topic => $string) {
+            $links[] = ['url' => (new \moodle_url('/mod/contribution/help.php', ['id' => $cmid, 'topic' => $topic]))->out(false),
+                'text' => get_string($string, 'mod_contribution')];
+        }
+        return $links;
     }
 }

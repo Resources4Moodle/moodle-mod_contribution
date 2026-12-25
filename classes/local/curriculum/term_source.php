@@ -19,14 +19,7 @@ namespace mod_contribution\local\curriculum;
 use stdClass;
 
 /**
- * The one door to a curriculum plugin (docs/ARCHITECTURE-curriculumstore.md, principle 2): the terms a
- * course's curriculum offers for outcome tags. The rest of the plugin, and every test, sees this
- * interface; store_source reads the Curriculum Store's public api when it is installed, no_source gives
- * nothing, and the tests use a fake.
- *
- * Terms are read by stable keys: an entry key "framework:level:code" with the record revision it belongs
- * to (record-located levels, such as course outcomes) or the framework revision pinned to that record
- * revision (framework-located levels, such as Bloom levels or programme outcomes).
+ * The one door to a curriculum plugin (principle 2): the terms a course's curriculum offers for outcome tags.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -41,9 +34,9 @@ interface term_source {
     public function available(): bool;
 
     /**
-     * The record revision a course follows: {revisionid, revisionno, recordid, name (the record's name in the
-     * heading form "code version name", plain text), ispublished (whether it is the record's published revision
-     * now), publishedrevisionid}.
+     * The record revision a course follows: {revisionid, revisionno, recordid, name (the record's name in the heading
+     * form "code version name", plain text), ispublished (whether it is the record's published revision now),
+     * publishedrevisionid}.
      *
      * @param int $courseid The course.
      * @return stdClass|null Null when the course follows no record, or no curriculum plugin answers.
@@ -51,10 +44,10 @@ interface term_source {
     public function course_revision(int $courseid): ?stdClass;
 
     /**
-     * The levels a record revision offers for tags, course outcomes first, then the other levels of the
-     * frameworks pinned to it, each with its entries in display order: [levelkey => {key ("framework:level"),
-     * name, framework (short name), frameworkname, fwrevisionid (0 for a record-located level), entries:
-     * [entrykey => {key, code, title (plain text, short)}]}]. Retired framework entries are left out.
+     * The levels a record revision offers for tags, course outcomes first, then the other levels of the frameworks
+     * pinned to it, each with its entries in display order: [levelkey => {key ("framework:level"), name, framework
+     * (short name), frameworkname, fwrevisionid (0 for a record-located level), entries: [entrykey => {key, code, title
+     * (plain text, short)}]}].
      *
      * @param int $revisionid The record revision.
      * @param int $courseid The course that follows it.

@@ -17,8 +17,8 @@
 namespace mod_contribution\event;
 
 /**
- * A teacher changed an open round's allocation or snapshot (Sections 6.3 and 7.4); "action" in other
- * is add, remove, move, keep, reallocate or exclude, with the users concerned.
+ * A teacher changed an open round's allocation or snapshot; "action" in other is add, remove, move, keep, reallocate or
+ * exclude, with the users concerned.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

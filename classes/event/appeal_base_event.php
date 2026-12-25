@@ -20,9 +20,8 @@ use context_module;
 use stdClass;
 
 /**
- * Common ground of the appeal events (Section 13.4, M6; the events of Section 18.2, M7): the object is the appeal, the
- * related user the student who appealed, and "other" holds the round (0 for the activity's result) and the appeal's
- * status. The appeal's text and the response stay in the appeal, not in the log.
+ * Common ground of the appeal events: the object is the appeal, the related user the student who appealed, and "other"
+ * holds the round (0 for the activity's result) and the appeal's status.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -84,7 +83,7 @@ abstract class appeal_base_event extends \core\event\base {
     }
 
     /**
-     * Restore mapping of the object: appeals are restored with the user data (M7).
+     * Restore mapping of the object: appeals are restored with the user data.
      *
      * @return array
      */

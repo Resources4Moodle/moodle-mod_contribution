@@ -20,9 +20,7 @@ use context_module;
 use stdClass;
 
 /**
- * Common ground of the submission events (Section 18.2): a rater's ratings in a round. The object is
- * the round, as for the other round events; "other" holds the round id, the submission id and the
- * submission's status.
+ * Common ground of the submission events: a rater's ratings in a round.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -78,7 +76,7 @@ abstract class submission_event extends round_base_event {
     }
 
     /**
-     * Restore mapping of "other": submissions travel with user data only (M7), so not mapped yet.
+     * Restore mapping of "other": submissions travel with user data only, so not mapped yet.
      *
      * @return array
      */

@@ -20,9 +20,8 @@ use mod_contribution\local\calculation\team_grades;
 use mod_contribution\task\calculate_activity;
 
 /**
- * Watches the grades of linked activities (Section 14): when someone's grade changes in an activity
- * that supplies the team grades of a Contribution 360 activity, that activity's results are worked out
- * again (queued once, however many grades change).
+ * Watches the grades of linked activities: when someone's grade changes in an activity that supplies the team grades of
+ * a Contribution 360 activity, that activity's results are worked out again (queued once, however many grades change).
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -37,8 +36,7 @@ class grade_observer {
      */
     public static function user_graded(\core\event\user_graded $event): void {
         global $DB;
-        // First one indexed question (QA-09): does the course have an activity whose team grades come from a linked
-        // activity? Most grades written on a site are in courses without one, and stop here.
+        // First one indexed question: does the course have an activity whose team grades come from a linked activity?
         $linked = self::linked_activities((int)$event->courseid);
         if (!$linked && $event->courseid) {
             return;

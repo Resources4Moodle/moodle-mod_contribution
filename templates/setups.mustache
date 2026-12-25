@@ -1,0 +1,52 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_contribution/setups
+    @copyright 2026 jsp <plugins@resources4moodle.icu>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The recommended set-ups in the activity's settings: each with what students will do and see, and the button that
+    fills the form from it (mod_contribution/setups). The titles are headings of the third level: core hides the heading
+    of a form's section from screen readers, which then read the page's own (the second level) and these.
+
+    Example context (json):
+    {
+        "setups": [
+            {"id": 1, "name": "Simple: the team's mark shared by peer rating", "lines": ["Students rate their own team-mates once.",
+                "Each student's grade is the team grade, raised or lowered by those ratings."]},
+            {"id": 3, "name": "Feedback only, no effect on grades", "lines": ["Nothing goes to the gradebook."]}
+        ]
+    }
+}}
+<div class="mod_contribution-setups mb-3" data-region="mod_contribution-setups">
+    <p>{{#str}}template_setups_intro, mod_contribution{{/str}}</p>
+    <div class="row">
+        {{#setups}}
+            <div class="col-md-4 mb-2">
+                <div class="card h-100">
+                    <div class="card-body d-flex flex-column">
+                        <h3 class="h6 mod_contribution-bold">{{{name}}}</h3>
+                        <ul class="ps-3 mb-3">{{#lines}}<li>{{.}}</li>{{/lines}}</ul>
+                        <div class="mt-auto">
+                            <button type="button" class="btn btn-secondary" data-action="mod_contribution-usesetup" data-templateid="{{id}}">{{#str}}template_setup_use, mod_contribution{{/str}}<span class="mod_contribution-sr-only">: {{{name}}}</span></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {{/setups}}
+    </div>
+</div>

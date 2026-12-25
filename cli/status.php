@@ -15,9 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Command line: status chips and the next step of an activity or a round. Run with --help for the actions and options.
- *
- * The work is done by \mod_contribution\cli\status; this script only reads the arguments.
+ * Command line: status chips and the next step of an activity or a round.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>

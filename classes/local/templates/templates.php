@@ -27,15 +27,9 @@ use mod_contribution\local\rules\rule;
 use stdClass;
 
 /**
- * The templates of an activity's setup (Section 17.2): saving an activity as a template of its course or of the
- * site, the templates a course offers, renaming, deleting, sharing a course's template with the site, export to and
- * import from a .json file, and applying a template: its settings fill the activity form and its rounds are made in
- * the activity.
- *
- * A course template lives in the course's context and needs mod/contribution:managetemplates there; a site template
- * lives in the system context and needs mod/contribution:managesitetemplates in the system context. Every course
- * offers its own templates and the site's. Applying a template's rounds needs an activity without rounds (DECISIONS
- * M7-04): a template sets an activity up, it does not merge into one.
+ * The templates of an activity's setup: saving an activity as a template of its course or of the site, the templates a
+ * course offers, renaming, deleting, sharing a course's template with the site, export to and import from a.json file,
+ * and applying a template: its settings fill the activity form and its rounds are made in the activity.
  *
  * @package    mod_contribution
  * @copyright  2026 jsp <plugins@resources4moodle.icu>
@@ -124,6 +118,22 @@ class templates {
     }
 
     /**
+     * The templates a course offers in two parts: the recommended set-ups the plugin ships, in their order, and the
+     * others.
+     *
+     * @param int $courseid The course.
+     * @return array [stdClass[], stdClass[]]
+     */
+    public static function by_kind(int $courseid): array {
+        $all = self::for_course($courseid);
+        $setups = [];
+        foreach (array_keys(shipped::SETUPS) as $key) {
+            $setups += array_filter($all, fn($row) => $row->shipkey === $key && self::level($row) === self::SITE);
+        }
+        return [$setups, array_diff_key($all, $setups)];
+    }
+
+    /**
      * Whether a course offers a template: one of its own, or the site's.
      *
      * @param stdClass $template The template.
@@ -189,7 +199,7 @@ class templates {
     }
 
     /**
-     * Saves an activity's setup as a template (Section 17.2, "Save as template").
+     * Saves an activity's setup as a template ("Save as template").
      *
      * @param stdClass $contribution The activity.
      * @param string $level COURSE or SITE.
@@ -286,7 +296,7 @@ class templates {
     }
 
     /**
-     * Deletes a template. Activities set up from it keep their setup: a template is copied, never linked.
+     * Deletes a template.
      *
      * @param stdClass $template The template.
      * @param int $courseid The course whose page shows it.
@@ -303,8 +313,8 @@ class templates {
     }
 
     /**
-     * Shares a course's template with the site: a copy becomes a site template, offered in every course; the
-     * course's own stays.
+     * Shares a course's template with the site: a copy becomes a site template, offered in every course; the course's
+     * own stays.
      *
      * @param stdClass $template A course template.
      * @param int $courseid The course whose page shows it.
@@ -340,7 +350,7 @@ class templates {
     }
 
     /**
-     * A template as the .json file other sites import: its name, description and data.
+     * A template as the.json file other sites import: its name, description and data.
      *
      * @param stdClass $template The template.
      * @return string
@@ -365,8 +375,8 @@ class templates {
     }
 
     /**
-     * Imports a template from a .json file (Section 17.2): checked against the schema, with every ranking method
-     * and calculator it names installed on this site.
+     * Imports a template from a.json file: checked against the schema, with every ranking method and calculator it
+     * names installed on this site.
      *
      * @param string $level COURSE or SITE.
      * @param int $courseid The course whose page imports it.
@@ -374,7 +384,7 @@ class templates {
      * @param int $userid Who imports it.
      * @param string $name A name for it; empty to keep the file's.
      * @return stdClass The template.
-     * @throws refused err_template_level and template_schema::decode()'s refusals.
+     * @throws refused err_template_level and template_schema:decode()'s refusals.
      */
     public static function import(string $level, int $courseid, string $json, int $userid, string $name = ''): stdClass {
         if (!in_array($level, self::LEVELS, true) || !self::can_manage_level($level, $courseid, $userid)) {
@@ -388,9 +398,9 @@ class templates {
     }
 
     /**
-     * The values a template gives the activity form (Section 17.2, "Applying a template fills the form"): its activity
-     * settings, the team grouping and the lead role found by name in the course (left as they are when not found),
-     * and the name and description when the template keeps them.
+     * The values a template gives the activity form ("Applying a template fills the form"): its activity settings, the
+     * team grouping and the lead role found by name in the course (left as they are when not found), and the name and
+     * description when the template keeps them.
      *
      * @param stdClass $template The template.
      * @param int $courseid The course of the form.
@@ -451,23 +461,47 @@ class templates {
     }
 
     /**
+     * Why a round of a template cannot be made: it would hide its raters from the teachers while its results tell.
+     *
+     * @param stdClass $template The template.
+     * @return string|null
+     */
+    public static function hiding_error(stdClass $template): ?string {
+        $activity = (object)['id' => 0, 'policypreset' => ''];
+        foreach (self::data($template)['rounds'] ?? [] as $item) {
+            $type = round_manager::get_type((string)$item['type']);
+            $values = array_intersect_key($item, array_flip(template_schema::ROUND_FIELDS));
+            $settings = \mod_contribution\local\round\round_settings::class;
+            $error = $settings::hiding_errors($type, $values + (array)$settings::defaults($activity, $type));
+            if ($error) {
+                return reset($error);
+            }
+        }
+        return null;
+    }
+
+    /**
      * Applies a template's activity settings to an activity that has no rounds yet (the setup step of the activity
      * page): every setting of the template except the maximum grade, which the gradebook holds, and the name and
-     * description. The team grouping and the lead role are taken only when the course has one of that name.
+     * description.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $template The template.
      * @return stdClass The activity, updated.
+     * @throws refused err_template_hiding when a round of the template could not be made (hiding_error()).
      */
     public static function apply_settings(stdClass $contribution, stdClass $template): stdClass {
         global $DB;
+        if ($error = self::hiding_error($template)) {
+            throw new refused('err_template_hiding', $error);
+        }
         $values = self::form_values($template, (int)$contribution->course);
         unset($values['grade'], $values['name'], $values['intro'], $values['introformat']);
         $record = clone $contribution;
         foreach ($values as $field => $value) {
             $record->$field = $value;
         }
-        // A field the site locks keeps the activity's value (QA-01).
+        // A field the site locks keeps the activity's value.
         activity_settings::apply_locks($record, $contribution);
         activity_settings::normalise($record);
         $update = (object)['id' => $contribution->id, 'timemodified' => time()];
@@ -483,12 +517,11 @@ class templates {
     }
 
     /**
-     * Makes a template's rounds in an activity that has none (Section 17.2): each round with its type's and the site's
-     * defaults for what the template leaves out (its dates too: a template carries none, DECISIONS M7-03), its
-     * criteria, its rules (those of its preset when the template names no rule; groups, groupings and roles found by
-     * name, a rule whose name is not found kept but not in use, as after a restore), its dependencies on earlier
-     * rounds, its reminders (the default ones when the template names none) and its opening after an earlier round.
-     * Every round passes the checks of the round dialogue; a template whose round fails them changes nothing.
+     * Makes a template's rounds in an activity that has none: each round with its type's and the site's defaults for
+     * what the template leaves out (its dates too: a template carries none), its criteria, its rules (those of its
+     * preset when the template names no rule; groups, groupings and roles found by name, a rule whose name is not found
+     * kept but not in use, as after a restore), its dependencies on earlier rounds, its reminders (the default ones
+     * when the template names none) and its opening after an earlier round.
      *
      * @param stdClass $contribution The activity.
      * @param stdClass $template The template.
@@ -522,7 +555,7 @@ class templates {
                 ), $item['criteria']);
             }
             if (array_key_exists('questions', $item)) {
-                // The evidence questions (SPEC 23.3); a template made before 1.0.3 has none, and the round takes the site's.
+                // The evidence questions; a template made before 1.0.3 has none, and the round takes the site's.
                 $data['questions'] = array_map(fn($q) => [
                     'text' => (string)($q['text'] ?? ''),
                     'anchors' => is_string($q['anchors'] ?? null) ? (json_decode($q['anchors'], true) ?: [])
@@ -549,10 +582,11 @@ class templates {
                 $data['withpresetrules'] = 1;
                 unset($data['rulesmode']);
             }
+
             $round = round_manager::create_round($contribution, $type, $data);
             if ($rules !== null) {
                 // The rules are saved apart from the round's check: a rule whose group, grouping or role is not in this
-                // course is kept but not in use, so the teacher sees and mends it (as after a restore, Section 17.1).
+                // course is kept but not in use, so the teacher sees and mends it (as after a restore).
                 round_manager::save_rules($contribution, $round, $rules);
             }
             $made[$i] = $round;
